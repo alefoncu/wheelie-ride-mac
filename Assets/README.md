@@ -12,7 +12,7 @@ Use case: stylized-concept. Asset type: panoramic backdrop for a 2D side-scrolli
 
 ## Regenerar el icono
 
-Desde `wheelie-mac/`:
+Desde la raíz del repositorio:
 
 ```sh
 xcrun swiftc -O -parse-as-library -framework Cocoa Sources/VehicleRig.swift Sources/BikePhysics.swift Sources/Transmission.swift Sources/RiderRig.swift Sources/RideCosmetics.swift Sources/RideProfile.swift Sources/Renderer.swift Sources/VehicleArtwork.swift Sources/VehicleBodies.swift Sources/RiderArtwork.swift make-icon.swift -o build/MakeIcon

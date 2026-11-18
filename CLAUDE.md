@@ -2,7 +2,7 @@
 
 ## Cada commit con cambios de la app se instala en el Mac del usuario
 
-Instrucción permanente del usuario: **siempre que se haga un commit que cambie la app** (cualquier cosa bajo `wheelie-mac/Sources/`, `Assets/`, `build.sh` o `make-icon.swift`), la app instalada en `~/Applications/Wheelie Ride.app` se actualiza con esa misma versión. No hace falta que el usuario lo pida cada vez.
+Instrucción permanente del usuario: **siempre que se haga un commit que cambie la app** (cualquier cosa bajo `Sources/`, `Assets/`, `build.sh` o `make-icon.swift`), la app instalada en `~/Applications/Wheelie Ride.app` se actualiza con esa misma versión. No hace falta que el usuario lo pida cada vez.
 
 Se salta la instalación solo si el commit no toca la app (solo README, documentación, CI o tests).
 
@@ -12,7 +12,7 @@ Se salta la instalación solo si el commit no toca la app (solo README, document
 2. Hacer el commit. Subir con `git push` solo si el usuario lo pide.
 3. Comprobar que la app no está abierta: `pgrep -x WheelieRide`.
    - Si está abierta, **no cerrarla por la fuerza**: pedir al usuario que la cierre (⌘Q) y esperar, o dejar la instalación pendiente y decirlo.
-4. Instalar desde `wheelie-mac/`:
+4. Instalar desde la raíz del repositorio:
 
    ```sh
    ./build.sh --install

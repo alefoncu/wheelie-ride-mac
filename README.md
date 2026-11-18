@@ -196,7 +196,7 @@ Física: el empuje pierde su palanca sobre el cabeceo a partir de ~0,55 rad, de 
 - **Obstáculos variados:** conos, barriles (más duros) y troncos bajos que se pueden saltar, según el tramo; charcos que cortan la adherencia un 45 %. Se activan con "Obstáculos y charcos".
 - **Carrera contra rival:** nuevo reto con un rival de la misma física y vehículo (turquesa) que rueda como el piloto prudente. Gana quien llegue antes; si el rival cae, ganas al terminar.
 - **Física:** el amortiguamiento de giro cambia de forma continua en vez de saltar entre valores. **Frenos ABS** opcional: sin deslizamiento de frenada y fuerza justo por debajo del límite de adherencia (frena menos distancia en nieve y tierra). Sigue sin haber derrape lateral: el modelo es plano.
-- **Distribución:** `./package.sh` genera `build/WheelieRide-<versión>.dmg`. Sin certificado la firma es ad hoc; con `SIGN_IDENTITY="Developer ID Application: …"` (y `NOTARY_PROFILE` para notarizar) firma el app y el dmg. `.github/workflows/wheelie-mac.yml` ejecuta `test.sh` y compila en cada push.
+- **Distribución:** `./package.sh` genera `build/WheelieRide-<versión>.dmg`. Sin certificado la firma es ad hoc; con `SIGN_IDENTITY="Developer ID Application: …"` (y `NOTARY_PROFILE` para notarizar) firma el app y el dmg. `.github/workflows/ci.yml` ejecuta `test.sh` y compila en cada push.
 - La suspensión ya tenía controles en el inspector del taller (dureza y amortiguación por vehículo).
 
 ### Actualización 6.1

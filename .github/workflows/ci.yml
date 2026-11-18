@@ -1,0 +1,18 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit and physics tests
+        run: ./test.sh
+      - name: Build the app
+        run: ./build.sh
+      - name: App smoke test (isolated preferences)
+        timeout-minutes: 3
+        run: '"build/Wheelie Ride.app/Contents/MacOS/WheelieRide" --smoke-test'
