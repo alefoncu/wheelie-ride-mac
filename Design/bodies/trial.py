@@ -17,7 +17,8 @@ down=smooth([(86,-66),(80,-40),(73,-12)],False)
 sub_=smooth([(52,-40),(36,-48),(20,-54)],False)
 z0=tube(down,2.2,'#D6342A')+tube(sub_,2,'#D6342A')+panel(S(case),'gBk')+panel(S(cyl),'gMd')+''.join(stroke(Ln([(472,322+i*12),(554,330+i*11)]),.9,'#6A1010',.9) for i in range(4))+circ(*R.p((480,420)),6,'gCh')
 bodyN=[(82,-71),(72,-67),(56,-61),(38,-58),(24,-55),(26,-50),(44,-50),(60,-52),(72,-56),(80,-62)]
-rfendN=[(26,-55),(10,-58),(-8,-61),(-26,-64),(-30,-61),(-14,-56),(2,-52),(18,-49),(27,-50)]
+# rear fender ends just past the tyre (it reached 5 units beyond it and read as a long blade)
+rfendN=[(26,-55),(10,-57.5),(-6,-59.5),(-18,-61),(-21.5,-58.5),(-10,-55),(4,-51.5),(18,-49),(27,-50)]
 z1=tube(spar,4.2,'#D6342A')+pipe(smooth(R.pts(pipe_),False),4)+panel(smooth(rfendN),'gW')+panel(smooth(bodyN),'gW')+panel(S(seat),'gSeat')+stroke(line([(62,-60),(76,-65)]),1.6,'#D6342A')
 z2=panel(smooth(R.rad(ffend,(738,480),.95)),'gW')
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Trial.dc.html',g,c)

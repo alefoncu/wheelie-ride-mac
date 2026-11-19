@@ -59,7 +59,8 @@ def build(kind):
     lip=[(52,6),(66,6.5),(80,4.5),(79,6.6),(66,8.4),(53,7.8)]
     z2=panel(S(fender),'gBk' if kind=='hyper' else 'gP')+panel(S(screen),'gGlass',.8,.9)
     z2+=panel(G(lower),'gP',.95)
-    if kind!='hyper': z2+=panel(G(pan),'gP',.9)+panel(G(lip),'gBk',.7)
+    # matte black belly pan: painted yellow it read as a loose board under the engine
+    if kind!='hyper': z2+=panel(G(pan),'gDk',.9)+panel(G(lip),'gBk',.7)
     z2+=panel(G(fair),'gP',.95)+panel(G(vent),'gBk',.7)
     z2+=stroke(stripe,.8,'#FFFFFF',.55)
     if kind=='hyper':

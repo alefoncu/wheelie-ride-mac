@@ -102,19 +102,20 @@ extension RideRenderer {
         }
     }
 
-    private func drawHelmet(head h: NSPoint, u: Double, style: BikeKind) {
-        func P(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: h.x + x * u, y: h.y + y * u) }
-        if style == .bmx {
-            // Open-face: visible face under a half shell.
-            let face = smoothPath([P(-0.05, -0.07), P(0.04, -0.085), P(0.098, -0.05), P(0.106, -0.008), P(0.12, 0.022), P(0.098, 0.036), P(0.104, 0.066), P(0.075, 0.1), P(0.02, 0.112), P(-0.05, 0.09), P(-0.07, 0.0)], corners: [4])
-            cel(face, skin, outline: 0.9)
-            let eye = NSBezierPath(ovalIn: NSRect(x: h.x + 0.05 * u, y: h.y - 0.026 * u, width: 0.018 * u, height: 0.022 * u)); NSColor(hex: 0x141B20).setFill(); eye.fill()
-            let shell = smoothPath([P(-0.125, 0.015), P(-0.11, -0.07), P(-0.03, -0.13), P(0.06, -0.118), P(0.112, -0.062), P(0.1, -0.052), P(0.02, -0.07), P(-0.07, -0.04), P(-0.1, 0.05)], corners: [4, 5])
-            cel(shell, helmet, outline: 1.0)
-            return
+    private enum HelmetShape { case fullFace, motocross, jet, open }
+
+    /// Helmet that fits the vehicle: peak and goggles off-road, an open jet shell on the cruiser and the scooter.
+    private func helmetShape(kind: BikeKind, passenger: Bool) -> HelmetShape {
+        if passenger { return .jet }
+        switch kind {
+        case .bmx: return .open
+        case .motocross, .trials, .scrambler: return .motocross
+        case .cruiser, .scooter: return .jet
+        default: return .fullFace
         }
-        let shell = smoothPath([P(-0.128, 0.01), P(-0.108, -0.085), P(-0.015, -0.135), P(0.085, -0.105), P(0.13, -0.03), P(0.133, 0.035), P(0.118, 0.097), P(0.066, 0.128), P(-0.035, 0.115), P(-0.105, 0.07)])
-        cel(shell, helmet, outline: 1.0)
+    }
+
+    private func drawHelmetDecals(_ P: (Double, Double) -> NSPoint, u: Double) {
         switch helmetStyle {
         case .stripe:
             let s = NSBezierPath(); s.move(to: P(-0.12, -0.05)); s.curve(to: P(0.1, -0.1), controlPoint1: P(-0.05, -0.14), controlPoint2: P(0.04, -0.13)); stroke(s, u * 0.026, NSColor(hex: 0x2164A7))
@@ -122,6 +123,57 @@ extension RideRenderer {
             for k in 0..<3 { let f = smoothPath([P(-0.12, 0.055 - Double(k) * 0.03), P(-0.05, 0.035 - Double(k) * 0.03), P(0.015, 0.045 - Double(k) * 0.032), P(-0.04, 0.062 - Double(k) * 0.03)], corners: [2]); cel(f, NSColor(hex: k == 1 ? 0xFFC23A : 0xFF6B1F), outline: 0.4, depth: 0.2) }
         default: break
         }
+    }
+
+    private func drawHelmet(head h: NSPoint, u: Double, style: BikeKind, shape: HelmetShape = .fullFace) {
+        func P(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: h.x + x * u, y: h.y + y * u) }
+        let gold = helmetStyle == .gold
+        switch shape {
+        case .motocross:
+            // Off-road: long chin bar, open eye port with goggles on a strap, and a peak over them.
+            let shell = smoothPath([P(-0.128, 0.01), P(-0.108, -0.085), P(-0.015, -0.135), P(0.085, -0.108), P(0.128, -0.05), P(0.132, 0.004), P(0.168, 0.052), P(0.178, 0.094), P(0.142, 0.124), P(0.06, 0.13), P(-0.035, 0.115), P(-0.105, 0.07)], corners: [7])
+            cel(shell, helmet, outline: 1.0)
+            NSGraphicsContext.current?.saveGraphicsState(); shell.addClip()
+            drawHelmetDecals(P, u: u)
+            let strap = NSBezierPath(); strap.move(to: P(0.05, -0.03)); strap.line(to: P(-0.14, -0.012)); stroke(strap, u * 0.034, NSColor(hex: 0x23292F), cap: .butt)
+            NSGraphicsContext.current?.restoreGraphicsState()
+            cel(smoothPath([P(0.026, -0.072), P(0.13, -0.07), P(0.146, -0.02), P(0.128, 0.026), P(0.04, 0.024), P(0.018, -0.02)]), NSColor(hex: 0x141B20), outline: 0.8, depth: 0.2, shine: false)
+            let frame = NSBezierPath(roundedRect: NSRect(x: h.x + 0.03 * u, y: h.y - 0.064 * u, width: 0.118 * u, height: 0.07 * u), xRadius: 0.024 * u, yRadius: 0.024 * u)
+            cel(frame, NSColor(hex: 0x2A3138), outline: 0.9, depth: 0.4)
+            let lens = NSBezierPath(roundedRect: NSRect(x: h.x + 0.05 * u, y: h.y - 0.052 * u, width: 0.088 * u, height: 0.046 * u), xRadius: 0.016 * u, yRadius: 0.016 * u)
+            cel(lens, gold ? NSColor(hex: 0xE0B341) : NSColor(hex: 0xE27A30), outline: 0.5, depth: 0.5)
+            let glint = NSBezierPath(); glint.move(to: P(0.064, -0.04)); glint.line(to: P(0.112, -0.044)); stroke(glint, u * 0.008, NSColor.white.withAlphaComponent(0.7))
+            for k in 0..<3 { let l = NSBezierPath(); l.move(to: P(0.13 + Double(k) * 0.012, 0.064 + Double(k) * 0.004)); l.line(to: P(0.122 + Double(k) * 0.012, 0.1 + Double(k) * 0.004)); stroke(l, u * 0.006, darken(helmet, 0.5)) }
+            let peak = smoothPath([P(-0.03, -0.124), P(0.06, -0.126), P(0.15, -0.112), P(0.215, -0.094), P(0.21, -0.074), P(0.13, -0.078), P(0.05, -0.09), P(-0.02, -0.098)], corners: [3, 4])
+            cel(peak, style == .motocross ? lighten(helmet, 0.1) : darken(helmet, 0.12), outline: 0.9, depth: 0.6)
+            let edge = NSBezierPath(); edge.move(to: P(0.02, -0.1)); edge.line(to: P(0.2, -0.082)); stroke(edge, u * 0.012, NSColor(hex: 0x2164A7).withAlphaComponent(0.85))
+            return
+        case .jet, .open:
+            // Open face: skin under the shell. The jet shell reaches down over the ear with a snap peak and
+            // sunglasses; the BMX one is a half shell.
+            let face = smoothPath([P(-0.05, -0.07), P(0.04, -0.085), P(0.098, -0.05), P(0.106, -0.008), P(0.12, 0.022), P(0.098, 0.036), P(0.104, 0.066), P(0.075, 0.1), P(0.02, 0.112), P(-0.05, 0.09), P(-0.07, 0.0)], corners: [4])
+            cel(face, skin, outline: 0.9)
+            if shape == .open {
+                let eye = NSBezierPath(ovalIn: NSRect(x: h.x + 0.05 * u, y: h.y - 0.026 * u, width: 0.018 * u, height: 0.022 * u)); NSColor(hex: 0x141B20).setFill(); eye.fill()
+                let shell = smoothPath([P(-0.125, 0.015), P(-0.11, -0.07), P(-0.03, -0.13), P(0.06, -0.118), P(0.112, -0.062), P(0.1, -0.052), P(0.02, -0.07), P(-0.07, -0.04), P(-0.1, 0.05)], corners: [4, 5])
+                cel(shell, helmet, outline: 1.0)
+                return
+            }
+            let glasses = smoothPath([P(0.036, -0.044), P(0.112, -0.046), P(0.116, -0.02), P(0.094, -0.008), P(0.05, -0.01)])
+            cel(glasses, gold ? NSColor(hex: 0xE0B341) : NSColor(hex: 0x1D2B3A), outline: 0.7, depth: 0.4)
+            let strap = NSBezierPath(); strap.move(to: P(-0.012, 0.03)); strap.curve(to: P(0.05, 0.106), controlPoint1: P(0.0, 0.08), controlPoint2: P(0.03, 0.1)); stroke(strap, u * 0.01, NSColor(hex: 0x2B2F33))
+            let shell = smoothPath([P(-0.132, 0.07), P(-0.134, -0.03), P(-0.09, -0.112), P(0.0, -0.142), P(0.085, -0.122), P(0.124, -0.076), P(0.1, -0.064), P(0.03, -0.066), P(-0.012, -0.032), P(-0.006, 0.05), P(-0.04, 0.094), P(-0.11, 0.098)], corners: [5, 6, 9])
+            cel(shell, helmet, outline: 1.0)
+            NSGraphicsContext.current?.saveGraphicsState(); shell.addClip(); drawHelmetDecals(P, u: u); NSGraphicsContext.current?.restoreGraphicsState()
+            let peak = smoothPath([P(0.05, -0.098), P(0.124, -0.082), P(0.162, -0.07), P(0.158, -0.058), P(0.1, -0.062), P(0.05, -0.07)], corners: [2, 3])
+            cel(peak, darken(helmet, 0.35), outline: 0.8, depth: 0.4)
+            let snap = NSBezierPath(ovalIn: NSRect(x: h.x - 0.03 * u, y: h.y - 0.002 * u, width: 0.02 * u, height: 0.02 * u)); cel(snap, NSColor(hex: 0xC9CFCF), outline: 0.5, depth: 0.2)
+            return
+        case .fullFace: break
+        }
+        let shell = smoothPath([P(-0.128, 0.01), P(-0.108, -0.085), P(-0.015, -0.135), P(0.085, -0.105), P(0.13, -0.03), P(0.133, 0.035), P(0.118, 0.097), P(0.066, 0.128), P(-0.035, 0.115), P(-0.105, 0.07)])
+        cel(shell, helmet, outline: 1.0)
+        drawHelmetDecals(P, u: u)
         // Visor: a dark glossy port with a bright reflection and a chin vent.
         let visor = smoothPath([P(0.018, -0.062), P(0.108, -0.066), P(0.136, -0.018), P(0.128, 0.042), P(0.07, 0.046), P(0.02, 0.012)], corners: [0])
         cel(visor, helmetStyle == .gold ? NSColor(hex: 0xE0B341) : NSColor(hex: 0x1D2B3A), outline: 0.9, depth: 0.5)
@@ -175,7 +227,11 @@ extension RideRenderer {
         }
         let farHip = F(hip, 0.03, 0.06), farFootP = F(farFoot, 0.0, 0.012)
         let farKneeP = farJoint(farHip, farFootP, nearRoot: hip, nearJoint: farKnee, nearEnd: farFoot)
-        let farShoulder = F(shoulder, 0.03, 0.09), farHand = F(hand, 0.012, 0.03)
+        // The far shoulder sits towards the chest, inside the torso outline: shifted up like the hip, its cap stuck
+        // out above the back behind the helmet like a hood.
+        let sdx = shoulder.x - hip.x, sdy = shoulder.y - hip.y, sl = max(0.001, hypot(sdx, sdy)), sx = sdx / sl, sy = sdy / sl
+        let farShoulder = NSPoint(x: shoulder.x + (-0.01 * sx - 0.05 * sy) * u, y: shoulder.y + (-0.01 * sy + 0.05 * sx) * u)
+        let farHand = F(hand, 0.012, 0.045)
         let farElbow = farJoint(farShoulder, farHand, nearRoot: shoulder, nearJoint: elbow, nearEnd: hand)
         let style: BikeKind = passenger ? .commuter : kind.outfitStyle
         let coat = passenger ? NSColor(hex: 0xC76254) : jacket
@@ -230,7 +286,8 @@ extension RideRenderer {
             cel(collar, darken(coat, 0.12), outline: 0.8, depth: 0.6)
         }
         // Full-face shells read small next to the shoulders at game size: drawn 8 % larger about the head centre.
-        drawHelmet(head: head, u: style == .bmx ? u : u * 1.08, style: style)
+        let shape = helmetShape(kind: kind, passenger: passenger)
+        drawHelmet(head: head, u: shape == .open ? u : shape == .jet ? u * 1.04 : u * 1.08, style: style, shape: shape)
         drawLeg(hip: hip, knee: knee, foot: foot, u: u, style: style, far: false, pants: pants)
         drawArm(shoulder: shoulder, elbow: elbow, hand: hand, u: u, style: style, sleeve: sleeve, far: false)
     }

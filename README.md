@@ -1,4 +1,4 @@
-# Wheelie Ride 6.38 · macOS
+# Wheelie Ride 6.39 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.38)
+## Esta versión (6.39)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,13 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.39 · cascos por vehículo y retoques
+
+- **Cascos según el vehículo:** casco de cross con visera, gafas con cinta y mentonera larga en Enduro, Trial y Scrambler; casco jet abierto con visera corta y gafas de sol en Cruiser, Scooter y el pasajero; integral en Street, Sport, Hyper y Volt; el medio casco de la BMX no cambia. Las decoraciones compradas (franja, llamas, visera dorada) se aplican a todos.
+- **Hombro lejano:** ya no asoma por detrás del cuello como una capucha; sale desde dentro del torso y el brazo lejano sigue viéndose sobre el cercano.
+- **Sport 600:** cubrecárter negro mate en lugar de amarillo (parecía una tabla suelta bajo el motor).
+- **Trial 200:** guardabarros trasero más corto; acaba justo detrás del neumático.
 
 ### Actualización 6.38 · piloto completo y colas rehechas
 
