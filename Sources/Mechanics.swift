@@ -121,9 +121,10 @@ extension RideRenderer {
     func drawSwingarm(pivot: NSPoint, axle: NSPoint, kind: BikeKind, far: Bool) {
         let dx = axle.x - pivot.x, dy = axle.y - pivot.y, l = max(1, hypot(dx, dy)), nx = -dy / l, ny = dx / l
         func at(_ t: Double, _ k: Double) -> NSPoint { NSPoint(x: pivot.x + dx * t + nx * k, y: pivot.y + dy * t + ny * k) }
-        let alu = kind == .sport || kind == .hyperbike || kind == .electric || kind == .motocross || kind == .trials
+        let alu = kind == .sport || kind == .hyperbike || kind == .electric || kind == .motocross || kind == .trials || kind == .scooter
         let c = alu ? NSColor(hex: far ? 0x4A565D : 0xA7B3B8) : NSColor(hex: far ? 0x1D262C : 0x39444B)
-        let w0 = alu ? 4.4 : 3.6, w1 = alu ? 3.0 : 2.4
+        // The scooter's "arm" is the deep engine/CVT casing.
+        let w0 = kind == .scooter ? 7.5 : alu ? 4.4 : 3.6, w1 = kind == .scooter ? 6.0 : alu ? 3.0 : 2.4
         let arm = smoothPath([at(-0.06, -w0), at(0.5, -(w0 + w1) / 2), at(1.0, -w1), at(1.05, 0), at(1.0, w1), at(0.5, (w0 + w1) / 2), at(-0.06, w0), at(-0.1, 0)], corners: [0, 2, 4, 6])
         cel(arm, c, outline: 0.8, depth: 0.9)
         if !far {

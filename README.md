@@ -1,4 +1,4 @@
-# Wheelie Ride 6.40 · macOS
+# Wheelie Ride 6.41 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.40)
+## Esta versión (6.41)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,18 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.41 · sin piezas flotantes
+
+Revisión a partir de los comentarios sobre cada vehículo:
+
+- **Enduro 250 rehecha** en unidades de juego desde sus anclajes reales: chasis naranja visible, depósito y aletas del radiador apoyados en el chasis, panel lateral con número bajo el asiento, guardabarros trasero fino, cámara de expansión con silencioso, y guardabarros delantero en la tija inferior con su soporte (antes, panel lateral, aletas, barras naranjas y guardabarros flotaban).
+- **Sport 600 y Hyper R 1000 rehechas:** silueta de superbike con carenado lateral, quilla separada bajo el motor, depósito, línea de asiento casi horizontal y colín con poca subida (antes la carrocería caía hacia el morro y la cola subía mucho, y la moto se veía torcida). La Sport lleva carenado y quilla en su color y escape corto; la Hyper, mitad inferior de carbono, aletas, guardabarros negro y escape alto de titanio.
+- **Scooter:** el basculante (el cárter del motor en una scooter) queda bajo las cachas en lugar de dibujarse encima.
+- **Scrambler y Trial:** guardabarros concéntricos por fuera del neumático (los de la Scrambler quedaban dentro de las ruedas); el trasero de la Scrambler con su soporte al basculante y el de la Trial abrazando la rueda con un tubo rojo al chasis (antes, una cuchilla larga en el aire).
+- **Cruiser:** asiento profundo justo bajo la cadera del piloto y amortiguador más corto escondido debajo (el piloto parecía sentado sobre el amortiguador), tapa de aceite más pequeña y más baja.
+- **BMX:** sillín bajo el piloto sobre una tija que continúa el tubo del sillín, y pegs en los dos ejes.
+- **Volt E-8:** faro redondo con aro de luz diurna, guardabarros delantero por fuera de la rueda y portamatrículas.
 
 ### Actualización 6.40 · transmisión y motos repasadas una a una
 

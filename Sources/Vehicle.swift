@@ -27,9 +27,11 @@ extension RideRenderer {
             drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: true)
             drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind)
         }
+        // A scooter's swingarm is its engine and CVT case, tucked under the body panels: drawn before them, not over.
+        if kind == .scooter { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
         drawLayers(layers, z: 0)
         if kind.finalDrive != .none { drawFinalDrive(kind: kind, rear: rearAxle, pivot: pivot, radius: radius, rotation: rotationRear, u: u) }
-        if kind != .bmx { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
+        if kind != .bmx && kind != .scooter { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
         drawLayers(layers, z: 1)
         drawFork(top: fork, axle: frontAxle, far: false, kind: kind)
         drawLayers(layers, z: 2)
@@ -37,7 +39,15 @@ extension RideRenderer {
         drawBars(forkTop: fork, axle: frontAxle, grip: grip, kind: kind)
         drawLayers(layers, z: 3)
         drawPeg(at: pt(rig.footPeg))
-        if kind == .bmx { drawCranks(rig: rig, u: u, rear: rearAxle, phase: pedalPhase) }
+        if kind == .bmx {
+            drawCranks(rig: rig, u: u, rear: rearAxle, phase: pedalPhase)
+            // Stunt pegs on both axles, seen end-on: knurled steel tubes, the BMX's signature.
+            for axle in [rearAxle, frontAxle] {
+                cel(disc(axle, 4.6), NSColor(hex: 0xC7CED1), outline: 0.8, depth: 0.6)
+                stroke(NSBezierPath(ovalIn: NSRect(x: axle.x - 3.4, y: axle.y - 3.4, width: 6.8, height: 6.8)), 0.5, NSColor(hex: 0x6C7A82))
+                circle(axle.x, axle.y, 1.5, NSColor(hex: 0x20292F))
+            }
+        }
     }
 
     /// Chain (or toothed belt) from the countershaft sprocket just ahead of the swingarm pivot to the rear sprocket.

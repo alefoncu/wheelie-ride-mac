@@ -35,7 +35,11 @@ def cylinder(ang):
 vtwin=cylinder(-0.40)+cylinder(0.40)
 pushrods=tube(line([along(-0.40,6,-7.2),along(-0.40,20,-8.2)]),1.2,'#C9D1D4')+tube(line([along(0.40,6,-7.2),along(0.40,20,-8.2)]),1.2,'#C9D1D4')
 z0=frame+panel(S(case),'gMe')+vtwin+pushrods+circ(*R.p((460,438)),5.2,'gCh')+circ(*R.p((510,432)),5.2,'gCh')
-z1=pipe(smooth(R.pts(lo),False),4.2)+pipe(smooth(R.pts(up),False),4.2)+panel(smooth(R.rad(rfend,(190,440),1.2)),'gP')+panel(S(pad),'gSeat')+panel(S(seat),'gSeat')+panel(S(side),'gCh')+circ(57,-20,6.2,'gCh',.8)+circ(57,-20,2.8,'gMe',.6)+tube(line([(-2,-27),(6,-14)]),1.6,'#B9C2C6')+panel(S(tank),'gP')+stroke(Ln([(440,285),(520,255),(570,262)]),1.2,'#FFFFFF',.6)
+# deep solo seat right under the rider's hip (the thin wedge left the hip over the shock and a chrome cover),
+# and a smaller oil-tank cover lower down
+seatN=[(46,-29.4),(41,-33),(30,-34),(20,-35),(13.4,-36.8,1),(11.6,-31.4),(17,-26.4),(30,-24.6),(41,-25.2),(46.4,-27)]
+sideN=[(30,-21.4),(41.6,-22.6),(42.6,-14.6),(33,-11.6),(29.4,-14.6)]
+z1=pipe(smooth(R.pts(lo),False),4.2)+pipe(smooth(R.pts(up),False),4.2)+panel(smooth(R.rad(rfend,(190,440),1.2)),'gP')+panel(S(pad),'gSeat')+panel(smooth(seatN),'gSeat')+stroke(smooth([(40,-31.6),(28,-31.6),(16,-33.4)],False),.7,'#66737B',.8)+panel(smooth(sideN),'gCh')+circ(57,-20,6.2,'gCh',.8)+circ(57,-20,2.8,'gMe',.6)+tube(line([(-2,-27),(6,-14)]),1.6,'#B9C2C6')+panel(S(tank),'gP')+stroke(Ln([(440,285),(520,255),(570,262)]),1.2,'#FFFFFF',.6)
 z2=panel(smooth(R.rad(ffend,(770,452),1.0)),'gP')+panel(S(lamp),'gCh')+'<ellipse cx="%s" cy="%s" rx="1.8" ry="5.4" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((692,222)))
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Cruiser.dc.html',g,c)
 overlay(PH,R,[(tank,'lime'),(seat,'cyan'),(case,'white'),(fcyl,'orange'),(ffend,'red'),(lamp,'blue'),(rfend,'magenta')],'/private/tmp/claude-501/refs/ov6.png')

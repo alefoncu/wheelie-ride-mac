@@ -1,45 +1,48 @@
-import sys; sys.path.insert(0,'..')
+"""Enduro 250, designed directly in game units (rear axle 0,0, y down; front axle 111,0; wheel radius 26).
+Anchors from VehicleRig: fork top (86,-76), swingarm pivot (43,-10), shock top (27,-47), seat (29,-57),
+peg (43,-17). Every part hangs off the frame or another part: the old photo trace left the side panel, the
+radiator shrouds, the orange bars and the front fender floating."""
+import sys, math; sys.path.insert(0,'..')
 from trace import *
-R=Ref((775,495),(195,512),111,lift=(14,55,6,14))
-PH='/private/tmp/claude-501/refs/ktm_0.png'
-def S(L,closed=True): return smooth(R.pts(L),closed)
-def Ln(L): return line(R.pts(L))
-seat=[(440,215),(480,205),(600,225),(700,235),(790,215),(860,208),(872,216),(842,238),(700,258),(600,268),(480,248),(440,236)]
-panelw=[(590,300),(700,268),(840,232),(852,262),(762,312),(652,352),(592,362)]
-shroud=[(345,235),(400,222),(470,235),(560,250),(592,292),(572,362),(480,382),(400,372),(350,332),(335,272)]
-orange=[(290,322),(322,266),(382,226),(422,232),(402,262),(372,332),(330,352)]
-ffend=[(65,325),(100,285),(175,255),(280,250),(300,262),(250,282),(170,306),(100,346),(68,344)]
-plate=[(260,125),(315,115),(346,150),(336,215),(290,242),(262,205)]
-case=[(415,382),(470,372),(540,402),(562,452),(542,472),(470,470),(425,442)]
-tubes=[[(502,312),(546,382),(552,458)],[(380,432),(470,472),(552,470)],[(600,300),(560,380),(552,440)]]
-radiator=[(70,-58),(82,-62),(80,-38),(70,-33)]
-cylE=[(56,-46),(70,-49),(74,-30),(60,-27)]
-finsE=''.join(stroke(line([(58+i*.4,-43+i*4),(71+i*.6,-46+i*4)]),.8,'#2A343A',.8) for i in range(4))
-z0=panel(smooth(radiator),'gDk')+''.join(stroke(line([(71,-55+i*5),(81,-58+i*5)]),.6,'#55626A',.8) for i in range(4))+panel(smooth(cylE),'gMd')+finsE+''.join(tube(smooth(R.pts(t),False),2.8,'#E8601C') for t in tubes)+panel(S(case),'gMe')+panel(S([(422,372),(520,360),(545,398),(430,416)]),'gMd')+circ(*R.p((488,425)),6,'gCh')
-shroudN=[(88,-72),(84,-62),(78,-50),(71,-40),(65,-37),(61,-41),(62,-52),(68,-62),(78,-70)]
-graph=[(86,-69),(82,-60),(76,-49),(72,-49),(78,-60),(82,-69)]
-# rear: a slim upswept fender over the silencer and a compact number panel under the seat (was one tall white slab)
-rfender=[(24,-49),(12,-50.5),(0,-52.5),(-12,-55),(-23,-57,1),(-22.5,-53.6),(-12,-51.2),(0,-48.4),(12,-45.6),(24,-44)]
-numpanel=[(40,-52),(26,-52.5),(12,-51.5),(14,-46),(21,-39),(30,-35.5),(39,-37.5),(42,-45,1)]
-numplate=[(33,-48),(21,-48.5),(19,-46),(23,-41),(30,-39),(35,-41.5)]
-# two-stroke expansion chamber: thin header from the port, a fat belly in front of and under the engine, a cone
-# tapering back and a thin stinger up to the silencer (it was one uniform silver tube round the whole bike)
-import math
+def SOL(d,c,sw=.7): return f'<path d="{d}" fill="{c}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
 def ribbon(C,W):
-    """closed outline round a centreline C with half-widths W (game units)"""
     L,Rr=[],[]
     for i,(x,y) in enumerate(C):
         a,b=C[max(0,i-1)],C[min(len(C)-1,i+1)]; dx,dy=b[0]-a[0],b[1]-a[1]; l=math.hypot(dx,dy) or 1
         nx,ny=-dy/l,dx/l; L.append((x+nx*W[i],y+ny*W[i])); Rr.append((x-nx*W[i],y-ny*W[i]))
     return L+Rr[::-1]
-chC=[(78,-36),(83,-30),(85,-22),(83,-13),(77,-6),(69,-2.5),(60,-1.8),(52,-3.5)]
-chW=[1.6,2.0,3.2,4.6,5.0,4.4,3.0,1.8]
-chamber=panel(smooth(ribbon(chC,chW)),'gCh')+stroke(smooth([(84.2,-25),(82.8,-14),(77.4,-7.6),(69,-4.4)],False),.9,'#FFFFFF',.7)
-stinger=pipe(smooth([(53,-3.4),(42,-7),(33,-16),(24,-25),(14,-32),(7,-38)],False),2.2)
-z1=chamber+stinger+panel('M6 -42 C-3 -48 -12 -51.6 -19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-12 -44.8 -2 -40.8 5.4 -36.4 C7.6 -35.4 8 -40.6 6 -42 Z','gCh')+panel('M-19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-18.8 -49.2 -17.6 -52.4 -19 -54.4 Z','gBk',.7)+panel(smooth(rfender),'gW')+panel(smooth(numpanel),'gW')+panel(smooth(numplate),'gP',.6)+panel(S(seat),'gSeat')+panel(smooth(shroudN),'gW')+panel(smooth(graph),'gP',.7)
-# front fender bolted under the lower triple clamp (it floated mid-fork), with its mounting bracket
-FF=[(x-1.5,y-9)+tuple(r) for x,y,*r in R.rad(ffend,(195,512),.95)]
-bracket=[(90,-59),(97,-60),(98,-54),(91,-53)]
-z2=panel(smooth(FF),'gP')+panel(smooth(bracket),'gDk',.7)+panel(S(plate),'gW')
+ORANGE='#E8601C'
+# --- z0: frame, engine, radiator (behind the swingarm and the plastics) ---
+spine=tube(smooth([(84,-70),(70,-60),(58,-50),(49,-36),(45,-22),(44,-11)],False),3.2,ORANGE)
+down=tube(smooth([(85,-66),(81,-48),(76,-28),(70,-10),(61,-2.5),(50,-2.5),(44,-9)],False),2.8,ORANGE)
+subframe=tube(smooth([(52,-49),(30,-51),(8,-53),(-4,-55)],False),2.0,'#9AA6AB')+tube(smooth([(45,-22),(30,-36),(14,-48),(8,-52)],False),1.8,'#9AA6AB')
+radiator=panel(smooth([(73,-63),(81,-65),(79.5,-38),(72,-36.5)]),'gDk')+''.join(stroke(line([(73.4,-60+i*4.4),(80.4,-61.4+i*4.4)]),.55,'#55626A',.8) for i in range(5))
+cases=[(45,-24),(58,-27),(66,-22),(68,-11),(61,-2.8),(49,-2.8),(43.5,-10)]
+barrel=[(57,-27.5),(67,-29),(71.5,-45),(61.5,-45.5)]
+head=[(60.5,-45),(72.5,-45.5),(73.5,-50.5,1),(61,-51,1)]
+fins=''.join(stroke(line([(57.6+i*1.05,-30.5-i*3.2),(67.6+i*1.0,-31.8-i*3.2)]),.8,'#2A343A',.8) for i in range(4))
+z0=radiator+spine+down+subframe+panel(smooth(cases),'gMe')+panel(poly(barrel),'gMd')+fins+panel(smooth(head),'gDk',.8)+circ(56,-15,5.6,'gCh')+circ(56,-15,2.6,'gMe',.6)
+# --- z1: exhaust, side panel, rear fender, seat, tank + shrouds ---
+chC=[(72,-40),(78.5,-35),(82.5,-26),(81.5,-16),(76,-8.5),(68,-4.4),(59,-3.6),(51,-6)]
+chW=[1.5,1.9,3.2,4.6,5.0,4.3,3.0,1.8]
+chamber=panel(smooth(ribbon(chC,chW)),'gCh')+stroke(smooth([(82,-27),(80.6,-16),(75.6,-9.6),(67.6,-6.6)],False),.9,'#FFFFFF',.7)
+stinger=pipe(smooth([(52,-6),(44,-12),(36,-22),(26,-35),(18,-43)],False),2.2)
+mA,mB=(19,-42),(-7,-53.5)
+dx,dy=mB[0]-mA[0],mB[1]-mA[1]; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
+muff=[(mA[0]+nx*3.4,mA[1]+ny*3.4),(mB[0]+nx*3,mB[1]+ny*3),(mB[0]+dx/l*1.4,mB[1]+dy/l*1.4,1),(mB[0]-nx*3,mB[1]-ny*3),(mA[0]-nx*3.4,mA[1]-ny*3.4)]
+silencer=panel(smooth(muff),'gCh')+circ(mB[0]+dx/l*.6,mB[1]+dy/l*.6,1.6,'gDk',.5)+stroke(line([(mA[0]-dx/l*-3+nx*2.2,mA[1]+ny*2.2),(mB[0]-dx/l*3+nx*2,mB[1]-dy/l*3+ny*2)]),.8,'#FFFFFF',.7)
+rfender=[(6,-55.4),(-6,-56.4),(-16,-58),(-25,-60.5,1),(-24.4,-57.4),(-14,-54.2),(-4,-52.4),(6,-51.6)]
+side=[(42,-55.6),(16,-55.4),(11,-52),(15,-45),(24,-40.5),(36,-41),(42.5,-47)]
+numplate=[(36.5,-52.4),(19.5,-52.4),(17.4,-49.6),(21.4,-44.4),(32,-44),(37.4,-47.6)]
+seat=[(66,-70.2),(58,-66.5),(46,-60.5),(34,-58.2),(16,-58),(0,-58.4),(-12,-59.4),(-16.6,-58.6,1),(-13,-56.2),(0,-55.4),(16,-55),(34,-55.2),(46,-57.4),(58,-62.2),(64,-66)]
+tank=[(84,-72.5),(77,-73.4),(68,-71),(60,-66.5),(56,-62),(60,-59),(70,-60.5),(80,-64),(85,-68)]
+shroud=[(85,-69),(80,-66),(72,-62),(64,-58.5),(60,-54),(64,-49),(70,-44),(74,-37),(78.6,-36,1),(81.4,-46),(84,-57),(86.5,-65)]
+graphic=[(83.6,-64),(77,-61),(69,-56),(66,-52.4),(71,-50),(78,-54),(83,-58.6)]
+logo=stroke(smooth([(66,-55.4),(73,-58.6),(80,-62.6)],False),1.1,'#FFFFFF',.85)
+z1=chamber+stinger+silencer+panel(smooth(rfender),'gW')+panel(smooth(side),'gW')+panel(smooth(numplate),'gP',.6)+panel(smooth(seat),'gSeat')+panel(smooth(tank),'gW')+panel(smooth(shroud),'gW')+panel(smooth(graphic),'gP',.7)+logo
+# --- z2: front fender on the lower triple clamp with its bracket, front number plate ---
+ffender=[(78.5,-53.6),(86,-60.6),(97,-63.2),(110,-62.4),(122,-59.4),(127.5,-56.6,1),(125.6,-54.6),(114,-57),(100,-58.4),(89.6,-57),(81,-51.2)]
+bracket=SOL(poly([(87.6,-66.8),(93.4,-65.2),(93,-60.6),(88,-61.4)]),'#39454D')
+fplate=[(83.6,-88),(94.6,-89.6),(97.6,-81),(95.6,-71),(90,-66.6),(85,-70),(82.4,-80)]
+z2=bracket+panel(smooth(ffender),'gP')+stroke(smooth([(88,-60.4),(100,-61.4),(114,-60.2)],False),.9,'#FFFFFF',.7)+panel(smooth(fplate),'gW')+panel(smooth([(86.4,-84),(93.6,-85),(95,-79),(93.4,-74),(88,-74.4)]),'gP',.6)
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Enduro.dc.html',g,c)
-overlay(PH,R,[(seat,'lime'),(panelw,'cyan'),(shroud,'orange'),(orange,'red'),(ffend,'blue'),(case,'white'),(plate,'yellow')],'/private/tmp/claude-501/refs/ov7.png')

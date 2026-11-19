@@ -31,6 +31,20 @@ lampb=[(205,190),(262,170),(302,215),(262,258),(215,248)]
 lampH=[(89.5,-57.5),(97,-59.5),(102.6,-56,1),(103.4,-48),(99,-44.2,1),(91.5,-45.5)]
 lens=[(97.2,-56.6),(101.4,-54.8),(101.8,-48.6),(98.6,-46.4),(96.4,-50)]
 drl=stroke(smooth([(96,-57.4),(100.6,-56),(102.2,-51.8)],False),1.1,'#9BFFB5')
-z2=panel(smooth(R.rad(ffend,(190,490),.95)),'gP')+panel(smooth(lampH),'gDk',.9)+panel(smooth(lens),'gLamp',.6)+drl
+# round LED headlight with a light-green daytime ring (the D-shaped lens read oddly), a front mudguard outside
+# the tyre and a number-plate hanger so the tail no longer ends in the air
+def arcband(cx,r0,r1,a0,a1,n=11):
+    out=[]
+    for i in range(n):
+        a=math.radians(a0+(a1-a0)*i/(n-1)); out.append((cx+r1*math.cos(a),-r1*math.sin(a)))
+    for i in range(n):
+        a=math.radians(a1-(a1-a0)*i/(n-1)); out.append((cx+r0*math.cos(a),-r0*math.sin(a)))
+    return out
+lampC=(97.6,-51.6)
+headlight=circ(*lampC,6.8,'gDk',.9)+circ(lampC[0]+.8,lampC[1],5.0,'gLamp',.6)+'<circle cx="%.2f" cy="%.2f" r="4.0" fill="none" stroke="#9BFFB5" stroke-width="1.2"/>'%(lampC[0]+.8,lampC[1])+circ(lampC[0]+1.2,lampC[1],1.6,'gMe',.4)
+mount=tube(line([(91.6,-53.6),(88.6,-56.6)]),1.6,'#39454D')
+hanger=tube(smooth([(-3,-43),(-7,-38.6),(-9.6,-34.6)],False),1.5,'#2E383E')
+plate='<path d="%s" fill="#EEEBDD" stroke="#141B20" stroke-width=".6"/>'%poly([(-16,-36.8),(-6.6,-37.6),(-6.4,-30.2),(-15.6,-29.4)])
+z2=panel(smooth(arcband(104,25.2,27.4,38,126)),'gP')+mount+headlight+hanger+plate
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Electric.dc.html',g,c)
 overlay(PH,R,[(tank,'lime'),(seat,'cyan'),(batt,'orange'),(tailp,'red'),(ffend,'blue'),(cowl,'yellow')],'/private/tmp/claude-501/refs/ov8.png')
