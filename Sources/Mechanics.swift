@@ -13,6 +13,16 @@ extension BikeKind {
     }
     var invertedFork: Bool { self == .sport || self == .hyperbike }
     var hasRearDrum: Bool { self == .commuter || self == .scooter || self == .cruiser }
+    /// Final drive seen on the near side: a chain and sprockets, a toothed belt and pulley, or nothing (scooter
+    /// CVT, BMX cranks). The rear brake then sits on the far side, so the near rear wheel shows the sprocket.
+    enum FinalDrive { case chain, belt, none }
+    var finalDrive: FinalDrive {
+        switch self {
+        case .cruiser, .electric: return .belt
+        case .scooter, .bmx: return .none
+        default: return .chain
+        }
+    }
 }
 
 /// The moving, physics-driven parts of every vehicle: wheels, fork, swingarm, shock, brakes, bars and pegs.
@@ -59,7 +69,7 @@ extension RideRenderer {
             stroke(spokes, 0.55, NSColor(hex: 0xB7C2C7, alpha: blur > 0 ? 1 - blur * 0.8 : 1))
         }
         // Disc rotor (or drum plate on the rear of the simpler bikes), seen on the near side.
-        if kind != .bmx {
+        if kind != .bmx && (front || kind.finalDrive == .none) {
             let drum = !front && kind.hasRearDrum
             if drum {
                 cel(disc(c, rimIn * 0.52), NSColor(hex: 0x6C7A82), outline: 0.7, depth: 0.8)
@@ -180,8 +190,10 @@ extension RideRenderer {
         // Mounting lug on the back of the slider.
         let lug = NSPoint(x: front.x + d.x * -2.0 - 1.2, y: front.y + d.y * -2.0)
         drawCaliper(axle: front, discRadius: fd, angle: fa, mount: lug, sporty: sporty)
-        // Rear: caliper on the swingarm for disc-braked bikes; drums get a torque arm instead.
-        if kind.hasRearDrum {
+        // Rear: caliper on the swingarm for disc-braked bikes; drums get a torque arm instead. Chain and belt bikes
+        // carry the rear brake on the far side, hidden behind the sprocket.
+        if kind.finalDrive != .none {
+        } else if kind.hasRearDrum {
             let arm = capsulePath(rear, NSPoint(x: rear.x + 13, y: rear.y - 5.5), 1.2, 1.2); cel(arm, NSColor(hex: 0x4A575F), outline: 0.6, depth: 0.5)
         } else {
             drawCaliper(axle: rear, discRadius: rimIn * 0.52, angle: Double.pi * 1.62, mount: NSPoint(x: rear.x + 2, y: rear.y - 1), sporty: false)

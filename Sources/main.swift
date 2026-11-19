@@ -323,7 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     func bikeSheets(to directory:String) {
         try? FileManager.default.createDirectory(atPath:directory,withIntermediateDirectories:true)
         let only=CommandLine.arguments.firstIndex(of:"--only").flatMap { $0+1<CommandLine.arguments.count ? CommandLine.arguments[$0+1] : nil }
-        let width=1100,height=900
+        let width=1300,height=900
         for kind in BikeKind.allCases where only == nil || only == kind.rawValue {
             guard let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:width,pixelsHigh:height,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0),
                   let g=NSGraphicsContext(bitmapImageRep:rep) else { continue }
@@ -335,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             NSGradient(colors:[NSColor(hex:0xCFE0EA),NSColor(hex:0xEEF3F2)])?.draw(in:NSRect(x:0,y:0,width:Double(width),height:Double(height)),angle:90)
             let k=kind.rig,u=k.drawingUnitsPerMetre,scale=5.4,ground=800.0
             NSColor(hex:0x7C8A8D).setFill(); NSBezierPath(rect:NSRect(x:0,y:ground,width:Double(width),height:Double(height)-ground)).fill()
-            art.motorcycle(x:150,y:ground-k.wheelRadius*u*scale,scale:scale,angle:0,kind:kind,rotation:0.4,time:0,frontRotation:0.4)
+            art.motorcycle(x:330,y:ground-k.wheelRadius*u*scale,scale:scale,angle:0,kind:kind,rotation:0.4,time:0,frontRotation:0.4)
             NSGraphicsContext.restoreGraphicsState()
             try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/bike-"+kind.rawValue+".png"))
         }

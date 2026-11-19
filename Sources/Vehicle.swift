@@ -28,6 +28,7 @@ extension RideRenderer {
             drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind)
         }
         drawLayers(layers, z: 0)
+        if kind.finalDrive != .none { drawFinalDrive(kind: kind, rear: rearAxle, pivot: pivot, radius: radius, rotation: rotationRear, u: u) }
         if kind != .bmx { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
         drawLayers(layers, z: 1)
         drawFork(top: fork, axle: frontAxle, far: false, kind: kind)
@@ -37,6 +38,54 @@ extension RideRenderer {
         drawLayers(layers, z: 3)
         drawPeg(at: pt(rig.footPeg))
         if kind == .bmx { drawCranks(rig: rig, u: u, rear: rearAxle, phase: pedalPhase) }
+    }
+
+    /// Chain (or toothed belt) from the countershaft sprocket just ahead of the swingarm pivot to the rear sprocket.
+    /// Drawn before the near swingarm, so the arm covers the middle of both runs as on a real bike; the links and
+    /// the sprocket follow the wheel's rotation.
+    private func drawFinalDrive(kind: BikeKind, rear: NSPoint, pivot: NSPoint, radius r: Double, rotation: Double, u: Double) {
+        let belt = kind.finalDrive == .belt
+        let front = NSPoint(x: pivot.x + 0.075 * u, y: pivot.y + 0.01 * u)
+        let R1 = r * (belt ? 0.46 : 0.40), R2 = r * (belt ? 0.17 : 0.13)
+        let dx = front.x - rear.x, dy = front.y - rear.y, d = max(1, hypot(dx, dy)), th = atan2(dy, dx), al = acos(max(-1, min(1, (R1 - R2) / d)))
+        func tp(_ c: NSPoint, _ rr: Double, _ a: Double) -> NSPoint { NSPoint(x: c.x + cos(a) * rr, y: c.y + sin(a) * rr) }
+        // Loop: top run, round the front sprocket, bottom run, round the rear one.
+        let loop = NSBezierPath()
+        loop.move(to: tp(rear, R1, th - al)); loop.line(to: tp(front, R2, th - al))
+        loop.appendArc(withCenter: front, radius: R2, startAngle: CGFloat((th - al) * 180 / .pi), endAngle: CGFloat((th + al) * 180 / .pi), clockwise: false)
+        loop.line(to: tp(rear, R1, th + al))
+        loop.appendArc(withCenter: rear, radius: R1, startAngle: CGFloat((th + al) * 180 / .pi), endAngle: CGFloat((th - al + 2 * .pi) * 180 / .pi), clockwise: false)
+        loop.close()
+        stroke(loop, belt ? 3.4 : 2.9, inkColor)
+        stroke(loop, belt ? 2.2 : 1.8, NSColor(hex: belt ? 0x2E363C : 0x55616A))
+        // Links (or belt teeth) as a dash pattern that travels with the wheel.
+        let pitch = belt ? 1.6 : 1.5
+        let dash: [CGFloat] = [CGFloat(pitch * 0.55), CGFloat(pitch * 0.45)]
+        loop.setLineDash(dash, count: 2, phase: CGFloat((-rotation * R1).truncatingRemainder(dividingBy: pitch * 1000)))
+        loop.lineWidth = belt ? 0.7 : 0.9; loop.lineCapStyle = .butt
+        NSColor(hex: belt ? 0x4A555C : 0xA9B4B9).setStroke(); loop.stroke()
+        // Rear sprocket (pulley) with teeth and lightening holes, turning with the wheel.
+        let teeth = belt ? 0 : 38
+        if teeth > 0 {
+            let sp = NSBezierPath()
+            for i in 0..<(teeth * 2) {
+                let a = Double(i) * .pi / Double(teeth) + rotation, rr = i % 2 == 0 ? R1 + 1.1 : R1 - 0.3
+                let p = tp(rear, rr, a); if i == 0 { sp.move(to: p) } else { sp.line(to: p) }
+            }
+            sp.close(); cel(sp, NSColor(hex: kind == .sport || kind == .hyperbike ? 0xC8A24A : 0xB9C3C7), outline: 0.6, depth: 0.6)
+        } else {
+            cel(disc(rear, R1 + 0.6), NSColor(hex: 0x8C98A0), outline: 0.7, depth: 0.6)
+            cel(annulus(rear, R1 + 0.6, R1 - 1.4), NSColor(hex: 0x39454D), outline: 0, shine: false)
+        }
+        for i in 0..<5 {
+            let a = Double(i) * 2 * .pi / 5 + rotation
+            cel(disc(tp(rear, R1 * 0.58, a), R1 * 0.17), NSColor(hex: 0x1F2A31), outline: 0.5, depth: 0.2, shine: false)
+        }
+        cel(disc(rear, R1 * 0.3), NSColor(hex: 0x9AA6AB), outline: 0.6, depth: 0.4)
+        // Countershaft sprocket under its cover.
+        let cover = smoothPath([NSPoint(x: front.x - R2 - 2.6, y: front.y - 1), NSPoint(x: front.x - 1, y: front.y - R2 - 3.4), NSPoint(x: front.x + R2 + 4.2, y: front.y - R2 - 1.4), NSPoint(x: front.x + R2 + 3.4, y: front.y + R2 + 2), NSPoint(x: front.x - 1, y: front.y + R2 + 2.6)])
+        cel(cover, NSColor(hex: 0x39454D), outline: 0.8, depth: 0.7)
+        cel(disc(front, 1.3), NSColor(hex: 0x9AA6AB), outline: 0.5, depth: 0.3)
     }
 
     /// BMX drivetrain: chainring, chain to the rear cog, cranks and platform pedals that follow the rider's feet.

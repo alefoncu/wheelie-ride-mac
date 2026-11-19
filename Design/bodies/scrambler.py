@@ -17,7 +17,19 @@ tubes=[[(215,224),(330,252),(445,262)],[(262,240),(350,300),(432,336)],[(650,190
 pipe1=[(556,335),(578,380),(560,420),(520,436),(455,436)]
 pipe2=[(436,420),(380,426),(340,396),(300,362)]
 z0=''.join(tube(smooth(R.pts(t),False),3.2) for t in tubes)+panel(S(case),'gMe')+panel(S(rcyl),'gMd')+panel(S(fcyl),'gMd')+''.join(stroke(Ln([(x0,y),(x1,y)]),.9,'#0E1316',.85) for (x0,x1,y) in ((437,490,300),(437,490,315),(505,590,290),(510,595,306),(512,598,320)))+circ(*R.p((462,280)),4,'gCh')+circ(*R.p((500,385)),5.5,'gCh')
-z1=pipe(smooth(R.pts(pipe1),False),3.4)+pipe(smooth(R.pts(pipe2),False),3.4)+panel(S(muff),'gCh')+panel(smooth(R.rad(rfend,(212,405),.9)),'gP')+panel(S(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(470,225),(560,190),(640,195)]),1.3,'#FFFFFF',.6)
+# high scrambler exhaust (game units): header under the engine, then up past the swingarm pivot to a silencer
+# tucked under the seat with a black perforated heat shield (it used to be a fat can lying across the swingarm)
+import math
+def can(a,b,w0,w1):
+    dx,dy=b[0]-a[0],b[1]-a[1]; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
+    return [(a[0]+nx*w0,a[1]+ny*w0),(b[0]+nx*w1,b[1]+ny*w1),(b[0]-dx/l*1.6,b[1]-dy/l*1.6,1),(b[0]-nx*w1,b[1]-ny*w1),(a[0]-nx*w0,a[1]-ny*w0),(a[0]+dx/l*-1.2,a[1]+dy/l*-1.2)]
+up=smooth([(46,5.4),(37,3.2),(30,-5),(25.5,-14),(23,-19)],False)
+mA,mB=(25,-17.5),(2,-33.5)
+muffN=can(mA,mB,3.6,3.1)
+shield=can((28.5,-6.5),(23.6,-16.6),2.9,2.9)
+holes=''.join(circ(28.2-i*1.5,-8.6-i*3.1,.55,'gBk',.3) for i in range(3))
+endcap=circ(mB[0]-0.6,mB[1]-0.5,2.1,'gDk',.6)
+z1=pipe(smooth(R.pts(pipe1),False),3.4)+pipe(up,3.4)+panel(smooth(muffN),'gCh')+endcap+panel(smooth(shield),'gBk',.7)+holes+panel(smooth(R.rad(rfend,(212,405),.9)),'gP')+panel(S(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(470,225),(560,190),(640,195)]),1.3,'#FFFFFF',.6)
 z2=panel(smooth(R.rad(ffend,(757,402),.9)),'gP')+panel(S(lamp),'gCh')+'<ellipse cx="%s" cy="%s" rx="1.8" ry="5.4" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((712,172)))
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Scrambler.dc.html',g,c)
 overlay(PH,R,[(tank,'lime'),(seat,'cyan'),(muff,'magenta'),(case,'white'),(fcyl,'orange'),(ffend,'red'),(lamp,'blue')],'/private/tmp/claude-501/refs/ov5.png')

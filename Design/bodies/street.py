@@ -22,8 +22,25 @@ clust=[(665,165),(712,160),(718,188),(668,194)]
 fins=[]
 for t in (.2,.4,.6,.8):
     y=345+ (432-345)*t; fins.append(Ln([(500,y),(597,y)]))
-z0=panel(S(back),'gDk')+panel(S(cases),'gMe')+panel(S(cyl),'gMd')+''.join(stroke(d,.9,'#0E1316',.85) for d in fins)+panel(S(head),'gDk')+circ(*R.p((505,470)),6.2,'gCh')+circ(*R.p((505,470)),3.6,'gMe')
-z1=pipe(S(header,False),3.6)+panel(S(muff),'gCh')+stroke(Ln([(140,470),(445,513)]),.7,'#5A6870')+panel(smooth(R.rad(rfend,(238,467),.9)),'gCh')+panel(S(side),'gP')+panel(S(tailp),'gP')+panel(S(lamp),'gRed',.5)+panel(S(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(460,290),(560,280),(660,275)]),1.4,'#FFFFFF',.7)
+# --- game units from here on (rear axle 0,0, y down, wheel radius 25) ---
+def SOL(d,c,sw=.7): return f'<path d="{d}" fill="{c}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+# visible steel frame: downtube in front of the cylinder into a cradle under the engine, back to the swingarm pivot,
+# and the seat rail that carries the tail (the tail used to hang in the air)
+frame=tube(smooth([(81,-49),(78,-32),(74,-14),(68,2),(58,8.5),(46,8),(40,0),(43,-10)],False),2.4,'#2E383E')
+rail=tube(smooth([(43,-10),(33,-24),(22,-33),(4,-36),(-12,-38)],False),2.0,'#2E383E')
+# shorter tail: cowl and lamp end above the tyre instead of 4 units behind it
+seat=[(-11.8,-47.5),(-3.3,-48.2),(8.1,-45.6),(15.7,-43.4),(36.9,-44.8),(38.0,-38.0),(33.1,-33.7),(16.1,-33.9),(0.9,-35.2),(-6.4,-36.6),(-11.6,-41.8)]
+tailN=[(-21,-46.6),(-11.5,-48),(-10.8,-38.4),(-15.5,-35.8),(-20.4,-36.8)]
+lampN=[(-23.6,-43.6),(-20.4,-43.8),(-18.8,-36),(-22.2,-35.8)]
+# number-plate hanger with the plate and a turn signal, bolted under the tail
+hanger=tube(smooth([(-14,-36.5),(-17,-31),(-20,-27)],False),1.6,'#2E383E')
+plate=SOL(poly([(-26,-28.6),(-15.4,-29.6),(-15.2,-21.2),(-25.6,-20.2)]),'#EEEBDD')+stroke(poly([(-24.6,-27.2),(-16.6,-28),(-16.5,-22.6),(-24.3,-21.8)]),.5,'#2E383E',.8)
+blinker=tube(line([(-12,-41),(-16.5,-41.6)]),.9,'#2E383E')+SOL(smooth([(-16,-43),(-19.6,-42.8),(-20.4,-41.4),(-19.4,-40),(-16,-40.2)]),'#F29A2E',.6)
+# classic slim side cover (the old one was a second tank) with a badge stripe
+sideN=[(20,-31.2),(37.6,-32),(36.6,-24.6),(31.4,-19.4),(23,-20.6),(19.2,-25.6)]
+badge=stroke(line([(23,-27.6),(33.6,-28.4)]),1.2,'#FFFFFF',.75)
+z0=panel(S(back),'gDk')+frame+rail+panel(S(cases),'gMe')+panel(S(cyl),'gMd')+''.join(stroke(d,.9,'#0E1316',.85) for d in fins)+panel(S(head),'gDk')+circ(*R.p((505,470)),6.2,'gCh')+circ(*R.p((505,470)),3.6,'gMe')
+z1=pipe(S(header,False),3.6)+panel(S(muff),'gCh')+stroke(Ln([(140,470),(445,513)]),.7,'#5A6870')+hanger+plate+panel(smooth(sideN),'gP')+badge+panel(smooth(tailN),'gP')+panel(smooth(lampN),'gRed',.5)+blinker+panel(smooth(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(460,290),(560,280),(660,275)]),1.4,'#FFFFFF',.7)
 z2=panel(smooth(R.rad(fender,(800,490),.9)),'gCh')+panel(S(lampb),'gDk')+'<ellipse cx="%s" cy="%s" rx="1.6" ry="5" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((764,236)))
 z3=panel(S(clust),'gDk',.7)
 f='canvas/project/Main.dc.html'

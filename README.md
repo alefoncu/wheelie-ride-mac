@@ -1,4 +1,4 @@
-# Wheelie Ride 6.39 · macOS
+# Wheelie Ride 6.40 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.39)
+## Esta versión (6.40)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,17 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.40 · transmisión y motos repasadas una a una
+
+- **Transmisión a la vista:** las motos de cadena (Street, Enduro, Sport, Scrambler, Trial, Hyper) llevan corona dentada con aligeramientos, cadena con eslabones que avanzan con la rueda y piñón de salida bajo su tapa; la Cruiser y la Volt, correa dentada y polea. El freno trasero pasa al lado lejano, como en las motos reales (antes se veía un disco suelto donde va la corona). La Scooter y la BMX no cambian.
+- **Street 125:** cola más corta que acaba sobre el neumático, portamatrículas con matrícula e intermitente (antes la cola colgaba en el aire), tapa lateral clásica en lugar de un segundo depósito y chasis de cuna visible delante del motor.
+- **Scrambler 400:** escape alto: colector bajo el motor, subida con protector térmico perforado y silencioso bajo el asiento (antes, un cilindro gordo cruzado sobre el basculante).
+- **Enduro 250:** cámara de expansión de dos tiempos con panza delante del motor y cola fina hasta el silencioso, en lugar de un tubo uniforme que rodeaba toda la moto.
+- **Cruiser 750:** motor V-twin a 45° con dos cilindros aleteados, culatas con tapa de balancines cromada y varillas de empujadores.
+- **Volt E-8:** motor eléctrico de flujo axial en el eje del basculante y faro LED compacto con luz diurna (antes, un globo negro y una pieza gris suelta).
+- **Piloto:** la cadera lejana ya no asoma detrás del asiento como un cojín gris.
+- **Herramienta:** `--bikesheet` encuadra la moto entera (antes cortaba la cola).
 
 ### Actualización 6.39 · cascos por vehículo y retoques
 

@@ -13,7 +13,12 @@ ffend=[(85,330),(120,296),(190,285),(262,292),(242,312),(186,317),(120,338)]
 cowl=[(175,235),(200,145),(260,70),(292,60),(322,140),(302,232),(240,282),(190,286)]
 screen=[(202,152),(256,72),(286,56),(302,96),(242,152),(206,190)]
 mesh=[(432,230),(500,222),(542,252),(480,292),(432,268)]
-z0=panel(S(batt),'gPack')+panel(S(brk),'gMe')+''.join(stroke(Ln([(x,360),(x-6,505)]),.8,'#8798A3',.4) for x in (400,440,480,520))+panel(S([(345,388),(570,340),(574,372),(350,408)]),'gGreen',.6,.9)
+# axial-flux motor at the swingarm pivot driving the belt (it was a loose grey slab under the battery)
+import math
+motorC=(49,-9)
+fins=''.join(stroke(line([(motorC[0]+math.cos(a)*6.6,motorC[1]+math.sin(a)*6.6),(motorC[0]+math.cos(a)*9.6,motorC[1]+math.sin(a)*9.6)]),.8,'#141B20',.75) for a in [i*math.pi/9 for i in range(18)])
+motor=circ(*motorC,10.2,'gDk',.9)+fins+circ(*motorC,6.4,'gMe',.8)+circ(*motorC,3.2,'gDk',.6)
+z0=panel(S(batt),'gPack')+''.join(stroke(Ln([(x,360),(x-6,505)]),.8,'#8798A3',.4) for x in (400,440,480,520))+panel(S([(345,388),(570,340),(574,372),(350,408)]),'gGreen',.6,.9)+motor
 seatN=[(54,-46),(40,-48),(20,-50),(4,-53),(-1,-51),(3,-47),(22,-45),(40,-43),(52,-41)]
 tailN=[(50,-42),(30,-44),(10,-47),(-4,-50),(-9,-47),(-3,-42),(12,-39),(30,-37),(46,-34)]
 lightN=[(-9,-48),(-4,-50),(-3,-46),(-8,-45)]
@@ -22,6 +27,10 @@ frameE=[(80,-52),(66,-40),(52,-30),(44,-16),(38,-12),(40,-22),(48,-34),(62,-46),
 subE=[(50,-38),(44,-28),(34,-30),(18,-38),(4,-44),(6,-47),(22,-42),(36,-36)]
 z1=panel(smooth(frameE),'gMe',.8)+panel(smooth(subE),'gMe',.8)+panel(smooth(tailN),'gP')+panel(smooth(lightN),'gRed',.6)+panel(smooth(seatN),'gSeat')+panel(S(tank),'gP')+panel(S(mesh),'gDk',.7)+stroke(Ln([(340,262),(420,225),(500,238)]),1.3,'#9BFFB5')
 lampb=[(205,190),(262,170),(302,215),(262,258),(215,248)]
-z2=panel(smooth(R.rad(ffend,(190,490),.95)),'gP')+panel(S(lampb),'gDk',.9)+'<ellipse cx="%s" cy="%s" rx="1.8" ry="5" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((296,214)))
+# compact LED headlight: angular housing, lens and a light-green daytime strip (was a black balloon)
+lampH=[(89.5,-57.5),(97,-59.5),(102.6,-56,1),(103.4,-48),(99,-44.2,1),(91.5,-45.5)]
+lens=[(97.2,-56.6),(101.4,-54.8),(101.8,-48.6),(98.6,-46.4),(96.4,-50)]
+drl=stroke(smooth([(96,-57.4),(100.6,-56),(102.2,-51.8)],False),1.1,'#9BFFB5')
+z2=panel(smooth(R.rad(ffend,(190,490),.95)),'gP')+panel(smooth(lampH),'gDk',.9)+panel(smooth(lens),'gLamp',.6)+drl
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Electric.dc.html',g,c)
 overlay(PH,R,[(tank,'lime'),(seat,'cyan'),(batt,'orange'),(tailp,'red'),(ffend,'blue'),(cowl,'yellow')],'/private/tmp/claude-501/refs/ov8.png')

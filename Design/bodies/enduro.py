@@ -22,7 +22,21 @@ graph=[(86,-69),(82,-60),(76,-49),(72,-49),(78,-60),(82,-69)]
 rfender=[(24,-49),(12,-50.5),(0,-52.5),(-12,-55),(-23,-57,1),(-22.5,-53.6),(-12,-51.2),(0,-48.4),(12,-45.6),(24,-44)]
 numpanel=[(40,-52),(26,-52.5),(12,-51.5),(14,-46),(21,-39),(30,-35.5),(39,-37.5),(42,-45,1)]
 numplate=[(33,-48),(21,-48.5),(19,-46),(23,-41),(30,-39),(35,-41.5)]
-z1=pipe('M78 -36 C86 -24 76 -8 58 -5 C44 -4 36 -20 22 -26 C14 -30 6 -38 -8 -45',4.4)+panel('M6 -42 C-3 -48 -12 -51.6 -19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-12 -44.8 -2 -40.8 5.4 -36.4 C7.6 -35.4 8 -40.6 6 -42 Z','gCh')+panel('M-19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-18.8 -49.2 -17.6 -52.4 -19 -54.4 Z','gBk',.7)+panel(smooth(rfender),'gW')+panel(smooth(numpanel),'gW')+panel(smooth(numplate),'gP',.6)+panel(S(seat),'gSeat')+panel(smooth(shroudN),'gW')+panel(smooth(graph),'gP',.7)
+# two-stroke expansion chamber: thin header from the port, a fat belly in front of and under the engine, a cone
+# tapering back and a thin stinger up to the silencer (it was one uniform silver tube round the whole bike)
+import math
+def ribbon(C,W):
+    """closed outline round a centreline C with half-widths W (game units)"""
+    L,Rr=[],[]
+    for i,(x,y) in enumerate(C):
+        a,b=C[max(0,i-1)],C[min(len(C)-1,i+1)]; dx,dy=b[0]-a[0],b[1]-a[1]; l=math.hypot(dx,dy) or 1
+        nx,ny=-dy/l,dx/l; L.append((x+nx*W[i],y+ny*W[i])); Rr.append((x-nx*W[i],y-ny*W[i]))
+    return L+Rr[::-1]
+chC=[(78,-36),(83,-30),(85,-22),(83,-13),(77,-6),(69,-2.5),(60,-1.8),(52,-3.5)]
+chW=[1.6,2.0,3.2,4.6,5.0,4.4,3.0,1.8]
+chamber=panel(smooth(ribbon(chC,chW)),'gCh')+stroke(smooth([(84.2,-25),(82.8,-14),(77.4,-7.6),(69,-4.4)],False),.9,'#FFFFFF',.7)
+stinger=pipe(smooth([(53,-3.4),(42,-7),(33,-16),(24,-25),(14,-32),(7,-38)],False),2.2)
+z1=chamber+stinger+panel('M6 -42 C-3 -48 -12 -51.6 -19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-12 -44.8 -2 -40.8 5.4 -36.4 C7.6 -35.4 8 -40.6 6 -42 Z','gCh')+panel('M-19 -54.4 C-21.4 -54.8 -22.6 -50.6 -20.2 -48.6 C-18.8 -49.2 -17.6 -52.4 -19 -54.4 Z','gBk',.7)+panel(smooth(rfender),'gW')+panel(smooth(numpanel),'gW')+panel(smooth(numplate),'gP',.6)+panel(S(seat),'gSeat')+panel(smooth(shroudN),'gW')+panel(smooth(graph),'gP',.7)
 # front fender bolted under the lower triple clamp (it floated mid-fork), with its mounting bracket
 FF=[(x-1.5,y-9)+tuple(r) for x,y,*r in R.rad(ffend,(195,512),.95)]
 bracket=[(90,-59),(97,-60),(98,-54),(91,-53)]
