@@ -68,9 +68,20 @@ extension RideRenderer {
 
     private func drawLeg(hip: NSPoint, knee: NSPoint, foot: NSPoint, u: Double, style: BikeKind, far: Bool, pants: NSColor) {
         let c = far ? darken(pants, 0.30) : pants
-        let ankle = NSPoint(x: foot.x - 0.012 * u, y: foot.y - 0.085 * u)
+        // The boot is designed standing (shin straight up). When the shin swings far from that (superman, legs
+        // stretched behind), boot and ankle turn with it instead of staying upright like a box at the leg's end.
+        var dev = atan2(knee.y - foot.y, knee.x - foot.x) + Double.pi / 2
+        dev = atan2(sin(dev), cos(dev))
+        let s = min(1, max(0, (abs(dev) - 0.55) / 0.5)), turn = dev * s * s * (3 - 2 * s)
+        let ca = cos(turn), sa = sin(turn)
+        let ankle = NSPoint(x: foot.x + (-0.012 * ca + 0.085 * sa) * u, y: foot.y + (-0.012 * sa - 0.085 * ca) * u)
         let sx = knee.x - ankle.x, sy = knee.y - ankle.y, sl = max(0.001, hypot(sx, sy))
+        NSGraphicsContext.current?.saveGraphicsState()
+        if turn != 0 {
+            let t = NSAffineTransform(); t.translateX(by: foot.x, yBy: foot.y); t.rotate(byRadians: turn); t.translateX(by: -foot.x, yBy: -foot.y); t.concat()
+        }
         drawBoot(foot: foot, ankle: ankle, shinDir: NSPoint(x: sx / sl, y: sy / sl), u: u, style: style, far: far)
+        NSGraphicsContext.current?.restoreGraphicsState()
         let thighMid = mid(hip, knee, 0.5, bulge: 0.012 * u), shinMid = mid(knee, ankle, 0.35, bulge: 0.012 * u)
         chain([hip, thighMid, knee, shinMid, ankle], [0.088 * u, 0.074 * u, 0.052 * u, 0.046 * u, 0.034 * u], c)
         if !far {
@@ -122,16 +133,25 @@ extension RideRenderer {
         let lip = NSBezierPath(); lip.move(to: P(-0.128, 0.02)); lip.line(to: P(-0.15, 0.03)); stroke(lip, u * 0.012, darken(helmet, 0.25))
     }
 
-    private func drawGlove(hand: NSPoint, u: Double, style: BikeKind, sleeve: NSColor) {
-        let leather: NSColor
+    private func drawGlove(hand: NSPoint, u: Double, style: BikeKind, sleeve: NSColor, far: Bool = false) {
+        var leather: NSColor
         switch style { case .sport: leather = NSColor(hex: 0x20282F); case .motocross: leather = NSColor(hex: 0xE4E6E0); case .bmx: leather = NSColor(hex: 0x2A323A); default: leather = NSColor(hex: 0x7A5C40) }
+        if far { leather = darken(leather, 0.30) }
         // Cuff, then a fist closed round the grip with a thumb and finger line.
         let cuff = NSBezierPath(roundedRect: NSRect(x: hand.x - 0.075 * u, y: hand.y - 0.03 * u, width: 0.05 * u, height: 0.06 * u), xRadius: 0.014 * u, yRadius: 0.014 * u)
         cel(cuff, darken(leather, 0.1), outline: 0.8, depth: 0.5)
         let fist = smoothPath([NSPoint(x: hand.x - 0.04 * u, y: hand.y - 0.045 * u), NSPoint(x: hand.x + 0.03 * u, y: hand.y - 0.05 * u), NSPoint(x: hand.x + 0.062 * u, y: hand.y - 0.01 * u), NSPoint(x: hand.x + 0.056 * u, y: hand.y + 0.034 * u), NSPoint(x: hand.x + 0.01 * u, y: hand.y + 0.048 * u), NSPoint(x: hand.x - 0.04 * u, y: hand.y + 0.03 * u)])
         cel(fist, leather, outline: 0.9, depth: 0.7)
         for k in 0..<3 { let l = NSBezierPath(); l.move(to: NSPoint(x: hand.x + 0.015 * u, y: hand.y - 0.03 * u + Double(k) * 0.024 * u)); l.line(to: NSPoint(x: hand.x + 0.056 * u, y: hand.y - 0.026 * u + Double(k) * 0.024 * u)); stroke(l, u * 0.005, darken(leather, 0.45)) }
-        if style == .sport { cel(NSBezierPath(roundedRect: NSRect(x: hand.x - 0.01 * u, y: hand.y - 0.05 * u, width: 0.055 * u, height: 0.026 * u), xRadius: 0.01 * u, yRadius: 0.01 * u), NSColor(hex: 0xC9CFCF), outline: 0.5, depth: 0.3) }
+        if style == .sport && !far { cel(NSBezierPath(roundedRect: NSRect(x: hand.x - 0.01 * u, y: hand.y - 0.05 * u, width: 0.055 * u, height: 0.026 * u), xRadius: 0.01 * u, yRadius: 0.01 * u), NSColor(hex: 0xC9CFCF), outline: 0.5, depth: 0.3) }
+    }
+
+    /// Arm: sleeve with a rounded shoulder cap, elbow and a glove closed on the grip.
+    private func drawArm(shoulder: NSPoint, elbow: NSPoint, hand: NSPoint, u: Double, style: BikeKind, sleeve: NSColor, far: Bool) {
+        let c = far ? darken(sleeve, 0.30) : sleeve
+        let upperMid = mid(shoulder, elbow, 0.5, bulge: 0.006 * u), foreMid = mid(elbow, hand, 0.45, bulge: 0.008 * u)
+        chain([shoulder, upperMid, elbow, foreMid, hand], [0.054 * u, 0.046 * u, 0.040 * u, 0.036 * u, 0.030 * u], c)
+        drawGlove(hand: hand, u: u, style: style, sleeve: c, far: far)
     }
 
     /// `farLeg`: 0 draws the whole rider, 1 only the far-side leg (call before the bike so its bodywork covers it), 2 everything else.
@@ -139,6 +159,24 @@ extension RideRenderer {
         let hip = rp(pose.hip, u), shoulder = rp(pose.shoulder, u), elbow = rp(pose.elbow, u), hand = rp(pose.hand, u)
         let knee = rp(pose.knee, u), foot = rp(pose.foot, u), farKnee = rp(pose.farKnee, u), farFoot = rp(pose.farFoot, u)
         let neck = rp(pose.neck, u), head = rp(pose.head, u)
+        // Far-side limbs: the solver puts them almost exactly behind the near ones (a pure side view hides them).
+        // Drawn as seen from a camera a little above and behind, shifted back and up, so the far thigh, knee and
+        // arm show over the bodywork and behind the torso and the rider no longer reads as one-sided.
+        // The roots (hip, shoulder) shift most; hands and feet only a little so they stay on the bar and the peg,
+        // and the middle joint is re-solved so every bone keeps its length and bends the same way as the near one.
+        func F(_ p: NSPoint, _ back: Double, _ up: Double) -> NSPoint { NSPoint(x: p.x - back * u, y: p.y - up * u) }
+        func farJoint(_ root: NSPoint, _ end: NSPoint, nearRoot: NSPoint, nearJoint: NSPoint, nearEnd: NSPoint) -> NSPoint {
+            let a = hypot(nearJoint.x - nearRoot.x, nearJoint.y - nearRoot.y), b = hypot(nearEnd.x - nearJoint.x, nearEnd.y - nearJoint.y)
+            let dx = end.x - root.x, dy = end.y - root.y, d = min(max(hypot(dx, dy), abs(a - b) + 0.001), a + b - 0.0001)
+            let side = (nearEnd.x - nearRoot.x) * (nearJoint.y - nearRoot.y) - (nearEnd.y - nearRoot.y) * (nearJoint.x - nearRoot.x) >= 0 ? 1.0 : -1.0
+            let along = (a * a - b * b + d * d) / (2 * d), h = sqrt(max(0, a * a - along * along)), l = max(0.001, hypot(dx, dy))
+            let ux = dx / l, uy = dy / l
+            return NSPoint(x: root.x + ux * along - uy * h * side, y: root.y + uy * along + ux * h * side)
+        }
+        let farHip = F(hip, 0.03, 0.06), farFootP = F(farFoot, 0.0, 0.012)
+        let farKneeP = farJoint(farHip, farFootP, nearRoot: hip, nearJoint: farKnee, nearEnd: farFoot)
+        let farShoulder = F(shoulder, 0.03, 0.09), farHand = F(hand, 0.012, 0.03)
+        let farElbow = farJoint(farShoulder, farHand, nearRoot: shoulder, nearJoint: elbow, nearEnd: hand)
         let style: BikeKind = passenger ? .commuter : kind.outfitStyle
         let coat = passenger ? NSColor(hex: 0xC76254) : jacket
         let pants: NSColor
@@ -148,8 +186,10 @@ extension RideRenderer {
         case .bmx: pants = NSColor(hex: 0x4A5156)
         default: pants = NSColor(hex: 0x3A5270)
         }
-        if farLeg != 2 { drawLeg(hip: hip, knee: farKnee, foot: farFoot, u: u, style: style, far: true, pants: pants) }
+        if farLeg != 2 { drawLeg(hip: farHip, knee: farKneeP, foot: farFootP, u: u, style: style, far: true, pants: pants) }
         if farLeg == 1 { return }
+        let sleeve = style == .bmx ? skin : coat
+        drawArm(shoulder: farShoulder, elbow: farElbow, hand: farHand, u: u, style: style, sleeve: sleeve, far: true)
 
         // Torso: back, shoulder, chest and belly in one outline along the hip-shoulder axis.
         let dx = shoulder.x - hip.x, dy = shoulder.y - hip.y, l = max(0.001, hypot(dx, dy)), nx = -dy / l, ny = dx / l
@@ -192,10 +232,6 @@ extension RideRenderer {
         // Full-face shells read small next to the shoulders at game size: drawn 8 % larger about the head centre.
         drawHelmet(head: head, u: style == .bmx ? u : u * 1.08, style: style)
         drawLeg(hip: hip, knee: knee, foot: foot, u: u, style: style, far: false, pants: pants)
-        // Arm: sleeve with a rounded shoulder cap, elbow and a glove closed on the grip.
-        let sleeve = style == .bmx ? skin : coat
-        let upperMid = mid(shoulder, elbow, 0.5, bulge: 0.006 * u), foreMid = mid(elbow, hand, 0.45, bulge: 0.008 * u)
-        chain([shoulder, upperMid, elbow, foreMid, hand], [0.054 * u, 0.046 * u, 0.040 * u, 0.036 * u, 0.030 * u], sleeve)
-        drawGlove(hand: hand, u: u, style: style, sleeve: sleeve)
+        drawArm(shoulder: shoulder, elbow: elbow, hand: hand, u: u, style: style, sleeve: sleeve, far: false)
     }
 }

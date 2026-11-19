@@ -12,6 +12,8 @@ xcrun swiftc -O -wmo -module-name WheelieRide -target "$(uname -m)-apple-macos13
   -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend "$INTENTS/gather.json" -Xfrontend -emit-const-values-path -Xfrontend "$INTENTS/WheelieRide.swiftconstvalues" \
   -o "$APP/Contents/MacOS/WheelieRide"
 # The driver also drops the constant values next to the binary; they must not ship inside the signed bundle.
+# Newer toolchains ignore -emit-const-values-path and only write that copy: keep it for the App Intents step.
+if [[ ! -f "$INTENTS/WheelieRide.swiftconstvalues" && -f "$APP/Contents/MacOS/WheelieRide.swiftconstvalues" ]]; then mv "$APP/Contents/MacOS/WheelieRide.swiftconstvalues" "$INTENTS/WheelieRide.swiftconstvalues"; fi
 rm -f "$APP/Contents/MacOS/WheelieRide.swiftconstvalues"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -22,7 +24,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Wheelie Ride</string>
 <key>CFBundleDisplayName</key><string>Wheelie Ride</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>6.37</string>
+<key>CFBundleShortVersionString</key><string>6.38</string>
 <key>CFBundleVersion</key><string>35</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>

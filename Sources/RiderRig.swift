@@ -44,10 +44,17 @@ enum RiderRig {
             hip=reachableRoot(hip,target:foot,minimum:0.10,maximum:thigh+shin-0.015)
             hip=reachableRoot(hip,target:farFoot,minimum:0.10,maximum:thigh+shin-0.015)
         }
+        let preferredTilt=(passenger ? -0.10 : vehicle.riderTorsoTilt)+lean*0.52+(cycling ? 0.05 : 0)
+        let preferredAngle=(Double.pi/2-preferredTilt)*(1-fly)+0.18*fly
         let hand:RideVector
         if passenger { hand=vehicle.seat+RideVector(0.10,0.19) }
         else if stunt { hand=hip+RideVector(-0.24,0.53) }
-        else { hand=vehicle.grip*(1-hands)+(hip+RideVector(0.34,0.62))*hands }   // hands off: arm raised up and forward
+        else {
+            // Hands off: a fist raised forward and up from where the shoulder will sit, clear of the helmet
+            // (aiming from the hip put the glove on the visor of the leaning sport riders).
+            let raised=hip+RideVector(cos(preferredAngle),sin(preferredAngle))*torso+RideVector(0.46,0.34)
+            hand=vehicle.grip*(1-hands)+raised*hands
+        }
         // Alternate the leg and arm reach constraints so pulling the hip towards the bars never overstretches a leg.
         for _ in 0..<8 {
             hip=reachableRoot(hip,target:hand,minimum:0.05,maximum:torso+upperArm+forearm-elbowSlack)
@@ -55,8 +62,6 @@ enum RiderRig {
             hip=reachableRoot(hip,target:farFoot,minimum:0.10,maximum:thigh+shin-0.015)
         }
         hip=reachableRoot(hip,target:hand,minimum:0.05,maximum:torso+upperArm+forearm-elbowSlack)
-        let preferredTilt=(passenger ? -0.10 : vehicle.riderTorsoTilt)+lean*0.52+(cycling ? 0.05 : 0)
-        let preferredAngle=(Double.pi/2-preferredTilt)*(1-fly)+0.18*fly
         let shoulder=reachableShoulder(hip:hip,hand:hand,preferredAngle:preferredAngle)
         let spine=(shoulder-hip)/torso
         let neck=shoulder+spine*0.055,head=shoulder+spine*0.20

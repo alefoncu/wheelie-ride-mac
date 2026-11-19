@@ -13,9 +13,13 @@ def build(kind):
     k=W/114
     def G(L,closed=True): return smooth([(x*k,y)+tuple(r) for x,y,*r in L],closed)
     def GL(L): return line([(x*k,y) for x,y in L])
-    tail=[(45,127),(100,138),(160,165),(215,195),(300,235),(395,262),(385,275),(300,268),(240,245),(180,215),(120,180),(70,150),(46,134)]
-    seat=[(215,172),(250,182),(310,205),(375,232),(410,248),(405,262),(340,250),(270,225),(225,198),(212,182)]
-    hump=[(86,125),(150,126),(200,132),(228,150),(220,170),(190,178),(140,170),(95,148)]
+    # tail unit drawn in game units: chunky seat cowl ending just behind the rear axle (the old trace was a thin
+    # blade reaching past the tyre), rider pad, pillion cowl and a tail light
+    tail=[(43,-36),(36,-42),(26,-46.5),(14,-50.5),(4,-55.5),(-6,-60.5),(-14,-63.5,1),(-15.5,-59.5),(-11,-55.5),(-3,-50.5),(7,-44.5),(17,-39.5),(27,-36),(37,-34),(43,-34.5,1)]
+    seat=[(45,-41),(38,-45.5),(28,-48.8),(18,-51),(12,-52.5,1),(11,-49.2),(20,-46.8),(30,-44.2),(42,-39.5)]
+    hump=[(13,-52),(7,-56.5),(-1,-60.5),(-9,-63.2),(-12,-63.3,1),(-9,-60.5),(-1,-57),(7,-53),(12,-49.8)]
+    light=[(-14.2,-63.4),(-15.8,-62.5),(-15.6,-59.6),(-13.6,-60.2)]
+    undertail=[(-12,-55.8),(-6,-52.2),(2,-47.5),(4,-46),(-4,-49.4),(-10,-52.8)]
     tank=[(388,225),(398,190),(430,160),(485,143),(555,145),(605,160),(635,185),(625,205),(560,215),(470,225)]
     screen=[(672,95),(705,85),(742,112),(790,150),(740,150),(700,140)]
     spar=[(400,262),(520,205),(560,208),(430,300),(400,330)]
@@ -41,7 +45,7 @@ def build(kind):
         can=[(22,-3),(25,-9),(5,-23),(-1,-22),(-2,-16),(3,-12)]
         cap=[(5,-23),(0,-25),(-4,-21),(-1,-16),(-2,-16),(-1,-22)]
         ex=pipe(link,3)+panel(G(can),'gCh')+panel(G(cap),'gDk',.7)
-    z1=ex+panel(S(tail),'gP')+panel(S(seat),'gSeat')+panel(S(hump),'gSeat')+panel(S(tank),'gP')
+    z1=ex+panel(G(tail),'gP')+panel(G(undertail),'gBk',.6)+panel(G(seat),'gSeat')+panel(G(hump),'gSeat')+panel(G(light),'gRed',.6)+panel(S(tank),'gP')
 
     # upper fairing: nose, side panel ending at the knee, open below so the engine shows
     nose_y=-45 if kind=='hyper' else -47
@@ -49,14 +53,22 @@ def build(kind):
           (70,-32),(80,-30),(89,-28),(96,-31),(103,-37),(110,nose_y+3),(116,nose_y+2)]
     vent=[(72,-45),(84,-41),(93,-39),(87,-36),(74,-39)]
     stripe=GL([(66,-38),(80,-35),(96,-35),(108,nose_y)])
-    lower=[(80,-31),(92,-30),(95,-22),(90,-10),(84,-2),(74,4),(62,6),(58,2),(66,-4),(73,-14),(76,-25)]
-    lip=[(62,6),(74,4),(84,-2),(83,1),(74,7),(63,8)]
+    # lower fairing: a narrow side panel down the front of the engine, then a flat belly pan under the sump
+    lower=[(81,-31),(91,-30),(93,-22),(90,-11),(85,-3),(79,1),(75,-1,1),(80,-6),(84,-14),(83,-24)]
+    pan=[(46,1),(60,2.5),(74,2.5),(84,-2.5),(86.5,-1),(80,4.5),(66,6.5),(52,6),(45,4)]
+    lip=[(52,6),(66,6.5),(80,4.5),(79,6.6),(66,8.4),(53,7.8)]
     z2=panel(S(fender),'gBk' if kind=='hyper' else 'gP')+panel(S(screen),'gGlass',.8,.9)
-    z2+=panel(G(lower),'gP',.95)+panel(G(lip),'gBk',.7)+panel(G(fair),'gP',.95)+panel(G(vent),'gBk',.7)
+    z2+=panel(G(lower),'gP',.95)
+    if kind!='hyper': z2+=panel(G(pan),'gP',.9)+panel(G(lip),'gBk',.7)
+    z2+=panel(G(fair),'gP',.95)+panel(G(vent),'gBk',.7)
     z2+=stroke(stripe,.8,'#FFFFFF',.55)
     if kind=='hyper':
         wing=[(97,-49),(110,-48),(113,-45),(99,-45)]
         wing2=[(95,-43),(106,-42),(108,-40),(96,-40)]
+        # two-tone race livery: black lower edge on the fairing and the lower side panel, so it no longer reads as a recoloured Sport
+        band=[(62,-37),(72,-35.5),(82,-33.5),(92,-34),(101,-38.5),(109,nose_y+1.5),(110,nose_y+3),(103,-37),(96,-31),(89,-28),(80,-30),(70,-32),(61,-34,1)]
+        sidebk=[(83,-24),(84,-14),(80,-6),(75,-1,1),(79,1),(85,-3),(88,-8),(87,-16),(86,-24)]
+        z2+=panel(G(band),'gBk',.6)+panel(G(sidebk),'gBk',.6)
         z2+=panel(G(wing),'gBk',.7)+panel(G(wing2),'gBk',.7)
     z2+=panel(S(lamp),'gDk',.8)+tube(line(R.pts(stalk)),1.6,'#39454D')+panel(S(mirror),'gDk',.8)
     return z0,z1,z2

@@ -1,4 +1,4 @@
-# Wheelie Ride 6.17 · macOS
+# Wheelie Ride 6.38 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.17)
+## Esta versión (6.38)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,18 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.38 · piloto completo y colas rehechas
+
+- **Piloto con los dos lados:** el brazo y la pierna del lado lejano se dibujan más oscuros, vistos desde una cámara algo elevada: el hombro y la cadera lejanos se desplazan hacia atrás y arriba, la mano y el pie siguen en el manillar y el estribo, y codo y rodilla se recalculan con la misma longitud de hueso. El brazo lejano va detrás del torso y la pierna, detrás de la carrocería. Cierra el pendiente del «brazo lejano» de la 6.36.
+- **Sin manos (H):** el puño sube por delante y por encima del casco en lugar de taparle la visera.
+- **Superman (V):** la bota gira con la pierna estirada; ya no queda vertical como una caja.
+- **Sport 600 y Hyper R 1000:** colín más corto y grueso con piloto trasero, que acaba justo detrás de la rueda (antes, una cuchilla larga); panel lateral estrecho en lugar de la «barriga» colgante, cubrecárter plano en la Sport y latiguillo del freno por detrás del carenado. La Hyper lleva el canto inferior negro para distinguirse de la Sport.
+- **Enduro 250:** guardabarros trasero fino y portanúmeros pequeño en lugar del bloque blanco; el guardabarros delantero sube hasta la tija con su soporte (antes flotaba a media horquilla).
+
+Física y solver del piloto (`RiderRig`) sin cambios de contactos: `./test.sh` comprueba las 55.440 poses.
+
+**Atajos con Xcode 27.2:** el compilador ya no escribe los valores constantes en la ruta pedida, solo junto al binario, y `build.sh` los borraba, así que la app se instalaba sin Atajos, Spotlight ni Siri. Ahora los conserva para generar `Metadata.appintents`.
 
 ### Actualización 6.37 · segunda vuelta al arte
 

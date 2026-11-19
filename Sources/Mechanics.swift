@@ -189,7 +189,16 @@ extension RideRenderer {
         // Brake line: from the lever down the back of the fork leg to the caliper.
         let a0 = NSPoint(x: forkTop.x + nrm.x * -4.5 + d.x * 6, y: forkTop.y + nrm.y * -4.5 + d.y * 6)
         let cal = NSPoint(x: front.x + cos(fa + 0.2) * (fd + 3), y: front.y + sin(fa + 0.2) * (fd + 3))
-        let hose = NSBezierPath(); hose.move(to: NSPoint(x: grip.x + 1, y: grip.y + 2))
+        let hose = NSBezierPath()
+        if sporty {
+            // Faired bikes route the line behind the fairing: it only shows from the fairing's lower edge down the fork leg.
+            let below = NSPoint(x: forkTop.x + d.x * len * 0.48 - nrm.x * 2.5, y: forkTop.y + d.y * len * 0.48 - nrm.y * 2.5)
+            hose.move(to: below)
+            hose.curve(to: cal, controlPoint1: NSPoint(x: below.x + d.x * len * 0.18, y: below.y + d.y * len * 0.18), controlPoint2: NSPoint(x: cal.x - d.x * len * 0.12 - nrm.x * 1.5, y: cal.y - d.y * len * 0.12 - nrm.y * 1.5))
+            stroke(hose, 1.7, inkColor); stroke(hose, 0.8, NSColor(hex: 0x6C7A82))
+            return
+        }
+        hose.move(to: NSPoint(x: grip.x + 1, y: grip.y + 2))
         hose.curve(to: a0, controlPoint1: NSPoint(x: grip.x - 6, y: grip.y + 4), controlPoint2: NSPoint(x: a0.x + 4, y: a0.y - 5))
         hose.curve(to: cal, controlPoint1: NSPoint(x: a0.x + d.x * len * 0.30 - nrm.x * 2.5, y: a0.y + d.y * len * 0.30 - nrm.y * 2.5), controlPoint2: NSPoint(x: cal.x - d.x * len * 0.22 - nrm.x * 1.5, y: cal.y - d.y * len * 0.22 - nrm.y * 1.5))
         stroke(hose, 1.7, inkColor); stroke(hose, 0.8, NSColor(hex: 0x6C7A82))
