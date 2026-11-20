@@ -34,7 +34,8 @@ extension RideRenderer {
         drawFork(top: fork, axle: frontAxle, far: true, kind: kind)
         if kind != .bmx {
             drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: true)
-            drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind)
+            // Faired bikes hide the monoshock behind the inner fender and the exhaust, as on the real thing.
+            if kind != .sport && kind != .hyperbike { drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind) }
         }
         // A scooter's swingarm is its engine and CVT case, tucked under the body panels: drawn before them, not over.
         if kind == .scooter { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
@@ -113,8 +114,21 @@ extension RideRenderer {
         let top = NSBezierPath(); top.move(to: NSPoint(x: crank.x, y: crank.y - 7.4)); top.line(to: NSPoint(x: rear.x, y: rear.y - 3.8))
         let bot = NSBezierPath(); bot.move(to: NSPoint(x: crank.x, y: crank.y + 7.4)); bot.line(to: NSPoint(x: rear.x, y: rear.y + 3.8))
         stroke(top, 1.6, inkColor); stroke(top, 0.9, NSColor(hex: 0x8C98A0)); stroke(bot, 1.6, inkColor); stroke(bot, 0.9, NSColor(hex: 0x8C98A0))
-        cel(disc(rear, 4.3), NSColor(hex: 0x8C98A0), outline: 0.7, depth: 0.5)
-        cel(disc(crank, 7.8), NSColor(hex: 0x9AA6AB), outline: 0.8, depth: 0.7)
+        // Rear cog and chainring as toothed sprockets; the chainring has the round cut-outs of a BMX "sprocket".
+        func sprocket(_ c: NSPoint, _ r: Double, _ teeth: Int, _ col: NSColor) {
+            let sp = NSBezierPath()
+            for i in 0..<(teeth * 2) {
+                let a = Double(i) * .pi / Double(teeth), rr = i % 2 == 0 ? r + 0.8 : r - 0.2
+                let p = NSPoint(x: c.x + cos(a) * rr, y: c.y + sin(a) * rr); if i == 0 { sp.move(to: p) } else { sp.line(to: p) }
+            }
+            sp.close(); cel(sp, col, outline: 0.6, depth: 0.6)
+        }
+        sprocket(rear, 3.6, 9, NSColor(hex: 0x8C98A0))
+        sprocket(crank, 7.2, 25, NSColor(hex: 0xB9C3C7))
+        for i in 0..<4 {
+            let a = Double(i) * .pi / 2 + .pi / 4
+            cel(disc(NSPoint(x: crank.x + cos(a) * 4.4, y: crank.y + sin(a) * 4.4), 1.5), NSColor(hex: 0x1F2A31), outline: 0.5, depth: 0.2, shine: false)
+        }
         let length = 0.12 * u
         for side in [-1.0, 1.0] {
             let p = NSPoint(x: crank.x + cos(phase) * length * side, y: crank.y - sin(phase) * length * side)

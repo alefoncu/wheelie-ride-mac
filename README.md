@@ -1,4 +1,4 @@
-# Wheelie Ride 6.43 · macOS
+# Wheelie Ride 6.44 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.43)
+## Esta versión (6.44)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,13 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.44 · Sport, Hyper, Trial y BMX revisadas
+
+- **Sport 600:** el carenado es una sola pieza del morro a la quilla (la quilla suelta parecía flotar), escape bajo el colín con el tubo subiendo por detrás del motor y dos salidas bajo el piloto, guardabarros interior y placa de estriberas con el estribo. El amortiguador queda oculto como en una deportiva real (antes, un muelle rojo al aire bajo un colín vacío) y el silencioso ya no cruza la rueda trasera.
+- **Hyper R 1000:** carenado anguloso de una pieza con la mitad inferior de carbono, colín propio más corto y alto con bajo colín de carbono y portamatrículas, escape corto inclinado hacia arriba con protector térmico, placa de estriberas y amortiguador oculto.
+- **Trial 200:** guardabarros trasero corto y recto (antes se curvaba hacia abajo como una cola de escorpión) y silencioso colgado bajo él con su soporte, unido al colector.
+- **BMX:** horquilla rígida con su tija (antes, una horquilla de moto con fuelles), pipa de dirección en el eje de dirección, potencia sobre ella, escuadra pequeña entre los tubos, plato dentado con agujeros y piñón trasero.
 
 ### Actualización 6.43 · más fluidez
 

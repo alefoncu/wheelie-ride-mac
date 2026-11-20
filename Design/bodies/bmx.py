@@ -1,22 +1,29 @@
+"""BMX, designed in game units (rear axle 0,0, y down; front axle 94,0; 20-inch wheels, radius 24).
+Anchors from VehicleRig: head tube top / fork top (80,-50), crank (45,0), seat (29,-49), grip (77,-72).
+A real freestyle BMX frame, every tube joined to the next: head tube on the steering axis, top and down tubes with
+a gusset, seat tube up from the bottom bracket, chain and seat stays meeting at the rear dropouts, a short post
+and a slim seat under the rider's hip. The rigid fork, stem, bars, cranks and pegs are drawn in Swift (the old
+trace had a motorcycle fork with gaiters and a stem floating ahead of the bars)."""
 import sys; sys.path.insert(0,'..')
 from trace import *
-R=Ref((140,455),(772,478),94,lift=(20,60,-3,8))
-PH='/private/tmp/claude-501/refs/bmx4_9.png'
-def S(L,closed=True): return smooth(R.pts(L),closed)
-def Ln(L): return line(R.pts(L))
 P='#E9AD27'
-top=[(365,290),(450,262),(560,238),(680,215)]
-down=[(690,252),(600,312),(500,366),(405,412)]
-seattube=[(365,290),(378,350),(388,424)]
-cs=[(385,434),(260,441),(150,446)]
-ss=[(362,305),(250,380),(156,440)]
-post=[(318,165),(340,250),(365,290)]
-seat=[(222,152),(260,120),(330,94),(382,96),(384,116),(332,142),(272,172),(230,186)]
-stem=[(645,156),(700,148),(718,172),(660,184)]
-z0=tube(smooth(R.pts(ss),False),2.8,P)+tube(smooth(R.pts(cs),False),3.4,P)+tube(smooth(R.pts(seattube),False),3.8,P)
-# seat right under the rider's hip on a post that continues the seat tube (it hung behind the rider, steeply tilted)
-seatN=[(15.6,-41.4),(24,-42.8),(33,-43.6),(37.8,-42.6,1),(36.6,-39.8),(28,-38.8),(18,-38.4),(14.4,-39.4,1)]
-postN=[(32.5,-25.5),(31.1,-32.1),(29.8,-38.6)]
-z1=tube(smooth(R.pts(top),False),4.2,P)+tube(smooth(R.pts(down),False),4.6,P)+tube(smooth(postN,False),2.4,'#C7CED1')+panel(smooth(seatN),'gSeat')+panel(S(stem),'gMe',.8)+circ(*R.p((405,440)),8.4,'gBk',.8)+circ(*R.p((405,440)),2.4,'gCh',.6)
+def T(L,w,c=P): return tube(line(L),w,c)
+BB=(45,0)
+HT0,HT1=(79.4,-52),(83.8,-35.6)       # head tube top and bottom, on the line from (80,-50) to the front axle
+ST=(32.6,-36.6)                        # seat tube top
+# --- z0: stays (behind the cranks and the chain) ---
+z0=T([(1.2,-1.4),(33.4,-34.4)],2.6)+T([(1.6,0.2),(BB[0]-2,0.2)],3.2)
+z0+=panel(smooth([(-3,-3.6),(3.6,-4.4),(5.4,1.4),(0,3.8),(-3.4,1.6)]),'gMe',.7)   # rear dropout plate
+# --- z1: main triangle, head tube, gusset, post and seat ---
+z1=T([BB,ST],3.8)+T([(HT1[0]-1,HT1[1]+1.2),(BB[0]+1.4,BB[1]-1.6)],4.6)+T([(HT0[0]+.6,HT0[1]+3.6),(ST[0]+.4,ST[1]+.4)],4.0)
+gus=[(73.4,-45.6),(79.6,-46.6),(81,-40.6,1)]   # small gusset under the top/down tube joint
+z1+=f'<path d="{smooth(gus)}" fill="{P}" stroke="{INK}" stroke-width=".8" stroke-linejoin="round"/>'
+z1+=tube(line([HT0,HT1]),5.6,P)+stroke(line([(HT0[0]-.9,HT0[1]+1.4),(HT1[0]-1.2,HT1[1]-1.6)]),.8,'#FFE7A0',.8)
+z1+=panel(smooth([(HT1[0]-3,HT1[1]-.6),(HT1[0]+2.8,HT1[1]-1.6),(HT1[0]+3.4,HT1[1]+.8),(HT1[0]-2.4,HT1[1]+1.8)]),'gDk',.6)   # headset cup
+# seat post continues the seat tube; seat clamp; slim pivotal seat level under the hip
+z1+=tube(line([(ST[0]+.2,ST[1]+.6),(30.9,-42.4)]),2.4,'#C7CED1')+panel(smooth([(30.2,-38.6,1),(35.4,-37.4,1),(35.2,-35.2,1),(30,-36.4,1)]),'gDk',.6)
+seat=[(16.6,-44.6),(25,-45.6),(34,-45.2),(38.6,-43.8,1),(37,-41.6),(28,-41.8),(19,-41.6),(15.4,-42.6,1)]
+z1+=panel(smooth(seat),'gSeat')
+# bottom bracket shell
+z1+=circ(BB[0],BB[1],3.6,'gMd',.7)
 for g,c in (('z0',z0),('z1',z1),('z2',''),('z3','')): set_group('../canvas/project/BMX.dc.html',g,c)
-overlay(PH,R,[(seat,'lime'),(stem,'cyan')],'/private/tmp/claude-501/refs/ov10.png')

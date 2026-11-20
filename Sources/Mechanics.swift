@@ -105,6 +105,18 @@ extension RideRenderer {
             if !far { cel(disc(axle, 3.4), NSColor(hex: 0x46535B), outline: 0.8, depth: 0.6); circle(axle.x, axle.y, 1.3, NSColor(hex: 0x20292F)) }
             return
         }
+        if kind == .bmx {
+            // Rigid chromoly fork: crown under the head tube, two straight legs and the dropouts. No suspension.
+            let col = NSColor(hex: far ? 0x1D262C : 0x3A464E)
+            let crown0 = at(0.30), crown1 = at(0.36), tip = NSPoint(x: axle.x - (far ? off : 0), y: axle.y - (far ? off * 0.2 : 0))
+            celCapsule(at(0.32), tip, 2.1, 1.6, col)
+            if !far {
+                stroke({ let p = NSBezierPath(); p.move(to: NSPoint(x: at(0.40).x - n.x * 0.9, y: at(0.40).y - n.y * 0.9)); p.line(to: NSPoint(x: tip.x - n.x * 0.9 - d.x * 4, y: tip.y - n.y * 0.9 - d.y * 4)); return p }(), 0.6, NSColor(hex: 0x8C98A0, alpha: 0.8))
+                celCapsule(crown0, crown1, 3.4, 3.0, NSColor(hex: 0x4A575F), outline: 0.8)
+                cel(disc(axle, 3.0), NSColor(hex: 0x56646D), outline: 0.8, depth: 0.6); circle(axle.x, axle.y, 1.2, NSColor(hex: 0x20292F))
+            }
+            return
+        }
         let inv = kind.invertedFork, gold = kind == .motocross || kind == .trials || kind == .scrambler, chrome = kind == .cruiser
         let sliderLen = (inv ? 0.50 : 0.42) * 62.0 * (len / 62.0)
         let jt = max(0.18, 1 - sliderLen / len)
@@ -235,8 +247,14 @@ extension RideRenderer {
         let dx = forkTop.x - axle.x, dy = forkTop.y - axle.y, l = max(1, hypot(dx, dy)), up = NSPoint(x: dx / l, y: dy / l)
         let clamp = NSPoint(x: forkTop.x + up.x * 2.5, y: forkTop.y + up.y * 2.5)
         // Triple clamp / yoke block.
-        let yoke = capsulePath(NSPoint(x: forkTop.x - up.x * 1, y: forkTop.y - up.y * 1), NSPoint(x: forkTop.x + up.x * 4, y: forkTop.y + up.y * 4), 4.0, 3.4)
-        cel(yoke, NSColor(hex: 0x39454D), outline: 0.8, depth: 0.7)
+        if kind == .bmx {
+            // Front-load stem clamped on the steerer above the head tube.
+            let stem = capsulePath(NSPoint(x: forkTop.x - up.x * 0.5, y: forkTop.y - up.y * 0.5), NSPoint(x: forkTop.x + up.x * 3.6 + 1.6, y: forkTop.y + up.y * 3.6), 2.8, 2.6)
+            cel(stem, NSColor(hex: 0x56646D), outline: 0.8, depth: 0.6)
+        } else {
+            let yoke = capsulePath(NSPoint(x: forkTop.x - up.x * 1, y: forkTop.y - up.y * 1), NSPoint(x: forkTop.x + up.x * 4, y: forkTop.y + up.y * 4), 4.0, 3.4)
+            cel(yoke, NSColor(hex: 0x39454D), outline: 0.8, depth: 0.7)
+        }
         let bar = NSBezierPath(); bar.move(to: clamp)
         let sporty = kind == .sport || kind == .hyperbike
         switch kind {

@@ -2,8 +2,8 @@
 Anchors from VehicleRig: fork top (83,-76), swingarm pivot (43,-10), shock top (27,-47), seat (34,-61),
 peg (44,-16). A modern trials bike: red aluminium twin-spar frame, small radiator with its fan behind the fork,
 two-stroke single with a skid plate, header round the front and a high silencer under the tail, and one slim
-white body that runs from the bars to the tail and carries on as the rear mudguard (the old version had a hoop
-of a rear fender on a stay, a header with no silencer and an unexplained grey box)."""
+white body that runs from the bars to the tail and carries on as a short, straight rear mudguard (it used to curl
+down behind the wheel like a scorpion's tail); the silencer hangs under it on a bracket, fed by the header."""
 import sys, math; sys.path.insert(0,'..')
 from trace import *
 RED='#D6342A'
@@ -21,13 +21,13 @@ head=[(60.8,-42.6),(72.6,-43),(73.2,-47.4,1),(61.4,-47.8,1)]
 skid=[(44,-4.4),(60,-3),(70,-4),(76.6,-9),(78,-14.6,1),(75.6,-14),(70,-8),(60,-6.6),(46,-7.6)]
 z0=down+radiator+spar+sparhi+sub+panel(smooth(cases),'gDk')+panel(poly(barrel),'gMd')+fins+panel(smooth(head),'gDk',.8)+circ(55,-15,5.2,'gMe',.7)+circ(55,-15,2.2,'gDk',.5)+panel(smooth(skid),'gMe',.8)
 # --- z1: exhaust, body + rear mudguard, seat pad, front mudguard ---
-header=pipe(smooth([(70,-35),(76,-31),(79,-22),(76,-13.6),(68,-10),(58,-9.6),(48,-13),(39,-22),(31,-31)],False),2.8)
-mA,mB=(32,-31),(6,-45.4)
+header=pipe(smooth([(70,-35),(76,-31),(79,-22),(76,-13.6),(68,-10),(58,-9.6),(48,-13),(40,-21),(34.6,-30),(32,-37)],False),2.8)
+mA,mB=(31.4,-37.4),(7,-48.2)
 dx,dy=mB[0]-mA[0],mB[1]-mA[1]; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
 can=[(mA[0]+nx*3.2,mA[1]+ny*3.2),(mB[0]+nx*2.8,mB[1]+ny*2.8),(mB[0]+dx/l*1.6,mB[1]+dy/l*1.6,1),(mB[0]-nx*2.8,mB[1]-ny*2.8),(mA[0]-nx*3.2,mA[1]-ny*3.2)]
-silencer=panel(smooth(can),'gCh')+circ(mB[0]+dx/l*.6,mB[1]+dy/l*.6,1.5,'gDk',.5)
-body=[(83,-76.6),(75,-71.6),(63,-65),(50,-61),(38,-59.6),(26,-58.6),(14,-57),(4,-54.6),(-6,-50.6),(-15,-44.6),(-22,-36.6),(-26,-27.6,1),(-23.4,-27),(-18.6,-35),(-11,-42),(-2,-47),(8,-50.4),(20,-52.6),(34,-53.8),(48,-55.2),(62,-58.6),(75,-65.6),(84.4,-71)]
-graphic=stroke(smooth([(76,-68.4),(62,-61.6),(46,-58),(30,-56.6)],False),1.6,RED,.95)+stroke(smooth([(4,-52.4),(-8,-47),(-17,-39.6)],False),1.1,RED,.9)
+silencer=tube(line([(18,-44),(20.6,-50.2)]),1.4,'#39454D')+panel(smooth(can),'gCh')+circ(mB[0]+dx/l*.6,mB[1]+dy/l*.6,1.5,'gDk',.5)
+body=[(83,-76.6),(75,-71.6),(63,-65),(50,-61),(38,-59.6),(26,-58.6),(14,-57.2),(4,-56.2),(-6,-55),(-13.6,-54.4,1),(-13,-51.6,1),(-6,-51.8),(2,-52.4),(10,-53),(20,-53.6),(34,-53.8),(48,-55.2),(62,-58.6),(75,-65.6),(84.4,-71)]
+graphic=stroke(smooth([(76,-68.4),(62,-61.6),(46,-58),(30,-56.6)],False),1.6,RED,.95)+stroke(smooth([(6,-54.6),(-3,-53.6),(-11,-53)],False),1.1,RED,.9)
 pad=[(48,-60.6),(36,-61.4),(24,-60.4),(22.6,-58.4),(36,-58.8),(48,-58.4)]
 ffender=arcband(108,29.6,31.8,48,126)
 z1=header+silencer+panel(smooth(body),'gW')+graphic+panel(smooth(pad),'gSeat',.7)+panel(smooth(ffender),'gW')+stroke(smooth(arcband(108,30.7,30.7,58,118)[:13],False),.8,RED,.9)
