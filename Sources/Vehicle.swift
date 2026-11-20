@@ -34,8 +34,9 @@ extension RideRenderer {
         drawFork(top: fork, axle: frontAxle, far: true, kind: kind)
         if kind != .bmx {
             drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: true)
-            // Faired bikes hide the monoshock behind the inner fender and the exhaust, as on the real thing.
-            if kind != .sport && kind != .hyperbike { drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind) }
+            // Faired bikes hide the monoshock behind the inner fender and the exhaust, as on the real thing; the Trial
+            // hides it behind its airbox side panel and the big silencer.
+            if kind != .sport && kind != .hyperbike && kind != .trials { drawShock(top: pt(rig.rearSuspensionMount), bottom: NSPoint(x: rearAxle.x + (pivot.x - rearAxle.x) * 0.48, y: rearAxle.y + (pivot.y - rearAxle.y) * 0.48), kind: kind) }
         }
         // A scooter's swingarm is its engine and CVT case, tucked under the body panels: drawn before them, not over.
         if kind == .scooter { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
@@ -43,6 +44,7 @@ extension RideRenderer {
         if kind.finalDrive != .none { drawFinalDrive(kind: kind, rear: rearAxle, pivot: pivot, radius: radius, rotation: rotationRear, u: u) }
         if kind != .bmx && kind != .scooter { drawSwingarm(pivot: pivot, axle: rearAxle, kind: kind, far: false) }
         drawLayers(layers, z: 1)
+        if kind == .trials { drawTrialFender(axle: frontAxle, radius: radius, forkTop: fork) }
         drawFork(top: fork, axle: frontAxle, far: false, kind: kind)
         drawLayers(layers, z: 2)
         drawBrakes(front: frontAxle, rear: rearAxle, radius: radius, kind: kind, forkTop: fork, grip: grip, pivot: pivot)
@@ -58,6 +60,34 @@ extension RideRenderer {
                 circle(axle.x, axle.y, 1.5, NSColor(hex: 0x20292F))
             }
         }
+    }
+
+    /// Trial front mudguard, as on a GasGas TXT or Montesa 4RT: a long, thin white blade bolted to the fork sliders,
+    /// close over the tyre and reaching far back behind the fork, so it rises and falls with the wheel (a mudguard fixed
+    /// to the body hung in the air through the 24 cm of fork travel). Drawn between the fork legs.
+    private func drawTrialFender(axle: NSPoint, radius r: Double, forkTop: NSPoint) {
+        func p(_ rr: Double, _ deg: Double) -> NSPoint { let a = deg * .pi / 180; return NSPoint(x: axle.x + cos(a) * rr, y: axle.y - sin(a) * rr) }
+        let a0 = 50.0, a1 = 162.0, n = 18, base = r + 3.0
+        var outer: [NSPoint] = [], inner: [NSPoint] = []
+        for i in 0...n {
+            let t = Double(i) / Double(n), a = a0 + (a1 - a0) * t
+            let thick = 2.6 * min(1, 0.45 + 1.6 * min(t, 1 - t) + (t < 0.5 ? 0.35 : 0))   // thin tail behind, fuller lip in front
+            outer.append(p(base + thick, a)); inner.append(p(base, a))
+        }
+        // the front lip runs on tangentially past the tyre, like the real part
+        let lipDir = (a0 - 90) * .pi / 180
+        let lipO = NSPoint(x: outer[0].x + cos(lipDir) * 8, y: outer[0].y - sin(lipDir) * 8)
+        let lipI = NSPoint(x: inner[0].x + cos(lipDir) * 7.2, y: inner[0].y - sin(lipDir) * 7.2)
+        let pts = [lipO] + outer + inner.reversed() + [lipI]
+        cel(smoothPath(pts, corners: [0, n + 1, n + 2, pts.count - 1]), NSColor(hex: 0xF2F2EE), outline: 0.9, depth: 0.7)
+        let stripe = NSBezierPath()
+        for i in 0...12 { let q = p(base + 1.5, a0 + 8 + (a1 - a0 - 40) * Double(i) / 12); if i == 0 { stripe.move(to: q) } else { stripe.line(to: q) } }
+        stroke(stripe, 0.9, NSColor(hex: 0xD6342A))
+        // Mount: the fork brace on top of the sliders, under the mudguard.
+        let dx = forkTop.x - axle.x, dy = forkTop.y - axle.y, l = max(1, hypot(dx, dy))
+        let onLeg = NSPoint(x: axle.x + dx / l * (r * 0.66), y: axle.y + dy / l * (r * 0.66))
+        let top = NSPoint(x: axle.x + dx / l * (base + 0.3), y: axle.y + dy / l * (base + 0.3))
+        celCapsule(onLeg, top, 1.6, 2.0, NSColor(hex: 0x39454D), outline: 0.7)
     }
 
     /// Chain (or toothed belt) from the countershaft sprocket just ahead of the swingarm pivot to the rear sprocket.

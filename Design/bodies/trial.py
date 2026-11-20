@@ -20,15 +20,28 @@ fins=''.join(stroke(line([(59.4+i*.8,-29.6-i*3.1),(69+i*.8,-31-i*3.1)]),.9,'#6A1
 head=[(60.8,-42.6),(72.6,-43),(73.2,-47.4,1),(61.4,-47.8,1)]
 skid=[(44,-4.4),(60,-3),(70,-4),(76.6,-9),(78,-14.6,1),(75.6,-14),(70,-8),(60,-6.6),(46,-7.6)]
 z0=down+radiator+spar+sparhi+sub+panel(smooth(cases),'gDk')+panel(poly(barrel),'gMd')+fins+panel(smooth(head),'gDk',.8)+circ(55,-15,5.2,'gMe',.7)+circ(55,-15,2.2,'gDk',.5)+panel(smooth(skid),'gMe',.8)
-# --- z1: exhaust, body + rear mudguard, seat pad, front mudguard ---
-header=pipe(smooth([(70,-35),(76,-31),(79,-22),(76,-13.6),(68,-10),(58,-9.6),(48,-13),(40,-21),(34.6,-30),(32,-37)],False),2.8)
-mA,mB=(31.4,-37.4),(7,-48.2)
-dx,dy=mB[0]-mA[0],mB[1]-mA[1]; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
-can=[(mA[0]+nx*3.2,mA[1]+ny*3.2),(mB[0]+nx*2.8,mB[1]+ny*2.8),(mB[0]+dx/l*1.6,mB[1]+dy/l*1.6,1),(mB[0]-nx*2.8,mB[1]-ny*2.8),(mA[0]-nx*3.2,mA[1]-ny*3.2)]
-silencer=tube(line([(18,-44),(20.6,-50.2)]),1.4,'#39454D')+panel(smooth(can),'gCh')+circ(mB[0]+dx/l*.6,mB[1]+dy/l*.6,1.5,'gDk',.5)
-body=[(83,-76.6),(75,-71.6),(63,-65),(50,-61),(38,-59.6),(26,-58.6),(14,-57.2),(4,-56.2),(-6,-55),(-13.6,-54.4,1),(-13,-51.6,1),(-6,-51.8),(2,-52.4),(10,-53),(20,-53.6),(34,-53.8),(48,-55.2),(62,-58.6),(75,-65.6),(84.4,-71)]
-graphic=stroke(smooth([(76,-68.4),(62,-61.6),(46,-58),(30,-56.6)],False),1.6,RED,.95)+stroke(smooth([(6,-54.6),(-3,-53.6),(-11,-53)],False),1.1,RED,.9)
-pad=[(48,-60.6),(36,-61.4),(24,-60.4),(22.6,-58.4),(36,-58.8),(48,-58.4)]
-ffender=arcband(108,29.6,31.8,48,126)
-z1=header+silencer+panel(smooth(body),'gW')+graphic+panel(smooth(pad),'gSeat',.7)+panel(smooth(ffender),'gW')+stroke(smooth(arcband(108,30.7,30.7,58,118)[:13],False),.8,RED,.9)
-for g,c in (('z0',z0),('z1',z1),('z2',''),('z3','')): set_group('../canvas/project/Trial.dc.html',g,c)
+# --- z1: exhaust, airbox side panel, tail, seat pad (after a GasGas TXT Pro: the header leaves the barrel forward,
+# climbs and turns back over the cylinder head into a silver chamber that drops into a big alloy silencer slanting up
+# under the tail; a black side panel hides the shock; the white tail is long, thin and rises a little to a small light) ---
+BRONZE='#B9864A'
+hdr=smooth([(70.6,-34.4),(75.6,-36),(78.6,-44),(76.6,-50.6),(70,-53.6),(62,-51.4)],False)
+header=tube(hdr,2.8,BRONZE)+stroke(hdr,.8,'#F1C98E',.8)
+chamber=pipe(smooth([(63,-51.8),(54,-46.6),(45.6,-39),(38.6,-28.6),(35.6,-22.6)],False),3.8)
+side=[(47,-57.6),(30,-56.8),(26.6,-50),(31,-40),(37.6,-30),(44,-26.6,1)]
+mA,mB=(35.6,-21.4),(3.6,-53)
+dx,dy=mB[0]-mA[0],mB[1]-mA[1]; l=math.hypot(dx,dy); ux,uy=dx/l,dy/l; nx,ny=-uy,ux
+def M(t,k): return (mA[0]+dx*t+nx*k,mA[1]+dy*t+ny*k)
+can=[M(0,-3.6),M(.1,-5),M(1,-5),M(1.02,-3.6)+(1,),M(1.02,3.6)+(1,),M(1,5),M(.1,5),M(0,3.6)]
+cap=[M(.9,-5.1),M(1.02,-3.6)+(1,),M(1.02,3.6)+(1,),M(.9,5.1)]
+silencer=panel(smooth(can),'gCh',.9)+panel(smooth(cap),'gDk',.7)+stroke(line([M(.16,-3),M(.86,-3)]),1.0,'#FFFFFF',.7)
+silencer+=SOL(smooth([M(1.04,-1.2),M(1.07,0),M(1.04,1.2),M(1.02,0)]),'#0B1014',.3)
+silencer+=tube(line([M(.66,-4.8),(12.6,-58.6)]),1.4,'#39454D')   # strap to the subframe under the tail
+body=[(83,-76.6),(75,-71.6),(63,-65),(50,-61),(38,-59.8),(26,-59.6),(14,-61),(2,-63.4),(-10,-66.6),(-19.6,-69.8,1),(-19.2,-67.4,1),(-10,-64.2),(2,-60.8),(14,-58),(26,-56.4),(38,-55.8),(48,-56.2),(62,-58.6),(75,-65.6),(84.4,-71)]
+graphic=stroke(smooth([(76,-68.4),(62,-61.6),(46,-58),(30,-57.6)],False),1.6,RED,.95)+stroke(smooth([(14,-59.6),(0,-62.2),(-14,-66.6)],False),1.0,RED,.9)
+pad=[(48,-60.8),(36,-61.6),(26,-61),(25,-59.4),(36,-59.6),(48,-59)]
+light=SOL(smooth([(-19.6,-70.6,1),(-22.4,-70,1),(-22,-67.6,1),(-19.2,-67.4,1)]),'#E2543E',.5)
+z1=header+chamber+SOL(smooth(side),'#1F282E',.8)+silencer+panel(smooth(body),'gW')+graphic+panel(smooth(pad),'gSeat',.7)+light
+# --- z2: front number plate with its little headlight, in front of the fork top ---
+fplate=[(87.6,-80),(93,-79.4),(95.4,-70),(93.6,-63.4),(89.4,-64.6),(87,-71)]
+z2=panel(smooth(fplate),'gW',.8)+circ(91.6,-72.6,2.3,'gDk',.6)+circ(91.6,-72.6,1.4,'gLamp',.4)
+for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Trial.dc.html',g,c)
