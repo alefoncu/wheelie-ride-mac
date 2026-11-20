@@ -1,39 +1,34 @@
-import sys; sys.path.insert(0,'..')
+"""Trial 200, designed in game units (rear axle 0,0, y down; front axle 108,0; wheel radius 27).
+Anchors from VehicleRig: fork top (83,-76), swingarm pivot (43,-10), shock top (27,-47), seat (34,-61),
+peg (44,-16). A modern trials bike: red aluminium twin-spar frame, small radiator with its fan behind the fork,
+two-stroke single with a skid plate, header round the front and a high silencer under the tail, and one slim
+white body that runs from the bars to the tail and carries on as the rear mudguard (the old version had a hoop
+of a rear fender on a stay, a header with no silencer and an unexplained grey box)."""
+import sys, math; sys.path.insert(0,'..')
 from trace import *
-import math
-def arcband(cx,r0,r1,a0,a1,n=11,taper=0.6):
-    """mudguard following the tyre: concentric band round the axle (cx,0), angles in degrees (0 = forward, 90 = up)"""
-    out=[]
-    for i in range(n):
-        a=math.radians(a0+(a1-a0)*i/(n-1)); out.append((cx+r1*math.cos(a),-r1*math.sin(a)))
-    for i in range(n):
-        a=math.radians(a1-(a1-a0)*i/(n-1)); out.append((cx+r0*math.cos(a),-r0*math.sin(a)))
-    return out
-
-R=Ref((205,470),(738,480),108,lift=(14,50,20,22))
-PH='/private/tmp/claude-501/refs/gasgas_4.png'
-def S(L,closed=True): return smooth(R.pts(L),closed)
-def Ln(L): return line(R.pts(L))
-rfend=[(60,270),(85,245),(150,235),(230,245),(290,270),(305,290),(260,282),(200,270),(130,268),(80,282)]
-seat=[(305,285),(350,268),(410,266),(452,284),(442,302),(380,300),(320,302)]
-body=[(300,288),(350,268),(430,258),(480,238),(540,230),(595,235),(603,262),(585,300),(540,312),(470,312),(400,305),(330,300)]
-cyl=[(470,312),(556,322),(552,372),(470,376)]
-case=[(400,360),(480,346),(562,382),(562,442),(522,472),(440,472),(400,432)]
-pipe_=[(560,316),(592,332),(596,382),(560,412)]
-ffend=[(610,420),(625,385),(670,360),(740,345),(790,340),(776,351),(735,359),(685,381),(642,430)]
-tubes=[[(615,195),(590,260),(540,340),(520,410)],[(300,290),(350,400),(392,472)],[(430,302),(380,432)]]
-spar=smooth([(84,-70),(68,-54),(54,-38),(45,-18)],False)
-down=smooth([(86,-66),(80,-40),(73,-12)],False)
-sub_=smooth([(52,-40),(36,-48),(20,-54)],False)
-z0=tube(down,2.2,'#D6342A')+tube(sub_,2,'#D6342A')+panel(S(case),'gBk')+panel(S(cyl),'gMd')+''.join(stroke(Ln([(472,322+i*12),(554,330+i*11)]),.9,'#6A1010',.9) for i in range(4))+circ(*R.p((480,420)),6,'gCh')
-bodyN=[(82,-71),(72,-67),(56,-61),(38,-58),(24,-55),(26,-50),(44,-50),(60,-52),(72,-56),(80,-62)]
-# rear mudguard wraps the back of the tyre on a red stay from the frame (the long white blade floated above it);
-# old note: rear fender ends just past the tyre (it reached 5 units beyond it and read as a long blade)
-rfendN=[(26,-55),(10,-57.5),(-6,-59.5),(-18,-61),(-21.5,-58.5),(-10,-55),(4,-51.5),(18,-49),(27,-50)]
-z1=tube(spar,4.2,'#D6342A')+pipe(smooth(R.pts(pipe_),False),4)+tube(smooth([(30,-52),(18,-44),(8,-34)],False),2.4,'#D6342A')+panel(smooth(arcband(0,29.6,32.2,64,166)),'gW')+panel(smooth(bodyN),'gW')+panel(S(seat),'gSeat')+stroke(line([(62,-60),(76,-65)]),1.6,'#D6342A')
-z2=panel(smooth(arcband(108,29.4,31.6,38,122)),'gW')
-for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Trial.dc.html',g,c)
-overlay(PH,R,[(rfend,'lime'),(seat,'cyan'),(body,'orange'),(case,'white'),(ffend,'blue')],'/private/tmp/claude-501/refs/ov9.png')
-e=open('electric.py').read()
-e=e.replace("z2=panel(smooth(R.rad(ffend,(190,490),.95)),'gP')+panel(S(screen),'gGlass',.7,.85)+panel(S(cowl),'gDk',.9)","lampb=[(205,190),(262,170),(302,215),(262,258),(215,248)]\nz2=panel(smooth(R.rad(ffend,(190,490),.95)),'gP')+panel(S(lampb),'gDk',.9)+'<ellipse cx=\"%s\" cy=\"%s\" rx=\"1.8\" ry=\"5\" fill=\"url(#gLamp)\" stroke=\"#141B20\" stroke-width=\".5\"/>'%tuple(f'{v:.2f}' for v in R.p((296,214)))")
-open('electric.py','w').write(e)
+RED='#D6342A'
+def SOL(d,c,sw=.8): return f'<path d="{d}" fill="{c}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+# --- z0: frame, radiator, engine, skid plate ---
+spar=SOL(smooth([(84,-71),(72,-62),(60,-49),(51,-33),(46.6,-18),(46,-11,1),(51.4,-11.6),(53,-20),(57,-33),(65,-47),(76,-58.6),(85.6,-65.6,1)]),RED,.9)
+sparhi=stroke(smooth([(80,-66),(68,-55),(58,-41),(52,-26)],False),.9,'#FF8A7A',.7)
+down=tube(smooth([(83,-66),(80.6,-48),(76,-30),(70,-17)],False),2.6,RED)
+sub=tube(smooth([(60,-48),(40,-52.6),(16,-53.6)],False),2.0,RED)+tube(smooth([(50,-28),(34,-40),(18,-51)],False),1.8,RED)
+radiator=SOL(smooth([(84.4,-53),(91.6,-54),(91,-35),(84,-34.6)]),'#2E363C')+circ(87.8,-44,4.6,'gMd',.7)+circ(87.8,-44,1.4,'gDk',.5)
+cases=[(46,-25),(60,-27.6),(70,-22),(71,-11),(64,-5),(50,-5),(45,-11)]
+barrel=[(58.6,-27),(68.4,-28.4),(71.6,-42.6),(61.6,-43.2)]
+fins=''.join(stroke(line([(59.4+i*.8,-29.6-i*3.1),(69+i*.8,-31-i*3.1)]),.9,'#6A1010',.85) for i in range(4))
+head=[(60.8,-42.6),(72.6,-43),(73.2,-47.4,1),(61.4,-47.8,1)]
+skid=[(44,-4.4),(60,-3),(70,-4),(76.6,-9),(78,-14.6,1),(75.6,-14),(70,-8),(60,-6.6),(46,-7.6)]
+z0=down+radiator+spar+sparhi+sub+panel(smooth(cases),'gDk')+panel(poly(barrel),'gMd')+fins+panel(smooth(head),'gDk',.8)+circ(55,-15,5.2,'gMe',.7)+circ(55,-15,2.2,'gDk',.5)+panel(smooth(skid),'gMe',.8)
+# --- z1: exhaust, body + rear mudguard, seat pad, front mudguard ---
+header=pipe(smooth([(70,-35),(76,-31),(79,-22),(76,-13.6),(68,-10),(58,-9.6),(48,-13),(39,-22),(31,-31)],False),2.8)
+mA,mB=(32,-31),(6,-45.4)
+dx,dy=mB[0]-mA[0],mB[1]-mA[1]; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
+can=[(mA[0]+nx*3.2,mA[1]+ny*3.2),(mB[0]+nx*2.8,mB[1]+ny*2.8),(mB[0]+dx/l*1.6,mB[1]+dy/l*1.6,1),(mB[0]-nx*2.8,mB[1]-ny*2.8),(mA[0]-nx*3.2,mA[1]-ny*3.2)]
+silencer=panel(smooth(can),'gCh')+circ(mB[0]+dx/l*.6,mB[1]+dy/l*.6,1.5,'gDk',.5)
+body=[(83,-76.6),(75,-71.6),(63,-65),(50,-61),(38,-59.6),(26,-58.6),(14,-57),(4,-54.6),(-6,-50.6),(-15,-44.6),(-22,-36.6),(-26,-27.6,1),(-23.4,-27),(-18.6,-35),(-11,-42),(-2,-47),(8,-50.4),(20,-52.6),(34,-53.8),(48,-55.2),(62,-58.6),(75,-65.6),(84.4,-71)]
+graphic=stroke(smooth([(76,-68.4),(62,-61.6),(46,-58),(30,-56.6)],False),1.6,RED,.95)+stroke(smooth([(4,-52.4),(-8,-47),(-17,-39.6)],False),1.1,RED,.9)
+pad=[(48,-60.6),(36,-61.4),(24,-60.4),(22.6,-58.4),(36,-58.8),(48,-58.4)]
+ffender=arcband(108,29.6,31.8,48,126)
+z1=header+silencer+panel(smooth(body),'gW')+graphic+panel(smooth(pad),'gSeat',.7)+panel(smooth(ffender),'gW')+stroke(smooth(arcband(108,30.7,30.7,58,118)[:13],False),.8,RED,.9)
+for g,c in (('z0',z0),('z1',z1),('z2',''),('z3','')): set_group('../canvas/project/Trial.dc.html',g,c)

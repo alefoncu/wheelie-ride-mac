@@ -41,7 +41,10 @@ sideN=[(20,-31.2),(37.6,-32),(36.6,-24.6),(31.4,-19.4),(23,-20.6),(19.2,-25.6)]
 badge=stroke(line([(23,-27.6),(33.6,-28.4)]),1.2,'#FFFFFF',.75)
 z0=panel(S(back),'gDk')+frame+rail+panel(S(cases),'gMe')+panel(S(cyl),'gMd')+''.join(stroke(d,.9,'#0E1316',.85) for d in fins)+panel(S(head),'gDk')+circ(*R.p((505,470)),6.2,'gCh')+circ(*R.p((505,470)),3.6,'gMe')
 z1=pipe(S(header,False),3.6)+panel(S(muff),'gCh')+stroke(Ln([(140,470),(445,513)]),.7,'#5A6870')+hanger+plate+panel(smooth(sideN),'gP')+badge+panel(smooth(tailN),'gP')+panel(smooth(lampN),'gRed',.5)+blinker+panel(smooth(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(460,290),(560,280),(660,275)]),1.4,'#FFFFFF',.7)
-z2=panel(smooth(R.rad(fender,(800,490),.9)),'gCh')+panel(S(lampb),'gDk')+'<ellipse cx="%s" cy="%s" rx="1.6" ry="5" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((764,236)))
+# front mudguard: concentric chrome band over the tyre, between the fork legs (it was a blade with a hook that
+# ignored the wheel); in z1 so the near fork leg passes in front of it
+z1+=panel(smooth(arcband(106,24.8,27.2,28,142)),'gCh')+stroke(smooth(arcband(106,26.2,26.2,40,128)[:13],False),.6,'#FFFFFF',.7)
+z2=panel(S(lampb),'gDk')+'<ellipse cx="%s" cy="%s" rx="1.6" ry="5" fill="url(#gLamp)" stroke="#141B20" stroke-width=".5"/>'%tuple(f'{v:.2f}' for v in R.p((764,236)))
 z3=panel(S(clust),'gDk',.7)
 f='canvas/project/Main.dc.html'
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3',z3)): set_group('../'+f,g,c)

@@ -41,8 +41,10 @@ graphic=[(83.6,-64),(77,-61),(69,-56),(66,-52.4),(71,-50),(78,-54),(83,-58.6)]
 logo=stroke(smooth([(66,-55.4),(73,-58.6),(80,-62.6)],False),1.1,'#FFFFFF',.85)
 z1=chamber+stinger+silencer+panel(smooth(rfender),'gW')+panel(smooth(side),'gW')+panel(smooth(numplate),'gP',.6)+panel(smooth(seat),'gSeat')+panel(smooth(tank),'gW')+panel(smooth(shroud),'gW')+panel(smooth(graphic),'gP',.7)+logo
 # --- z2: front fender on the lower triple clamp with its bracket, front number plate ---
-ffender=[(78.5,-53.6),(86,-60.6),(97,-63.2),(110,-62.4),(122,-59.4),(127.5,-56.6,1),(125.6,-54.6),(114,-57),(100,-58.4),(89.6,-57),(81,-51.2)]
-bracket=SOL(poly([(87.6,-66.8),(93.4,-65.2),(93,-60.6),(88,-61.4)]),'#39454D')
+ffender=[(84.4,-57.4),(90,-61.6),(99,-63),(110,-62.2),(121,-59.6),(127,-56.8,1),(125.4,-54.8),(114,-57.2),(101,-58.6),(91.4,-57.6),(86.2,-54.6)]
+# lower triple clamp across both fork legs: the fender hangs from it, as on a real MX bike
+clamp=SOL(smooth([(84.6,-67.6),(96,-66.6),(97.2,-63.4),(85.6,-64.2)]),'#39454D',.8)+circ(90.6,-65.4,1.1,'gMe',.4)
+bracket=SOL(poly([(88.4,-64.2),(93.6,-64),(93.4,-60.4),(88.8,-60.8)]),'#39454D')
 fplate=[(83.6,-88),(94.6,-89.6),(97.6,-81),(95.6,-71),(90,-66.6),(85,-70),(82.4,-80)]
-z2=bracket+panel(smooth(ffender),'gP')+stroke(smooth([(88,-60.4),(100,-61.4),(114,-60.2)],False),.9,'#FFFFFF',.7)+panel(smooth(fplate),'gW')+panel(smooth([(86.4,-84),(93.6,-85),(95,-79),(93.4,-74),(88,-74.4)]),'gP',.6)
+z2=clamp+bracket+panel(smooth(ffender),'gP')+stroke(smooth([(88,-60.4),(100,-61.4),(114,-60.2)],False),.9,'#FFFFFF',.7)+panel(smooth(fplate),'gW')+panel(smooth([(86.4,-84),(93.6,-85),(95,-79),(93.4,-74),(88,-74.4)]),'gP',.6)
 for g,c in (('z0',z0),('z1',z1),('z2',z2),('z3','')): set_group('../canvas/project/Enduro.dc.html',g,c)

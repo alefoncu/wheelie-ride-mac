@@ -55,3 +55,13 @@ def overlay(photo,ref,shapes,out,scale=1):
     for pt in (ref.a,):
         d.ellipse([pt[0]-5,pt[1]-5,pt[0]+5,pt[1]+5],outline='red',width=2)
     im.save(out)
+def arcband(cx,r0,r1,a0,a1,n=13,cy=0):
+    """Mudguard band concentric with an axle at (cx,cy): radii r0<r1 in game units, angles in degrees
+    (0 = forward, 90 = straight up). Keeps fenders outside the tyre instead of scaled photo traces."""
+    import math
+    out=[]
+    for i in range(n):
+        a=math.radians(a0+(a1-a0)*i/(n-1)); out.append((cx+r1*math.cos(a),cy-r1*math.sin(a)))
+    for i in range(n):
+        a=math.radians(a1-(a1-a0)*i/(n-1)); out.append((cx+r0*math.cos(a),cy-r0*math.sin(a)))
+    return out

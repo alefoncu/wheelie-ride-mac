@@ -94,6 +94,15 @@ extension RideRenderer {
         let dx = axle.x - top.x, dy = axle.y - top.y, len = max(1, hypot(dx, dy)), d = NSPoint(x: dx / len, y: dy / len), n = NSPoint(x: -d.y, y: d.x)
         let off = far ? 1.6 : 0.0
         func at(_ t: Double) -> NSPoint { NSPoint(x: top.x + d.x * len * t - (far ? off : 0), y: top.y + d.y * len * t - (far ? off * 0.2 : 0)) }
+        if kind == .scooter {
+            // Step-through: the steering column hides behind the leg shield; only the short link arm and its
+            // damper show at the wheel.
+            let pivotP = at(0.62), arm = NSPoint(x: axle.x - (far ? off : 0), y: axle.y)
+            celCapsule(pivotP, arm, 3.0, 2.6, NSColor(hex: far ? 0x2B353C : 0x46535B))
+            celCapsule(at(0.40), NSPoint(x: pivotP.x + n.x * 4.5, y: pivotP.y + n.y * 4.5), 1.6, 1.6, NSColor(hex: far ? 0x55626A : 0x9AA6AB))
+            if !far { cel(disc(axle, 3.4), NSColor(hex: 0x46535B), outline: 0.8, depth: 0.6); circle(axle.x, axle.y, 1.3, NSColor(hex: 0x20292F)) }
+            return
+        }
         let inv = kind.invertedFork, gold = kind == .motocross || kind == .trials || kind == .scrambler, chrome = kind == .cruiser
         let sliderLen = (inv ? 0.50 : 0.42) * 62.0 * (len / 62.0)
         let jt = max(0.18, 1 - sliderLen / len)
@@ -202,6 +211,8 @@ extension RideRenderer {
         // Brake line: from the lever down the back of the fork leg to the caliper.
         let a0 = NSPoint(x: forkTop.x + nrm.x * -4.5 + d.x * 6, y: forkTop.y + nrm.y * -4.5 + d.y * 6)
         let cal = NSPoint(x: front.x + cos(fa + 0.2) * (fd + 3), y: front.y + sin(fa + 0.2) * (fd + 3))
+        // The scooter's brake line runs behind its leg shield.
+        if kind == .scooter { return }
         let hose = NSBezierPath()
         if sporty {
             // Faired bikes route the line behind the fairing: it only shows from the fairing's lower edge down the fork leg.

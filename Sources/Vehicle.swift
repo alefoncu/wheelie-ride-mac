@@ -38,7 +38,7 @@ extension RideRenderer {
         drawBrakes(front: frontAxle, rear: rearAxle, radius: radius, kind: kind, forkTop: fork, grip: grip, pivot: pivot)
         drawBars(forkTop: fork, axle: frontAxle, grip: grip, kind: kind)
         drawLayers(layers, z: 3)
-        drawPeg(at: pt(rig.footPeg))
+        if kind != .scooter { drawPeg(at: pt(rig.footPeg)) }   // scooter feet rest on the floorboard
         if kind == .bmx {
             drawCranks(rig: rig, u: u, rear: rearAxle, phase: pedalPhase)
             // Stunt pegs on both axles, seen end-on: knurled steel tubes, the BMX's signature.
