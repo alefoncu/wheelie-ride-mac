@@ -24,6 +24,15 @@ final class RideRenderer {
     var landscape: NSImage?, desert: NSImage?
     var asphaltTexture: NSImage?, dirtTexture: NSImage?
     private var treeTextures:[Int:NSImage]=[:]
+    /// Per-frame art caches: the bike is redrawn ~60 times a second from the same colours and outlines, so the colour mixes,
+    /// cel gradients and parsed bodywork paths are computed once and reused.
+    var colorMixCache:[String:NSColor]=[:]
+    var celGradientCache:[String:NSGradient]=[:]
+    var bakedPathCache:[String:NSBezierPath]=[:]
+    func srgbKey(_ c:NSColor)->String {
+        guard let v=c.usingColorSpace(.sRGB) else { return "?\(c.hashValue)" }
+        return "\(v.redComponent),\(v.greenComponent),\(v.blueComponent),\(v.alphaComponent)"
+    }
     private var textureCG:[String:CGImage]=[:]
     /// Draw a cached backdrop through Core Graphics directly: no colour or resampling work, a plain copy.
     private func blit(_ cg:CGImage,_ rect:NSRect,flipX:Bool=false,quality:CGInterpolationQuality = .none) {
@@ -208,20 +217,24 @@ final class RideRenderer {
         NSGraphicsContext.current?.shouldAntialias=false; clip.addClip(); NSGraphicsContext.current?.shouldAntialias=true
         box(0,groundY-208,viewWidth,max(470,viewHeight-groundY+208),NSColor(hex:route==0 ? 0x666D71 : route==3 ? 0xE9EFF3 : route==4 ? 0x2F343C : 0xC09862))
         if route != 3, let texture=(route==0 || route==4) ? asphaltTexture : dirtTexture {
-            let shift=cam.truncatingRemainder(dividingBy:512)
+            let shift=cam.truncatingRemainder(dividingBy:512).rounded()
             let key=(route==0 || route==4) ? "asphalt" : "dirt"
             if textureCG[key]==nil { textureCG[key]=texture.cgImage(forProposedRect:nil,context:nil,hints:nil) }
-            if let cg=textureCG[key] { for i in -1..<4 { blit(cg,NSRect(x:Double(i)*512-shift,y:330,width:512,height:300),quality:.low) } }
+            if let cg=textureCG[key] { for i in -1..<4 { blit(cg,NSRect(x:Double(i)*512-shift,y:330,width:512,height:300),quality:.none) } }
         }
         gradient(NSRect(x:0,y:groundY-128,width:viewWidth,height:300),NSColor.white.withAlphaComponent(0.08),NSColor.black.withAlphaComponent(0.09))
         NSGraphicsContext.restoreGraphicsState()
         }
         RideProfile.section("  bordes") {
-        for x in stride(from:-10.0,through:viewWidth+10,by:8) {
-            let a=ground(cameraX+(x-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route), b=ground(cameraX+(x+8-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route)
-            line(x,a-27,x+8,b-27,3,NSColor(hex:0xE4E5CE))
-            line(x,a+108,x+8,b+108,3,NSColor(hex:0xECEADF,alpha:0.85))
+        // Both road edges are single polylines (one stroke each) instead of one stroke per 8-point segment.
+        let upper=NSBezierPath(),lower=NSBezierPath()
+        var first=true
+        for x in stride(from:-10.0,through:viewWidth+18,by:8) {
+            let a=ground(cameraX+(x-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route)
+            if first { upper.move(to:NSPoint(x:x,y:a-27)); lower.move(to:NSPoint(x:x,y:a+108)); first=false }
+            else { upper.line(to:NSPoint(x:x,y:a-27)); lower.line(to:NSPoint(x:x,y:a+108)) }
         }
+        stroke(upper,3,NSColor(hex:0xE4E5CE)); stroke(lower,3,NSColor(hex:0xECEADF,alpha:0.85))
         if route==0 || route==4 {
             for n in -2..<15 { let world=Double(Int(cameraX/5)+n)*5; let x=focusX+(world-cameraX)*metresToPixels; let y=ground(world,at:cameraX,cameraY:cameraY,route:route)+67; line(x,y,x+66,y-1,3,NSColor(hex:0xE5D9B6,alpha:0.74)) }
         }
@@ -229,12 +242,19 @@ final class RideRenderer {
         RideProfile.section("  hierba") {
         // Individual grass blades at the far verge retain the original game's roadside line.
         let start=Int((cameraX-380/metresToPixels)*18), end=Int((cameraX+920/metresToPixels)*18)
-        if start<end { for i in start..<end {
-            let w=Double(i)/18, x=focusX+(w-cameraX)*metresToPixels
-            let y=ground(w,at:cameraX,cameraY:cameraY,route:route)-30
-            let h=Double(abs((i*17)%11)+4), tilt=Double((i*13)%9)-4
-            if route != 4 { line(x,y,x+tilt,y-h,1.8,NSColor(hex:route==3 ? [0xF4F7F9,0xDDE6EC,0xC9D6DF,0xEEF3F6][abs(i)%4] : night ? 0x617356 : route==2 ? [0x9B8652,0xAA985F,0xBBA56D,0x8B794C][abs(i)%4] : [0x718441,0x8B9C46,0xA4A956,0x566D3B][abs(i)%4])) }
-        } }
+        if start<end && route != 4 {
+            // Blades are opaque, so one path per colour shade draws the same picture with four strokes instead of hundreds.
+            let palette:[Int] = route==3 ? [0xF4F7F9,0xDDE6EC,0xC9D6DF,0xEEF3F6] : night ? [0x617356,0x617356,0x617356,0x617356] : route==2 ? [0x9B8652,0xAA985F,0xBBA56D,0x8B794C] : [0x718441,0x8B9C46,0xA4A956,0x566D3B]
+            var blades=[NSBezierPath(),NSBezierPath(),NSBezierPath(),NSBezierPath()]
+            for i in start..<end {
+                let w=Double(i)/18, x=focusX+(w-cameraX)*metresToPixels
+                let y=ground(w,at:cameraX,cameraY:cameraY,route:route)-30
+                let h=Double(abs((i*17)%11)+4), tilt=Double((i*13)%9)-4
+                let k=abs(i)%4
+                blades[k].move(to:NSPoint(x:x,y:y)); blades[k].line(to:NSPoint(x:x+tilt,y:y-h))
+            }
+            for k in 0..<4 { stroke(blades[k],1.8,NSColor(hex:palette[k])) }
+        }
         }
         RideProfile.section("  carteles") {
         for n in -1..<6 {

@@ -3,11 +3,21 @@ import Cocoa
 /// Drawing toolkit shared by the vehicle and rider artwork: smooth outlines, cel shading and tapered limbs.
 /// Everything is drawn in the renderer's y-down space with the rear axle at the origin; `y-up` helpers say so.
 extension RideRenderer {
-    var inkColor: NSColor { NSColor(hex: 0x141B20) }
+    var inkColor: NSColor { Self.inkShade }
+    private static let inkShade = NSColor(hex: 0x141B20)
 
-    func lighten(_ c: NSColor, _ t: Double) -> NSColor { c.blended(withFraction: CGFloat(t), of: .white) ?? c }
-    func darken(_ c: NSColor, _ t: Double) -> NSColor { c.blended(withFraction: CGFloat(t), of: NSColor(hex: 0x0A1014)) ?? c }
-    func mixColor(_ a: NSColor, _ b: NSColor, _ t: Double) -> NSColor { a.blended(withFraction: CGFloat(t), of: b) ?? a }
+    private func cachedBlend(_ tag: String, _ c: NSColor, _ t: Double, _ other: NSColor, _ otherKey: String) -> NSColor {
+        let key = tag + otherKey + "|\(t)|" + srgbKey(c)
+        if let hit = colorMixCache[key] { return hit }
+        let v = c.blended(withFraction: CGFloat(t), of: other) ?? c
+        if colorMixCache.count > 4000 { colorMixCache.removeAll() }
+        colorMixCache[key] = v
+        return v
+    }
+    func lighten(_ c: NSColor, _ t: Double) -> NSColor { cachedBlend("L", c, t, .white, "") }
+    func darken(_ c: NSColor, _ t: Double) -> NSColor { cachedBlend("D", c, t, Self.darkInk, "") }
+    func mixColor(_ a: NSColor, _ b: NSColor, _ t: Double) -> NSColor { cachedBlend("M", a, t, b, srgbKey(b)) }
+    private static let darkInk = NSColor(hex: 0x0A1014)
 
     /// Catmull-Rom spline through screen-space points. `corners` lists indices that keep a sharp tangent break.
     func smoothPath(_ p: [NSPoint], closed: Bool = true, corners: Set<Int> = []) -> NSBezierPath {
@@ -31,9 +41,15 @@ extension RideRenderer {
     /// edge and a firm ink outline. The shading follows the shape's own contour, so every part reads as volume.
     func cel(_ path: NSBezierPath, _ base: NSColor, outline: Double = 0.9, depth: Double = 1.0, shine: Bool = true) {
         // Vector-illustration shading: light top edge, flat base, then a hard step to a darker lower half.
-        let stops: [NSColor] = [lighten(base, 0.45), lighten(base, 0.12), base, darken(base, 0.28), darken(base, 0.5)]
-        let at: [CGFloat] = [0, 0.26, 0.58, 0.60, 1]
-        if let g = NSGradient(colors: stops, atLocations: at, colorSpace: .sRGB) { g.draw(in: path, angle: 90) } else { base.setFill(); path.fill() }
+        let key = srgbKey(base)
+        var gradient = celGradientCache[key]
+        if gradient == nil {
+            let stops: [NSColor] = [lighten(base, 0.45), lighten(base, 0.12), base, darken(base, 0.28), darken(base, 0.5)]
+            gradient = NSGradient(colors: stops, atLocations: [0, 0.26, 0.58, 0.60, 1], colorSpace: .sRGB)
+            if celGradientCache.count > 1500 { celGradientCache.removeAll() }
+            if let gradient { celGradientCache[key] = gradient }
+        }
+        if let g = gradient { g.draw(in: path, angle: 90) } else { base.setFill(); path.fill() }
         if outline > 0 { inkColor.setStroke(); path.lineWidth = outline; path.lineJoinStyle = .round; path.stroke() }
     }
 
@@ -73,6 +89,12 @@ extension RideRenderer {
 
     // MARK: Baked path data (Design/bikes.js → BikeShapes.swift): absolute M/L/C/Z in the game's y-down units.
     func bakedPath(_ d: String) -> NSBezierPath {
+        if let hit = bakedPathCache[d] { return hit }
+        let path = parseBakedPath(d)
+        bakedPathCache[d] = path
+        return path
+    }
+    private func parseBakedPath(_ d: String) -> NSBezierPath {
         let path = NSBezierPath()
         var nums: [Double] = [], cmd: Character = " ", token = ""
         func flush() { if !token.isEmpty { nums.append(Double(token) ?? 0); token = "" } }

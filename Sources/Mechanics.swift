@@ -35,18 +35,20 @@ extension RideRenderer {
         cel(annulus(c, r, rimOut), NSColor(hex: 0x2A333A), outline: 0.9, depth: 1.5, shine: false)
         stroke(NSBezierPath(ovalIn: NSRect(x: c.x - (r - 2.6), y: c.y - (r - 2.6), width: (r - 2.6) * 2, height: (r - 2.6) * 2)), 0.6, NSColor(hex: 0x5B6870, alpha: 0.7))
         let knobs = style == .knobby ? 34 : 0
+        // One path per tread pattern: the marks never overlap, so a single stroke looks identical to one stroke per mark.
+        let tread = NSBezierPath()
         if knobs > 0 {
             for i in 0..<knobs {
                 let a = Double(i) * 2 * .pi / Double(knobs) + rotation
-                let p0 = NSPoint(x: c.x + cos(a) * (r - 2.2), y: c.y + sin(a) * (r - 2.2)), p1 = NSPoint(x: c.x + cos(a) * (r + 1.1), y: c.y + sin(a) * (r + 1.1))
-                let k = NSBezierPath(); k.move(to: p0); k.line(to: p1); stroke(k, 1.7, NSColor(hex: 0x131A1F), cap: .butt)
+                tread.move(to: NSPoint(x: c.x + cos(a) * (r - 2.2), y: c.y + sin(a) * (r - 2.2))); tread.line(to: NSPoint(x: c.x + cos(a) * (r + 1.1), y: c.y + sin(a) * (r + 1.1)))
             }
+            stroke(tread, 1.7, NSColor(hex: 0x131A1F), cap: .butt)
         } else {
             for i in 0..<30 {
                 let a = Double(i) * 2 * .pi / 30 + rotation
-                let k = NSBezierPath(); k.move(to: NSPoint(x: c.x + cos(a) * (r - 1.3), y: c.y + sin(a) * (r - 1.3))); k.line(to: NSPoint(x: c.x + cos(a + 0.09) * (r - 1.3), y: c.y + sin(a + 0.09) * (r - 1.3)))
-                stroke(k, 0.9, NSColor(hex: 0x56626A, alpha: 0.7))
+                tread.move(to: NSPoint(x: c.x + cos(a) * (r - 1.3), y: c.y + sin(a) * (r - 1.3))); tread.line(to: NSPoint(x: c.x + cos(a + 0.09) * (r - 1.3), y: c.y + sin(a + 0.09) * (r - 1.3)))
             }
+            stroke(tread, 0.9, NSColor(hex: 0x56626A, alpha: 0.7))
         }
         // Rim and the dark void behind the spokes.
         cel(disc(c, rimOut), NSColor(hex: 0x1F2A31), outline: 0, shine: false)

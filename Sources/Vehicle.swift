@@ -11,7 +11,16 @@ extension RideRenderer {
             if !l.text.isEmpty { text(l.text, l.tx, l.ty - l.size * 0.62, l.size, artColor(l.stops[0].color), .bold, center: true); continue }
             let path = bakedPath(l.d)
             if l.stops.count == 1 { artColor(l.stops[0].color).withAlphaComponent(l.op).setFill(); path.fill() }
-            else if l.stops.count > 1, let g = NSGradient(colors: l.stops.map { artColor($0.color).withAlphaComponent(l.op) }, atLocations: l.stops.map { CGFloat($0.at) }, colorSpace: .sRGB) { g.draw(in: path, angle: 90) }
+            else if l.stops.count > 1 {
+                let key = l.d + "|\(l.op)|" + l.stops.map { "\($0.at):\($0.color.rgb):\($0.color.paint):\($0.color.tone)" }.joined(separator: ",") + "|" + srgbKey(body)
+                var g = celGradientCache[key]
+                if g == nil {
+                    g = NSGradient(colors: l.stops.map { artColor($0.color).withAlphaComponent(l.op) }, atLocations: l.stops.map { CGFloat($0.at) }, colorSpace: .sRGB)
+                    if celGradientCache.count > 1500 { celGradientCache.removeAll() }
+                    if let g { celGradientCache[key] = g }
+                }
+                g?.draw(in: path, angle: 90)
+            }
             if let s = l.stroke { path.lineWidth = l.sw; path.lineCapStyle = .round; path.lineJoinStyle = .round; artColor(s).withAlphaComponent(l.op).setStroke(); path.stroke() }
         }
     }

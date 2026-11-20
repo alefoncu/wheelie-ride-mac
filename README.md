@@ -1,4 +1,4 @@
-# Wheelie Ride 6.42 · macOS
+# Wheelie Ride 6.43 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.42)
+## Esta versión (6.43)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,10 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.43 · más fluidez
+
+Optimización del dibujado, sin cambios de juego ni de aspecto: las mezclas de color, los degradados y las rutas de la carrocería se calculan una vez y se reutilizan; la textura de la carretera se copia sin remuestrear; los bordes de carretera, la hierba y los tacos de los neumáticos se dibujan en pocos trazos. Con `--bench`, el coste de CPU por fotograma baja de 28 a 20 ms en el valle, de 33 a 24 ms en la sierra y de 75 a 51 ms en el circuito con tres rivales.
 
 ### Actualización 6.42 · Scooter, Trial y Hyper rehechas
 
