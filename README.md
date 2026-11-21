@@ -1,4 +1,4 @@
-# Wheelie Ride 6.46 · macOS
+# Wheelie Ride 6.47 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.46)
+## Esta versión (6.47)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,10 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.47 · la Cruiser ya hace caballitos
+
+Prueba de física de los diez vehículos (aceleración, frenada, caballito controlado, salto, las cinco rutas con un piloto prudente, recorrido de suspensiones, ruedas sin atravesar el suelo y velocidad punta en llano). Todos la pasan salvo un fallo real: **la Cruiser 750 no podía levantar la rueda delantera** de ninguna forma (parada, en marcha o bombeando la suspensión). Su centro de masas estaba al 45 % de una batalla muy larga y el par del peso superaba al del motor más el piloto echado atrás. Ahora tiene el reparto de una custom real con el piloto sentado bajo y atrás (40/60): sube a 30° en unos 2,5 s, frente a ~1 s del resto, más pesada pero posible. Un test nuevo comprueba que todos los vehículos pueden hacer el caballito.
 
 ### Actualización 6.46 · vehículos revisados contra motos reales
 

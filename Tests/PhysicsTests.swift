@@ -47,6 +47,14 @@ import Foundation
             for _ in 0..<1800 {step(b);finite(b)}
             check(!b.crashed,"Throttle alone must not loop the bike over: \(kind)")
         }
+        // Every vehicle must be able to wheelie: throttle plus lean back lifts the front past 30° within 5 s
+        // (the cruiser's centre of mass once sat too far forward and it never left the ground).
+        for kind in BikeKind.allCases {
+            let b=BikePhysics();b.kind=kind;b.route=0;b.reset(at: -900)
+            var t=0.0
+            while b.angle<0.52 && t<5 && !b.crashed { step(b,back:true);finite(b);t+=frame }
+            check(b.angle>=0.52 && !b.crashed,"\(kind) must lift its front wheel past 30° (reached \(b.angle) rad in \(t) s)")
+        }
         // Rolling backwards: on the steepest uphill of route 1 an unpowered,
         // unbraked bike rolls back; any brake holds it and throttle recovers it.
         do {

@@ -128,8 +128,10 @@ enum BikeKind:String,CaseIterable {
             frontTravel=0.15;rearTravel=0.14;mass=150;wheelMass=8
         }
         let u=front/length
+        // The cruiser's rider sits low and far back: ~40/60 weight split. At 45% of its long wheelbase the weight
+        // torque beat drive plus lean-back and it could never lift the front wheel.
         return VehicleRig(riderTorsoTilt:self == .hyperbike ? 0.92 : self == .sport ? 0.85 : self == .bmx ? 0.36 : (self == .motocross || self == .trials) ? 0.27 : self == .cruiser ? 0.06 : 0.15,wheelbase:length,wheelRadius:radius/u,drawingUnitsPerMetre:u,
-            centerOfMass:RideVector(length*0.45, self == .bmx ? 0.60 : self == .cruiser ? 0.46 : 0.52),
+            centerOfMass:RideVector(length*(self == .cruiser ? 0.40 : 0.45), self == .bmx ? 0.60 : self == .cruiser ? 0.46 : 0.52),
             rearSuspensionMount:RideVector(27/u, ((self == .motocross || self == .trials) ? 47 : self == .cruiser ? 24 : 36)/u),   // drawing only; the cruiser's short shock hides under its low seat
             frontSuspensionMount:self == .bmx ? RideVector((front-14)/u,50/u) : RideVector((front-25)/u,((self == .motocross || self == .trials) ? 76 : self == .scrambler ? 65 : 57)/u),   // BMX: top of the head tube (rigid fork)
             swingPivot:RideVector(43/u,10/u),seat:seat/u,grip:grip/u,footPeg:peg/u,
