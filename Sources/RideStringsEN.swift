@@ -7,7 +7,13 @@ enum RideStringsEN {
         (#"Cono a (\d+) m"#, "Cone $1 m ahead"), (#"Barril a (\d+) m"#, "Barrel $1 m ahead"), (#"Tronco a (\d+) m"#, "Log $1 m ahead"), (#"\bde (\d)"#, "of $1"),
         (#"\b1(?:\.)?º"#, "1st"), (#"\b2(?:\.)?º"#, "2nd"), (#"\b3(?:\.)?º"#, "3rd"), (#"(\d)(?:\.)?º"#, "$1th"),
     ]
-    static let pairs: [(String, String)] = interface + game + content + tutorial + diary + menus
+    static let pairs: [(String, String)] = interface + design + game + content + tutorial + diary + menus
+
+    /// Key hints on the in-game overlay and the redesigned garage.
+    static let design: [(String, String)] = [
+        ("acelerar", "accelerate"), ("levantar", "lift"), ("frenos", "brakes"), ("saltar", "jump"), ("marchas", "gears"), ("invertido", "stoppie"),
+        ("frenar delante", "front brake"), ("frenar detrás", "rear brake"), ("camino", "road"), ("sin manos", "no hands"), ("giro 360°", "360° spin"), ("superman", "superman"), ("voltereta", "flip"), ("Espacio", "Space"),
+    ]
 
     static let interface: [(String, String)] = [
         ("RUTA", "ROUTE"), ("Monedas", "Coins"), ("Conducción", "Riding"), ("Estilo (Con Monedas)", "Style (With Coins)"), ("Récord En Esta Ruta", "Record On This Route"), ("of moto", "of bike"), ("Rueda ", "Ride "), ("TRAMO", "SECTION"), ("PUNTOS", "SCORE"),

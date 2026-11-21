@@ -61,26 +61,23 @@ extension RideView {
     }
     /// Scores, timers, banners and hints, above the screen-edge shading.
     func drawHUDLayer() {
-        guard mode != .garage else { return }
+        guard mode != .garage && mode != .paused && mode != .result else { return }
         updateGeometry()
         NSGraphicsContext.saveGraphicsState(); let transform=NSAffineTransform(); transform.translateX(by:origin.x,yBy:origin.y); transform.scale(by:viewportScale); transform.concat()
         NSBezierPath(rect:NSRect(x:0,y:0,width:sceneWidth,height:sceneHeight)).addClip()
         RideProfile.section("HUD") { hud(); drawControls() }
         NSGraphicsContext.restoreGraphicsState()
     }
-    /// The garage is a studio: a spotlight, a platform and the bike reflected in it, with its characteristics as bars.
+    /// The garage is a showroom: the vehicle lit in its own colour, its name as a large title, and the specifications
+    /// laid out like a product page.
     func drawGarage() {
         let w=bounds.width,h=bounds.height,geo=art.geometry(bike.kind),kind=bike.kind
-        let studio=NSColor(hex:0x10141C),glow=NSColor(hex:0x9DB6E6)
-        NSGradient(colors:[NSColor(hex:0x2C3446),NSColor(hex:0x161B26),studio],atLocations:[0,0.55,1],colorSpace:.deviceRGB)?.draw(in:bounds,angle:90)
-        let floor=h*0.70,z=max(0.8,min(3.0,min((w-120)/(geo.front+80),(floor-150)/175)))
-        let spot=NSPoint(x:w/2,y:floor-z*70)
-        NSGradient(colors:[glow.withAlphaComponent(0.30),glow.withAlphaComponent(0)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(fromCenter:spot,radius:0,toCenter:spot,radius:max(w,h)*0.7,options:[])
-        // Platform with a lit rim.
-        let pw=geo.front*z+260,platform=NSBezierPath(ovalIn:NSRect(x:w/2-pw/2,y:floor-16,width:pw,height:62))
-        NSGradient(colors:[NSColor(hex:0x3B4559),NSColor(hex:0x1A202C)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:platform,angle:90)
-        glow.withAlphaComponent(0.5).setStroke(); platform.lineWidth=1.6; platform.stroke()
-        let ring=NSBezierPath(ovalIn:NSRect(x:w/2-pw*0.42,y:floor-8,width:pw*0.84,height:46)); glow.withAlphaComponent(0.16).setStroke(); ring.lineWidth=1; ring.stroke()
+        let accent=GarageThumbnails.paint(kind),top=NSColor(hex:0x20232C),bottom=NSColor(hex:0x0B0C10)
+        NSGradient(colors:[top,NSColor(hex:0x13151B),bottom],atLocations:[0,0.5,1],colorSpace:.deviceRGB)?.draw(in:bounds,angle:90)
+        let floor=h*0.70,z=max(0.8,min(3.0,min((w-120)/(geo.front+80),(floor-170)/175)))
+        // Light pooled behind the vehicle, tinted by its paint.
+        let spot=NSPoint(x:w/2,y:floor-z*78)
+        NSGradient(colors:[accent.withAlphaComponent(0.34),accent.withAlphaComponent(0.10),accent.withAlphaComponent(0)],atLocations:[0,0.45,1],colorSpace:.deviceRGB)?.draw(fromCenter:spot,radius:0,toCenter:spot,radius:max(w,h)*0.62,options:[])
         let rig=kind.rig,ppm=z*rig.drawingUnitsPerMetre,c=cos(bike.pitch),s=sin(bike.pitch)
         func local(_ wheel:RideVector)->RideVector { let d=wheel-bike.chassisPosition;return RideVector(c*d.x+s*d.y,-s*d.x+c*d.y) }
         let midpoint=(bike.rearWheelPosition.x+bike.frontWheelPosition.x)*0.5
@@ -88,44 +85,48 @@ extension RideView {
             art.wheelBlur=0
             art.motorcycle(x:w/2+(bike.chassisPosition.x-midpoint)*ppm,y:floor-bike.chassisPosition.y*ppm,scale:z,angle:bike.pitch,kind:kind,rotation:0,time:0,rearWheelLocal:local(bike.rearWheelPosition),frontWheelLocal:local(bike.frontWheelPosition),frontCompression:bike.frontCompression,rearCompression:bike.rearCompression)
         }
-        // Reflection: the bike mirrored about the floor, faded into the platform.
+        // Reflection on a glossy floor, fading to the background.
         NSGraphicsContext.saveGraphicsState()
-        platform.addClip(); NSBezierPath(rect:NSRect(x:0,y:floor,width:w,height:h)).addClip()
+        NSBezierPath(rect:NSRect(x:0,y:floor,width:w,height:h-floor)).addClip()
         let mirror=NSAffineTransform(); mirror.translateX(by:0,yBy:2*floor); mirror.scaleX(by:1,yBy:-1); mirror.concat()
         drawBike()
         NSGraphicsContext.restoreGraphicsState()
-        NSGraphicsContext.saveGraphicsState()
-        platform.addClip()
-        NSGradient(colors:[NSColor(hex:0x232B3B,alpha:0.50),NSColor(hex:0x1A202C,alpha:0.96)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor,width:w,height:70),angle:90)
-        NSGraphicsContext.restoreGraphicsState()
-        art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.5)
+        let fade=NSColor(hex:0x101217)
+        NSGradient(colors:[fade.withAlphaComponent(0.72),fade.withAlphaComponent(1)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor,width:w,height:min(110,h-floor)),angle:90)
+        NSGradient(colors:[fade,bottom],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor+110,width:w,height:max(0,h-floor-110)),angle:90)
+        art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.55)
         drawBike()
-        // Title, then the characteristics as bars.
+        // Title and subtitle.
         let white=NSColor.white
-        art.text(kind.title,32,26,30,white,.bold)
-        art.text(kind.garageDetail,33,66,12,white.withAlphaComponent(0.62),.medium)
+        art.text(kind.title,36,28,38,white,.bold)
+        art.text(kind.garageDetail,37,76,15,white.withAlphaComponent(0.62),.medium)
+        // Specifications as large numerals with their unit and a hairline gauge.
         let rigData=kind.rig,kmh=kind.topSpeed*3.6
         let stats:[(String,Double,String)]=[
             ("VELOCIDAD",kmh/300,"\(Int(kmh.rounded())) km/h"),
             ("ACELERACIÓN",kind.engineAcceleration/7.0,String(format:"%.1f m/s²",kind.engineAcceleration)),
             ("SUSPENSIÓN",(rigData.frontTravel+rigData.rearTravel)/0.57,kind == .bmx ? "rígida" : "\(Int(rigData.frontTravel*1000)) / \(Int(rigData.rearTravel*1000)) mm"),
             ("AGILIDAD",1-(rigData.sprungMass-82)/(290-82),"\(Int(rigData.sprungMass)) kg")]
+        let columns = w>1020 ? 4 : 2, colW = min(206.0,(w-72)/Double(columns))
         for (i,stat) in stats.enumerated() {
-            let y=104+Double(i)*38
-            art.text(stat.0,33,y,9,white.withAlphaComponent(0.5),.semibold)
-            art.box(33,y+17,150,5,white.withAlphaComponent(0.12),2.5)
-            let fraction=max(0.04,min(1,stat.1))
-            art.box(33,y+17,150*fraction,5,NSColor(hex:0x5AC8FA),2.5)
-            art.text(stat.2,194,y+10,11,white.withAlphaComponent(0.85),.medium,mono:true)
+            let x=36+Double(i%columns)*colW,y=122+Double(i/columns)*88
+            var number=stat.2,unit=""
+            if let space=stat.2.lastIndex(of:" ") { number=String(stat.2[..<space]); unit=String(stat.2[stat.2.index(after:space)...]) }
+            art.text(stat.0,x,y,10,white.withAlphaComponent(0.5),.semibold)
+            art.text(number,x,y+16,26,white,.semibold,mono:true)
+            if !unit.isEmpty { art.text(unit,x+art.textWidth(number,26,.semibold,mono:true)+5,y+27,12,white.withAlphaComponent(0.6),.medium) }
+            art.meter(x,y+54,colW-28,max(0.04,min(1,stat.1)),accent.blended(withFraction:0.35,of:.white) ?? accent,height:3)
         }
-        // Coins, and the two records on glass chips.
-        art.box(w-170,24,138,30,white.withAlphaComponent(0.09),15)
-        art.text("\(progress.wallet) monedas",w-101,31,12,white,.semibold,center:true,mono:true)
+        // Coins on a capsule, and the two records on frosted plates.
+        let coins="\(progress.wallet) monedas",cw=art.textWidth(coins,13,.semibold,mono:true)+54
+        art.glass(w-cw-28,24,cw,34,17)
+        art.circle(w-cw-28+20,41,6,NSColor(hex:0xFFC53D)); art.circle(w-cw-28+20,41,3.2,NSColor(hex:0xE8A010))
+        art.text(coins,w-cw-28+34,32,13,white,.semibold,mono:true)
         for (i,item) in [("MEJOR CABALLITO",best),("RÉCORD DE RUTA",record)].enumerated() {
-            let x=i == 0 ? 32.0 : w-182
-            art.box(x-8,h-114,158,78,white.withAlphaComponent(0.07),12)
-            art.text(item.0,x+4,h-104,10,white.withAlphaComponent(0.55),.semibold)
-            art.text("\(Int(item.1)) m",x+4,h-84,25,white,.medium,mono:true)
+            let x=i == 0 ? 28.0 : w-28-176
+            art.glass(x,h-98,176,70,18)
+            art.text(item.0,x+16,h-88,10,white.withAlphaComponent(0.55),.semibold)
+            art.text("\(Int(item.1)) m",x+16,h-70,26,white,.semibold,mono:true)
         }
     }
     /// World-space bounds of a rival, including its rider. Use the viewport, which changes with

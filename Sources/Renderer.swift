@@ -72,7 +72,7 @@ final class RideRenderer {
         let s=RideLanguage.tr(s)
         RideRenderer.auditLog?.append(s)
         let size=size*textScale,weight=textScale>1 && weight == .regular ? NSFont.Weight.medium : weight
-        let font = mono ? NSFont.monospacedDigitSystemFont(ofSize:size,weight:weight) : NSFont.systemFont(ofSize:size,weight:weight)
+        let font = hudFont(size,weight,mono:mono)
         let attrs:[NSAttributedString.Key:Any] = [.font:font,.foregroundColor:color]
         let width=(s as NSString).size(withAttributes:attrs).width
         (s as NSString).draw(at:NSPoint(x:center ? x-width/2 : x,y:y),withAttributes:attrs)

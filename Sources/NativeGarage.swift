@@ -361,6 +361,8 @@ final class GarageInspectorController: NSViewController {
         playButton = NSButton(title: "Rodar", target: self, action: #selector(play))
         playButton.bezelStyle = .rounded; playButton.controlSize = .large; playButton.keyEquivalent = "\r"
         playButton.bezelColor = .controlAccentColor
+        if #available(macOS 26.0, *) { playButton.controlSize = .extraLarge }
+        playButton.font = .systemFont(ofSize: 15, weight: .semibold)
         playButton.setAccessibilityHelp("Comenzar con el vehículo y la ruta seleccionados")
         for child in [heading, separator, scroll, playButton!] { child.translatesAutoresizingMaskIntoConstraints = false; background.addSubview(child) }
         NSLayoutConstraint.activate([
@@ -393,7 +395,7 @@ final class GarageInspectorController: NSViewController {
         mainStack = stack
         let header = NSButton(title: title, target: self, action: #selector(toggleSection(_:)))
         header.isBordered = false; header.alignment = .left; header.imagePosition = .imageLeading; header.imageHugsTitle = true
-        header.font = .systemFont(ofSize: 10, weight: .semibold); header.contentTintColor = .secondaryLabelColor
+        header.font = .systemFont(ofSize: 13, weight: .semibold); header.contentTintColor = .labelColor
         header.identifier = NSUserInterfaceItemIdentifier(title); header.setAccessibilityLabel(title.capitalized)
         let body = NSStackView(); body.orientation = .vertical; body.alignment = .leading; body.spacing = 12
         for view in [header, body] {
@@ -401,8 +403,14 @@ final class GarageInspectorController: NSViewController {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         let group = SectionGroup(title: title, header: header, body: body)
+        Self.styleHeader(header)
         groups.append(group); currentBody = body
         setSection(group, open: UserDefaults.standard.object(forKey: "garage.open." + title) as? Bool ?? Self.openByDefault.contains(title))
+    }
+    /// Section titles are stored in capitals (they are identifiers); they are shown in sentence case, as system settings do.
+    static func styleHeader(_ header: NSButton) {
+        let shown = RideLanguage.tr(header.title), sentence = shown.prefix(1).uppercased() + shown.dropFirst().lowercased()
+        header.attributedTitle = NSAttributedString(string: sentence, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.labelColor])
     }
     private func setSection(_ group: SectionGroup, open: Bool) {
         group.body.isHidden = !open
@@ -473,7 +481,7 @@ final class GarageInspectorController: NSViewController {
         helmetPopup.selectItem(at: game.art.helmetStyle.rawValue); jacketPopup.selectItem(at: game.art.jacketStyle.rawValue); liveryPopup.selectItem(at: game.art.livery.rawValue)
         let locked = lockedItems()
         walletLabel.stringValue = "\(game.progress.wallet) monedas"
-        groups.first { $0.title == "MONEDAS" }?.header.title = "MONEDAS · \(game.progress.wallet)"
+        if let coins = groups.first(where: { $0.title == "MONEDAS" })?.header { coins.title = "MONEDAS · \(game.progress.wallet)"; Self.styleHeader(coins) }
         unlockButton.isHidden = locked.isEmpty; unlockHint.isHidden = locked.isEmpty
         if !locked.isEmpty {
             let cost = locked.reduce(0) { $0 + $1.cost }
