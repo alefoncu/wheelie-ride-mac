@@ -39,8 +39,20 @@ blinker=tube(line([(-12,-41),(-16.5,-41.6)]),.9,'#2E383E')+SOL(smooth([(-16,-43)
 # classic slim side cover (the old one was a second tank) with a badge stripe
 sideN=[(20,-31.2),(37.6,-32),(36.6,-24.6),(31.4,-19.4),(23,-20.6),(19.2,-25.6)]
 badge=stroke(line([(23,-27.6),(33.6,-28.4)]),1.2,'#FFFFFF',.75)
+# exhaust as on a real 125 (YBR/CB125F): header down the front of the engine, under it, and a short silencer
+# angled up beside the swingarm, ending at the rear axle (it was a long straight tube past the rear tyre)
+A,B=(34,3.4),(-2.4,-8.6)
+dx,dy=B[0]-A[0],B[1]-A[1]; import math; l=math.hypot(dx,dy); nx,ny=-dy/l,dx/l
+def M(t,k): return (A[0]+dx*t+nx*k,A[1]+dy*t+ny*k)
+exhaust=pipe(smooth([(66,-12),(70.6,-5),(68,2.6),(58,6.6),(46,6.4),(36,4)],False),3.2)
+exhaust+=panel(smooth([M(-.04,-2),M(.14,-3.2),M(.94,-3.4),M(1,-2.8)+(1,),M(1,2.8)+(1,),M(.94,3.4),M(.14,3.2),M(-.04,2)]),'gCh',.9)
+exhaust+=SOL(smooth([M(.66,-3.6),M(.9,-3.7),M(.9,-1),M(.66,-1)]),'#2E383E',.5)+stroke(line([M(.14,-1.6),M(.62,-1.6)]),.9,'#FFFFFF',.75)
+exhaust+=panel(smooth([M(.97,-2.8)+(1,),M(1.03,-2.3)+(1,),M(1.03,2.3)+(1,),M(.97,2.8)+(1,)]),'gDk',.6)
+# footpeg hanger plates: rider's peg on the frame plate, pillion peg on the plate behind it
+hangers=SOL(smooth([(36,-8.4),(41,-17),(48,-17.6,1),(50.4,-12),(46.6,-5.4,1)]),'#B9C3C7',.7)+circ(46,-12.6,1.2,'gDk',.4)
+hangers+=SOL(smooth([(20,-26),(26.4,-30,1),(30,-26.6),(24.4,-17.4),(20.4,-17.6,1)]),'#B9C3C7',.7)+tube(line([(22.6,-19.6),(15.8,-19.2)]),1.6,'#2E383E')
 z0=panel(S(back),'gDk')+frame+rail+panel(S(cases),'gMe')+panel(S(cyl),'gMd')+''.join(stroke(d,.9,'#0E1316',.85) for d in fins)+panel(S(head),'gDk')+circ(*R.p((505,470)),6.2,'gCh')+circ(*R.p((505,470)),3.6,'gMe')
-z1=pipe(S(header,False),3.6)+panel(S(muff),'gCh')+stroke(Ln([(140,470),(445,513)]),.7,'#5A6870')+hanger+plate+panel(smooth(sideN),'gP')+badge+panel(smooth(tailN),'gP')+panel(smooth(lampN),'gRed',.5)+blinker+panel(smooth(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(460,290),(560,280),(660,275)]),1.4,'#FFFFFF',.7)
+z1=exhaust+hanger+plate+hangers+panel(smooth(sideN),'gP')+badge+panel(smooth(tailN),'gP')+panel(smooth(lampN),'gRed',.5)+blinker+panel(smooth(seat),'gSeat')+panel(S(tank),'gP')+stroke(Ln([(460,290),(560,280),(660,275)]),1.4,'#FFFFFF',.7)
 # front mudguard: concentric chrome band over the tyre, between the fork legs (it was a blade with a hook that
 # ignored the wheel); in z1 so the near fork leg passes in front of it
 z1+=panel(smooth(arcband(106,24.8,27.2,28,142)),'gCh')+stroke(smooth(arcband(106,26.2,26.2,40,128)[:13],False),.6,'#FFFFFF',.7)

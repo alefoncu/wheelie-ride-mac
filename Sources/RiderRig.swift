@@ -8,7 +8,7 @@ struct RiderPose {
 }
 
 enum RiderRig {
-    static let pedalRadius=0.12
+    static let pedalRadius=0.165   // 175 mm BMX cranks (was 0.12, visibly stubby)
     private static let upperArm=0.31,forearm=0.31,thigh=0.40,shin=0.43,torso=0.49
     /// The arms never lock out: the elbow keeps a natural bend (the torso leans in instead).
     private static let elbowSlack=0.04

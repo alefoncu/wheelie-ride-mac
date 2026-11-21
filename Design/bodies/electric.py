@@ -1,5 +1,6 @@
 import sys; sys.path.insert(0,'..')
 from trace import *
+def SOL(d,c,sw=.7): return f'<path d="{d}" fill="{c}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
 R=Ref((830,493),(190,490),104,lift=(14,50,3,3))
 PH='/private/tmp/claude-501/refs/zero_11.png'
 def S(L,closed=True): return smooth(R.pts(L),closed)
@@ -18,7 +19,11 @@ import math
 motorC=(49,-9)
 fins=''.join(stroke(line([(motorC[0]+math.cos(a)*6.6,motorC[1]+math.sin(a)*6.6),(motorC[0]+math.cos(a)*9.6,motorC[1]+math.sin(a)*9.6)]),.8,'#141B20',.75) for a in [i*math.pi/9 for i in range(18)])
 motor=circ(*motorC,10.2,'gDk',.9)+fins+circ(*motorC,6.4,'gMe',.8)+circ(*motorC,3.2,'gDk',.6)
-z0=panel(S(batt),'gPack')+''.join(stroke(Ln([(x,360),(x-6,505)]),.8,'#8798A3',.4) for x in (400,440,480,520))+panel(S([(345,388),(570,340),(574,372),(350,408)]),'gGreen',.6,.9)+motor
+# battery pack as on a Zero SR/F: one big finned box filling the frame where an engine would be, from under the
+# tank down to just above the belly (it was a low slab that left the frame empty)
+pack=[(47,-41),(62,-43.4),(77,-45.6),(81.4,-41,1),(80.4,-26),(77,-10),(72,-2.6,1),(54,-2,1),(47.4,-12)]
+packfins=''.join(stroke(line([(52+i*4.6,-38.6-i*.35),(50.6+i*4.6,-5.4)]),.8,'#8798A3',.55) for i in range(6))
+z0=panel(smooth(pack),'gPack')+packfins+SOL(smooth([(49,-30),(79.6,-33.8),(79.2,-30.4),(49,-26.6)]),'#5FD38A',.5)+stroke(line([(54,-20),(76,-22)]),.8,'#FFFFFF',.35)+motor
 seatN=[(54,-46),(40,-48),(20,-50),(4,-53),(-1,-51),(3,-47),(22,-45),(40,-43),(52,-41)]
 tailN=[(50,-42),(30,-44),(10,-47),(-4,-50),(-9,-47),(-3,-42),(12,-39),(30,-37),(46,-34)]
 lightN=[(-9,-48),(-4,-50),(-3,-46),(-8,-45)]

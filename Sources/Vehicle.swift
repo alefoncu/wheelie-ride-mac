@@ -46,6 +46,7 @@ extension RideRenderer {
         drawLayers(layers, z: 1)
         if kind == .trials { drawTrialFender(axle: frontAxle, radius: radius, forkTop: fork) }
         drawFork(top: fork, axle: frontAxle, far: false, kind: kind)
+        if kind == .scooter { drawScooterFender(axle: frontAxle, radius: radius) }
         drawLayers(layers, z: 2)
         drawBrakes(front: frontAxle, rear: rearAxle, radius: radius, kind: kind, forkTop: fork, grip: grip, pivot: pivot)
         drawBars(forkTop: fork, axle: frontAxle, grip: grip, kind: kind)
@@ -88,6 +89,20 @@ extension RideRenderer {
         let onLeg = NSPoint(x: axle.x + dx / l * (r * 0.66), y: axle.y + dy / l * (r * 0.66))
         let top = NSPoint(x: axle.x + dx / l * (base + 0.3), y: axle.y + dy / l * (base + 0.3))
         celCapsule(onLeg, top, 1.6, 2.0, NSColor(hex: 0x39454D), outline: 0.7)
+    }
+
+    /// Scooter front mudguard as on a Vespa: deep, in the body colour, wrapping the top of the small front wheel and
+    /// carried by the front suspension so it moves with the wheel; its back tucks under the leg shield.
+    private func drawScooterFender(axle: NSPoint, radius r: Double) {
+        func p(_ rr: Double, _ deg: Double) -> NSPoint { let a = deg * .pi / 180; return NSPoint(x: axle.x + cos(a) * rr, y: axle.y - sin(a) * rr) }
+        let a0 = 14.0, a1 = 132.0, n = 16
+        var pts: [NSPoint] = []
+        for i in 0...n { let t = Double(i) / Double(n); pts.append(p(r + 3.2 + 4.2 * sin(min(1, t * 1.6) * .pi / 2) * (1 - 0.35 * t), a0 + (a1 - a0) * t)) }
+        for i in 0...n { let t = Double(i) / Double(n); pts.append(p(r + 1.6, a1 - (a1 - a0) * t)) }
+        cel(smoothPath(pts, corners: [0, n, n + 1, 2 * n + 1]), body, outline: 0.9, depth: 0.8)
+        let rim = NSBezierPath()
+        for i in 0...n { let q = p(r + 4.6, a0 + 6 + (a1 - a0 - 8) * Double(i) / Double(n)); if i == 0 { rim.move(to: q) } else { rim.line(to: q) } }
+        stroke(rim, 1.0, NSColor(hex: 0xE4E9EA))
     }
 
     /// Chain (or toothed belt) from the countershaft sprocket just ahead of the swingarm pivot to the rear sprocket.
@@ -141,8 +156,8 @@ extension RideRenderer {
     /// BMX drivetrain: chainring, chain to the rear cog, cranks and platform pedals that follow the rider's feet.
     private func drawCranks(rig: VehicleRig, u: Double, rear: NSPoint, phase: Double) {
         let crank = NSPoint(x: rig.crank.x * u, y: -rig.crank.y * u)
-        let top = NSBezierPath(); top.move(to: NSPoint(x: crank.x, y: crank.y - 7.4)); top.line(to: NSPoint(x: rear.x, y: rear.y - 3.8))
-        let bot = NSBezierPath(); bot.move(to: NSPoint(x: crank.x, y: crank.y + 7.4)); bot.line(to: NSPoint(x: rear.x, y: rear.y + 3.8))
+        let top = NSBezierPath(); top.move(to: NSPoint(x: crank.x, y: crank.y - 8.8)); top.line(to: NSPoint(x: rear.x, y: rear.y - 3.8))
+        let bot = NSBezierPath(); bot.move(to: NSPoint(x: crank.x, y: crank.y + 8.8)); bot.line(to: NSPoint(x: rear.x, y: rear.y + 3.8))
         stroke(top, 1.6, inkColor); stroke(top, 0.9, NSColor(hex: 0x8C98A0)); stroke(bot, 1.6, inkColor); stroke(bot, 0.9, NSColor(hex: 0x8C98A0))
         // Rear cog and chainring as toothed sprockets; the chainring has the round cut-outs of a BMX "sprocket".
         func sprocket(_ c: NSPoint, _ r: Double, _ teeth: Int, _ col: NSColor) {
@@ -154,12 +169,12 @@ extension RideRenderer {
             sp.close(); cel(sp, col, outline: 0.6, depth: 0.6)
         }
         sprocket(rear, 3.6, 9, NSColor(hex: 0x8C98A0))
-        sprocket(crank, 7.2, 25, NSColor(hex: 0xB9C3C7))
+        sprocket(crank, 8.6, 28, NSColor(hex: 0xB9C3C7))
         for i in 0..<4 {
             let a = Double(i) * .pi / 2 + .pi / 4
-            cel(disc(NSPoint(x: crank.x + cos(a) * 4.4, y: crank.y + sin(a) * 4.4), 1.5), NSColor(hex: 0x1F2A31), outline: 0.5, depth: 0.2, shine: false)
+            cel(disc(NSPoint(x: crank.x + cos(a) * 5.2, y: crank.y + sin(a) * 5.2), 1.9), NSColor(hex: 0x1F2A31), outline: 0.5, depth: 0.2, shine: false)
         }
-        let length = 0.12 * u
+        let length = RiderRig.pedalRadius * u
         for side in [-1.0, 1.0] {
             let p = NSPoint(x: crank.x + cos(phase) * length * side, y: crank.y - sin(phase) * length * side)
             celCapsule(crank, p, 1.7, 1.5, NSColor(hex: side < 0 ? 0x56646D : 0xC7CED1), outline: 0.7)

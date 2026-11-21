@@ -1,4 +1,4 @@
-# Wheelie Ride 6.45 · macOS
+# Wheelie Ride 6.46 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.45)
+## Esta versión (6.46)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,16 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.46 · vehículos revisados contra motos reales
+
+Cada vehículo se ha comparado lado a lado con la foto lateral de una moto real de su tipo (Yamaha YBR125, KTM EXC, Yamaha R1, BMX Haro, Vespa GTS, Ducati Scrambler, Harley-Davidson Sportster, Zero), y se han corregido las diferencias más claras:
+
+- **Street 125:** escape como en una 125 real: colector por delante y por debajo del motor y silencioso corto que sube junto al basculante y acaba en el eje trasero (antes, un tubo recto y bajo que pasaba de largo la rueda). Placas de estriberas para piloto y pasajero.
+- **Scooter 80:** escudo y plataforma son una sola pieza que se curva hacia arriba, como en una Vespa (antes, un escudo en forma de píldora sobre una plancha gris); guardabarros delantero profundo del color de la carrocería que sube y baja con la rueda; asiento grueso con escalón para el pasajero.
+- **Volt E-8:** la batería es un bloque grande con aletas que llena el hueco del chasis donde iría el motor, como en una Zero (antes, una caja baja que dejaba el chasis vacío).
+- **BMX:** bielas de 175 mm como las reales (eran de 120 mm) y plato más grande con sus agujeros; los pies del piloto siguen a los pedales.
+- **Enduro, Sport, Hyper, Scrambler y Cruiser:** coinciden con sus referencias en lo esencial; sin cambios de forma.
 
 ### Actualización 6.45 · Trial 200 rehecha a partir de una moto real
 
