@@ -215,6 +215,16 @@ final class RideRenderer {
         // A visible strip of textured soil below the track.
         var earth=road; for i in (earth.count/2)..<earth.count { earth[i].y = 740 }
         path(earth,NSColor(hex:route==0 ? 0x7A725E : route==3 ? 0xB7C3CB : route==4 ? 0x3A3F47 : 0x8F694B))
+        // The soil below the track carries the same grain as the road, darkened and fading toward the bottom of the frame.
+        if route != 3, let grain=(route==0 || route==4) ? dirtTexture : dirtTexture {
+            NSGraphicsContext.saveGraphicsState()
+            let soil=NSBezierPath(); soil.move(to:earth[0]); for q in earth.dropFirst() { soil.line(to:q) }; soil.close()
+            NSGraphicsContext.current?.shouldAntialias=false; soil.addClip(); NSGraphicsContext.current?.shouldAntialias=true
+            let shift=(cam*1.0).truncatingRemainder(dividingBy:512).rounded()
+            for i in -1..<4 { image(grain,NSRect(x:Double(i)*512-shift,y:groundY+60,width:512,height:420),alpha:route==0 ? 0.30 : 0.22) }
+            gradient(NSRect(x:0,y:groundY+90,width:viewWidth,height:max(200,viewHeight-groundY-90)),NSColor.black.withAlphaComponent(0.0),NSColor.black.withAlphaComponent(0.26))
+            NSGraphicsContext.restoreGraphicsState()
+        }
         NSGraphicsContext.saveGraphicsState()
         let clip=NSBezierPath(); clip.move(to:road[0]); for p in road.dropFirst() { clip.line(to:p) }; clip.close()
         // The white edge lines drawn afterwards hide the clip's border, so an aliased clip is invisible and cheaper.
@@ -237,6 +247,13 @@ final class RideRenderer {
             let a=ground(cameraX+(x-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route)
             if first { upper.move(to:NSPoint(x:x,y:a-27)); lower.move(to:NSPoint(x:x,y:a+108)); first=false }
             else { upper.line(to:NSPoint(x:x,y:a-27)); lower.line(to:NSPoint(x:x,y:a+108)) }
+        }
+        // Depth: the road sits slightly above its surroundings, so each edge casts a soft shadow outward.
+        func shifted(_ p:NSBezierPath,_ dy:Double)->NSBezierPath { let c=p.copy() as! NSBezierPath; c.transform(using:AffineTransform(translationByX:0,byY:dy)); return c }
+        stroke(shifted(lower,9),22,NSColor.black.withAlphaComponent(0.07)); stroke(shifted(lower,5),11,NSColor.black.withAlphaComponent(0.12))
+        stroke(shifted(upper,-6),12,NSColor.black.withAlphaComponent(0.09))
+        if route==1 || route==2 { // dirt tracks: two wheel ruts along the surface
+            for dy in [34.0,82.0] { stroke(shifted(upper,dy),9,NSColor.black.withAlphaComponent(0.07)); stroke(shifted(upper,dy-2),3,NSColor.white.withAlphaComponent(0.05)) }
         }
         stroke(upper,3,NSColor(hex:0xE4E5CE)); stroke(lower,3,NSColor(hex:0xECEADF,alpha:0.85))
         if route==0 || route==4 {
