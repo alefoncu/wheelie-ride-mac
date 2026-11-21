@@ -184,6 +184,7 @@ final class GarageInspectorController: NSViewController {
     private static let sectionOrder = ["VEHÍCULO", "RETO", "RUTA", "OPCIONES", "CONDUCCIÓN", "APARIENCIA", "ESTILO (CON MONEDAS)", "MONEDAS", "MISIONES", "RÉCORD EN ESTA RUTA"]
     private static let openByDefault: Set<String> = ["VEHÍCULO", "RETO", "RUTA"]
     private var updating = false
+    static let cardInset: CGFloat = 14
     private var routePopup: NSPopUpButton!
     private var nightSwitch: NSSwitch!
     private var transmissionPopup: NSPopUpButton!
@@ -218,7 +219,7 @@ final class GarageInspectorController: NSViewController {
         background.state = .followsWindowActiveState
         view = background
         let heading = NSTextField(labelWithString: "Ajustes de salida")
-        heading.font = .systemFont(ofSize: 15, weight: .semibold)
+        heading.font = .systemFont(ofSize: 24, weight: .bold)
         let separator = NSBox(); separator.boxType = .separator
         let scroll = NSScrollView(); scroll.drawsBackground = false; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
         let document = FlippedGarageDocumentView()
@@ -229,9 +230,9 @@ final class GarageInspectorController: NSViewController {
         document.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
-            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -18),
-            stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 18),
+            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 14),
             stack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -22)
         ])
         addSection("VEHÍCULO", to: stack)
@@ -414,7 +415,7 @@ final class GarageInspectorController: NSViewController {
         header.isBordered = false; header.alignment = .left; header.imagePosition = .imageLeading; header.imageHugsTitle = true
         header.font = .systemFont(ofSize: 13, weight: .semibold); header.contentTintColor = .labelColor
         header.identifier = NSUserInterfaceItemIdentifier(title); header.setAccessibilityLabel(title.capitalized)
-        let body = NSStackView(); body.orientation = .vertical; body.alignment = .leading; body.spacing = 12
+        let body = SettingsCard(); body.orientation = .vertical; body.alignment = .leading; body.spacing = 12; body.edgeInsets = NSEdgeInsets(top: 14, left: Self.cardInset, bottom: 14, right: Self.cardInset)
         for view in [header, body] {
             view.translatesAutoresizingMaskIntoConstraints = false; stack.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -447,15 +448,19 @@ final class GarageInspectorController: NSViewController {
         for view in stack.arrangedSubviews { stack.removeArrangedSubview(view) }
         let ordered = Self.sectionOrder.compactMap { title in groups.first { $0.title == title } }
         for (i, group) in ordered.enumerated() {
-            if i > 0 { let divider = NSBox(); divider.boxType = .separator; addFullWidth(divider, to: stack) }
             stack.addArrangedSubview(group.header); stack.addArrangedSubview(group.body)
+            stack.setCustomSpacing(8, after: group.header)
+            stack.setCustomSpacing(22, after: group.body)
         }
     }
     private func addDivider(to stack: NSStackView) { currentBody = nil }   // sections are separated by their headers
     private func addFullWidth(_ child: NSView, to stack: NSStackView) {
         let target = currentBody ?? stack
         child.translatesAutoresizingMaskIntoConstraints = false; target.addArrangedSubview(child)
-        child.widthAnchor.constraint(equalTo: target.widthAnchor).isActive = true
+        if currentBody != nil {   // inside a card: keep the content inside its padding
+            child.leadingAnchor.constraint(equalTo: target.leadingAnchor, constant: Self.cardInset).isActive = true
+            child.trailingAnchor.constraint(equalTo: target.trailingAnchor, constant: -Self.cardInset).isActive = true
+        } else { child.widthAnchor.constraint(equalTo: target.widthAnchor).isActive = true }
     }
     private func labeledRow(_ title: String, control: NSView) -> NSView {
         let row = NSView(); let label = NSTextField(labelWithString: title)
@@ -721,4 +726,19 @@ final class GarageInspectorController: NSViewController {
 
 private final class FlippedGarageDocumentView: NSView {
     override var isFlipped: Bool { true }
+}
+
+
+/// A grouped, inset container for one section of settings, like the rounded groups in System Settings.
+final class SettingsCard: NSStackView {
+    override init(frame frameRect: NSRect) { super.init(frame: frameRect); wantsLayer = true; layer?.cornerRadius = 14; layer?.cornerCurve = .continuous; layer?.borderWidth = 0.5 }
+    required init?(coder: NSCoder) { nil }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); refreshColors() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); refreshColors() }
+    private func refreshColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.045).cgColor
+            layer?.borderColor = NSColor.separatorColor.cgColor
+        }
+    }
 }
