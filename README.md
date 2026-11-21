@@ -1,4 +1,4 @@
-# Wheelie Ride 6.56 · macOS
+# Wheelie Ride 6.57 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.56)
+## Esta versión (6.57)
+
+**6.57 · fondos sin espejo:** el paisaje fotográfico (Valle, Sierra, Dunas) ya no alterna copias en espejo, que dejaban árboles simétricos en cada cruce; ahora el borde de la foto se funde con su comienzo y el paisaje se repite sin costura. Lo de 6.56:
 
 **6.56 · revisión de la escena nocturna y de las bifurcaciones.** Cuatro fallos de diseño nuevos, corregidos: (1) con la cámara en el carril alto de una bifurcación quedaba un hueco bajo el paisaje (una franja naranja sobre un vacío negro); ahora hay suelo que enlaza con la foto; (2) de noche la carretera conservaba el brillo del día bajo un cielo oscuro; ahora se oscurece con el cielo; (3) el haz del faro era un triángulo gris de bordes duros; ahora son tres conos que se desvanecen y un resplandor en la lámpara; (4) la luna era un disco gris cortado por la placa de puntos; ahora está libre de la interfaz y con halo. Sin cambios de física. Lo de 6.55:
 

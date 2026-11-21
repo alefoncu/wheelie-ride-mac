@@ -15,6 +15,8 @@ final class RideBackdrop {
     private var mountains: [(layer: CALayer, period: Double, factor: Double)] = []
     private var fogLayer: CALayer?
     static let tileWidth = 1880.0
+    /// Width after which the photograph repeats. The last `tileWidth - photoPeriod` points are blended into the first ones, so the loop has no seam and no mirror image.
+    static let photoPeriod = 1504.0
 
     init(art: RideRenderer) {
         self.art = art
@@ -46,6 +48,25 @@ final class RideBackdrop {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
         draw()
         NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()
+    }
+    /// The photograph made to loop: the columns beyond `period` fade into the start, so tile after tile continues the same scenery.
+    private func seamlessPhoto(_ source: NSImage, period: Double, height h: Double) -> CGImage? {
+        guard let full = scaledPhoto(source, width: Self.tileWidth, height: h, mirror: false), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let scale = Double(max(1, backing)), pw = Int((period * scale).rounded()), ph = full.height, fw = full.width, overlap = fw - pw
+        guard overlap > 8, let ctx = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        // Body: the photograph as it is.
+        ctx.saveGState(); ctx.clip(to: CGRect(x: overlap, y: 0, width: pw - overlap, height: ph)); ctx.draw(full, in: CGRect(x: 0, y: 0, width: fw, height: ph)); ctx.restoreGState()
+        // Join: the tail (what follows the period) underneath, the head fading in over it.
+        ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: overlap, height: ph)); ctx.draw(full, in: CGRect(x: -pw, y: 0, width: fw, height: ph)); ctx.restoreGState()
+        let slices = 96
+        for i in 0..<slices {
+            let t = (Double(i) + 0.5) / Double(slices), a = t * t * (3 - 2 * t)
+            let x0 = i * overlap / slices, x1 = (i + 1) * overlap / slices
+            ctx.saveGState(); ctx.clip(to: CGRect(x: x0, y: 0, width: max(1, x1 - x0), height: ph)); ctx.setAlpha(CGFloat(a))
+            ctx.draw(full, in: CGRect(x: 0, y: 0, width: fw, height: ph)); ctx.restoreGState()
+        }
         return ctx.makeImage()
     }
     private func scaledPhoto(_ source: NSImage, width: Double, height h: Double, mirror: Bool) -> CGImage? {
@@ -92,16 +113,16 @@ final class RideBackdrop {
 
     private func buildPhotos() {
         let source = route == 2 ? art.desert : art.landscape
-        let w = Self.tileWidth + 0.5
+        let w = Self.photoPeriod + 0.5
         if let source {
-            photoNormal = scaledPhoto(source, width: w, height: 590, mirror: false)
-            photoMirrored = scaledPhoto(source, width: w, height: 590, mirror: true)
+            photoNormal = seamlessPhoto(source, period: Self.photoPeriod, height: 590)
+            photoMirrored = photoNormal
         } else {
             // Without the bundled photograph (tests, bare binary) fall back to a plain sky and hills.
             photoNormal = bake(width: w, height: 590) { art.gradient(NSRect(x: 0, y: 0, width: w, height: 590), NSColor(hex: 0xADD0E4), NSColor(hex: 0xD6DBB8)) }
             photoMirrored = photoNormal
         }
-        for _ in 0..<2 {
+        for _ in 0..<3 {
             let tile = CALayer(); tile.anchorPoint = .zero; tile.bounds = CGRect(x: 0, y: 0, width: w, height: 590)
             tile.contentsGravity = .resize; tile.magnificationFilter = .nearest; tile.actions = Self.noActions
             photoTiles.append(tile); root.addSublayer(tile)
@@ -197,11 +218,11 @@ final class RideBackdrop {
                 s.layers[0].position = CGPoint(x: x0, y: up(0, 620)); s.layers[1].position = CGPoint(x: x0 + s.width, y: up(0, 620))
             }
         default:
-            let w = Self.tileWidth, scroll = camera * 0.045, first = Int(floor(scroll / w))
-            for k in 0..<2 where k < photoTiles.count {
+            let w = Self.photoPeriod, scroll = camera * 0.045, first = Int(floor(scroll / w))
+            for k in 0..<3 where k < photoTiles.count {
                 let n = first + k
                 photoTiles[k].position = CGPoint(x: Double(n) * w - scroll, y: up(-30, 590))
-                photoTiles[k].contents = n % 2 == 0 ? photoNormal : photoMirrored   // alternate tiles mirror so seams match
+                photoTiles[k].contents = photoNormal   // the photograph loops seamlessly: no mirrored tiles
             }
         }
         CATransaction.commit()
