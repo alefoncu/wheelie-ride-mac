@@ -86,14 +86,21 @@ extension RideRenderer {
         chain([hip, thighMid, knee, shinMid, ankle], [0.088 * u, 0.074 * u, 0.052 * u, 0.046 * u, 0.034 * u], c)
         if !far {
             switch style {
-            case .motocross, .sport:
-                // Knee guard.
-                let guardP = smoothPath([NSPoint(x: knee.x - 0.03 * u, y: knee.y - 0.065 * u), NSPoint(x: knee.x + 0.052 * u, y: knee.y - 0.05 * u), NSPoint(x: knee.x + 0.07 * u, y: knee.y + 0.005 * u), NSPoint(x: knee.x + 0.045 * u, y: knee.y + 0.06 * u), NSPoint(x: knee.x - 0.03 * u, y: knee.y + 0.06 * u), NSPoint(x: knee.x - 0.052 * u, y: knee.y)])
-                cel(guardP, style == .motocross ? NSColor(hex: 0xE4E6E0) : NSColor(hex: 0x39424A), outline: 0.8, depth: 0.7)
-                if style == .sport { cel(NSBezierPath(roundedRect: NSRect(x: knee.x + 0.032 * u, y: knee.y - 0.026 * u, width: 0.045 * u, height: 0.05 * u), xRadius: 0.012 * u, yRadius: 0.012 * u), NSColor(hex: 0xC9CFCF), outline: 0.5, depth: 0.3) }
-            case .bmx:
-                let pad = NSBezierPath(roundedRect: NSRect(x: knee.x - 0.04 * u, y: knee.y - 0.058 * u, width: 0.1 * u, height: 0.092 * u), xRadius: 0.03 * u, yRadius: 0.03 * u)
-                cel(pad, NSColor(hex: 0x39424A), outline: 0.8, depth: 0.6)
+            case .motocross, .sport, .bmx:
+                // Knee guard: a cap over the front of the knee, turned along the hip-ankle line so it hugs the leg
+                // instead of standing off it as a separate block.
+                let chord = NSPoint(x: ankle.x - hip.x, y: ankle.y - hip.y), cl = max(0.001, hypot(chord.x, chord.y))
+                let nrm = NSPoint(x: -chord.y / cl, y: chord.x / cl)
+                let out = (knee.x - (hip.x + ankle.x) / 2) * nrm.x + (knee.y - (hip.y + ankle.y) / 2) * nrm.y >= 0 ? 1.0 : -1.0
+                NSGraphicsContext.current?.saveGraphicsState()
+                let kt = NSAffineTransform(); kt.translateX(by: knee.x + nrm.x * out * 0.022 * u, yBy: knee.y + nrm.y * out * 0.022 * u); kt.rotate(byRadians: atan2(chord.y, chord.x)); kt.scale(by: 1); kt.concat()
+                let along = 0.1 * u, across = 0.07 * u, flip = out
+                let cap = smoothPath([NSPoint(x: -along * 0.5, y: -across * 0.5 * flip), NSPoint(x: along * 0.1, y: -across * 0.62 * flip), NSPoint(x: along * 0.5, y: -across * 0.3 * flip),
+                                      NSPoint(x: along * 0.5, y: across * 0.3 * flip), NSPoint(x: along * 0.1, y: across * 0.62 * flip), NSPoint(x: -along * 0.5, y: across * 0.5 * flip)], corners: [0, 5])
+                cel(cap, style == .motocross ? NSColor(hex: 0xE4E6E0) : style == .sport ? NSColor(hex: 0x39424A) : NSColor(hex: 0x39424A), outline: 0.8, depth: 0.7)
+                let ridge = NSBezierPath(); ridge.move(to: NSPoint(x: -along * 0.35, y: 0)); ridge.line(to: NSPoint(x: along * 0.38, y: 0)); stroke(ridge, u * 0.006, style == .motocross ? NSColor(hex: 0x39454D) : NSColor(hex: 0x1D2429))
+                if style == .sport { cel(NSBezierPath(roundedRect: NSRect(x: along * 0.12, y: out > 0 ? across * 0.1 : -across * 0.62, width: along * 0.3, height: across * 0.52), xRadius: 0.01 * u, yRadius: 0.01 * u), NSColor(hex: 0xC9CFCF), outline: 0.5, depth: 0.3) }
+                NSGraphicsContext.current?.restoreGraphicsState()
             default:
                 // Jeans: fold creases over the knee and an outer seam.
                 for k in [-0.026, 0.0, 0.026] { let l = NSBezierPath(); l.move(to: NSPoint(x: knee.x - 0.045 * u, y: knee.y + k * u)); l.line(to: NSPoint(x: knee.x - 0.012 * u, y: knee.y + (k + 0.01) * u)); stroke(l, u * 0.006, NSColor.black.withAlphaComponent(0.25)) }
@@ -131,7 +138,7 @@ extension RideRenderer {
         switch shape {
         case .motocross:
             // Off-road: long chin bar, open eye port with goggles on a strap, and a peak over them.
-            let shell = smoothPath([P(-0.128, 0.01), P(-0.108, -0.085), P(-0.015, -0.135), P(0.085, -0.108), P(0.128, -0.05), P(0.132, 0.004), P(0.168, 0.052), P(0.178, 0.094), P(0.142, 0.124), P(0.06, 0.13), P(-0.035, 0.115), P(-0.105, 0.07)], corners: [7])
+            let shell = smoothPath([P(-0.128, 0.01), P(-0.108, -0.085), P(-0.015, -0.135), P(0.085, -0.108), P(0.128, -0.05), P(0.132, 0.004), P(0.158, 0.04), P(0.166, 0.088), P(0.14, 0.122), P(0.06, 0.13), P(-0.035, 0.115), P(-0.105, 0.07)], corners: [7])
             cel(shell, helmet, outline: 1.0)
             NSGraphicsContext.current?.saveGraphicsState(); shell.addClip()
             drawHelmetDecals(P, u: u)
@@ -143,7 +150,10 @@ extension RideRenderer {
             let lens = NSBezierPath(roundedRect: NSRect(x: h.x + 0.05 * u, y: h.y - 0.052 * u, width: 0.088 * u, height: 0.046 * u), xRadius: 0.016 * u, yRadius: 0.016 * u)
             cel(lens, gold ? NSColor(hex: 0xE0B341) : NSColor(hex: 0xE27A30), outline: 0.5, depth: 0.5)
             let glint = NSBezierPath(); glint.move(to: P(0.064, -0.04)); glint.line(to: P(0.112, -0.044)); stroke(glint, u * 0.008, NSColor.white.withAlphaComponent(0.7))
-            for k in 0..<3 { let l = NSBezierPath(); l.move(to: P(0.13 + Double(k) * 0.012, 0.064 + Double(k) * 0.004)); l.line(to: P(0.122 + Double(k) * 0.012, 0.1 + Double(k) * 0.004)); stroke(l, u * 0.006, darken(helmet, 0.5)) }
+            // Chin bar: a dark mouthpiece with vent slots, and the seam where the bar meets the shell.
+            cel(smoothPath([P(0.112, 0.05), P(0.152, 0.052), P(0.16, 0.092), P(0.13, 0.108), P(0.108, 0.09)], corners: [0, 1]), darken(helmet, 0.55), outline: 0.7, depth: 0.2, shine: false)
+            for k in 0..<3 { let l = NSBezierPath(); l.move(to: P(0.128 + Double(k) * 0.011, 0.062)); l.line(to: P(0.132 + Double(k) * 0.011, 0.094)); stroke(l, u * 0.005, NSColor(hex: 0x0F1417)) }
+            let seam = NSBezierPath(); seam.move(to: P(0.02, 0.1)); seam.curve(to: P(0.108, 0.108), controlPoint1: P(0.05, 0.116), controlPoint2: P(0.08, 0.116)); stroke(seam, u * 0.006, darken(helmet, 0.35))
             let peak = smoothPath([P(-0.03, -0.124), P(0.06, -0.126), P(0.15, -0.112), P(0.215, -0.094), P(0.21, -0.074), P(0.13, -0.078), P(0.05, -0.09), P(-0.02, -0.098)], corners: [3, 4])
             cel(peak, style == .motocross ? lighten(helmet, 0.1) : darken(helmet, 0.12), outline: 0.9, depth: 0.6)
             let edge = NSBezierPath(); edge.move(to: P(0.02, -0.1)); edge.line(to: P(0.2, -0.082)); stroke(edge, u * 0.012, NSColor(hex: 0x2164A7).withAlphaComponent(0.85))
@@ -185,13 +195,19 @@ extension RideRenderer {
         let lip = NSBezierPath(); lip.move(to: P(-0.128, 0.02)); lip.line(to: P(-0.15, 0.03)); stroke(lip, u * 0.012, darken(helmet, 0.25))
     }
 
-    private func drawGlove(hand: NSPoint, u: Double, style: BikeKind, sleeve: NSColor, far: Bool = false) {
+    private func drawGlove(hand: NSPoint, forearm: NSPoint, u: Double, style: BikeKind, sleeve: NSColor, far: Bool = false) {
         var leather: NSColor
         switch style { case .sport: leather = NSColor(hex: 0x20282F); case .motocross: leather = NSColor(hex: 0xE4E6E0); case .bmx: leather = NSColor(hex: 0x2A323A); default: leather = NSColor(hex: 0x7A5C40) }
         if far { leather = darken(leather, 0.30) }
         // Cuff, then a fist closed round the grip with a thumb and finger line.
-        let cuff = NSBezierPath(roundedRect: NSRect(x: hand.x - 0.075 * u, y: hand.y - 0.03 * u, width: 0.05 * u, height: 0.06 * u), xRadius: 0.014 * u, yRadius: 0.014 * u)
+        // The cuff wraps the wrist along the forearm (a raised or stretched arm keeps it attached), overlapping the sleeve end.
+        NSGraphicsContext.current?.saveGraphicsState()
+        let fa = atan2(hand.y - forearm.y, hand.x - forearm.x), at = NSAffineTransform()
+        at.translateX(by: hand.x, yBy: hand.y); at.rotate(byRadians: fa); at.concat()
+        let cuff = NSBezierPath(roundedRect: NSRect(x: -0.1 * u, y: -0.04 * u, width: 0.085 * u, height: 0.08 * u), xRadius: 0.016 * u, yRadius: 0.016 * u)
         cel(cuff, darken(leather, 0.1), outline: 0.8, depth: 0.5)
+        let strap = NSBezierPath(); strap.move(to: NSPoint(x: -0.05 * u, y: -0.038 * u)); strap.line(to: NSPoint(x: -0.05 * u, y: 0.038 * u)); stroke(strap, u * 0.006, darken(leather, 0.45))
+        NSGraphicsContext.current?.restoreGraphicsState()
         let fist = smoothPath([NSPoint(x: hand.x - 0.04 * u, y: hand.y - 0.045 * u), NSPoint(x: hand.x + 0.03 * u, y: hand.y - 0.05 * u), NSPoint(x: hand.x + 0.062 * u, y: hand.y - 0.01 * u), NSPoint(x: hand.x + 0.056 * u, y: hand.y + 0.034 * u), NSPoint(x: hand.x + 0.01 * u, y: hand.y + 0.048 * u), NSPoint(x: hand.x - 0.04 * u, y: hand.y + 0.03 * u)])
         cel(fist, leather, outline: 0.9, depth: 0.7)
         for k in 0..<3 { let l = NSBezierPath(); l.move(to: NSPoint(x: hand.x + 0.015 * u, y: hand.y - 0.03 * u + Double(k) * 0.024 * u)); l.line(to: NSPoint(x: hand.x + 0.056 * u, y: hand.y - 0.026 * u + Double(k) * 0.024 * u)); stroke(l, u * 0.005, darken(leather, 0.45)) }
@@ -203,7 +219,7 @@ extension RideRenderer {
         let c = far ? darken(sleeve, 0.30) : sleeve
         let upperMid = mid(shoulder, elbow, 0.5, bulge: 0.006 * u), foreMid = mid(elbow, hand, 0.45, bulge: 0.008 * u)
         chain([shoulder, upperMid, elbow, foreMid, hand], [0.054 * u, 0.046 * u, 0.040 * u, 0.036 * u, 0.030 * u], c)
-        drawGlove(hand: hand, u: u, style: style, sleeve: c, far: far)
+        drawGlove(hand: hand, forearm: elbow, u: u, style: style, sleeve: c, far: far)
     }
 
     /// `farLeg`: 0 draws the whole rider, 1 only the far-side leg (call before the bike so its bodywork covers it), 2 everything else.

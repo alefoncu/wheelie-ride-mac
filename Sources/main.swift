@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     var colorWells:[String:NSColorWell]=[:]
     var smokePreferences:String?
     var diagnosticMode:Bool {
-        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--feature-shots"]
+        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots"]
         return !flags.isDisjoint(with:CommandLine.arguments)
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         if let i=CommandLine.arguments.firstIndex(of:"--ragdoll"),i+1<CommandLine.arguments.count { ragdollSheets(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--feature-shots"),i+1<CommandLine.arguments.count { featureShots(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--bikesheet"),i+1<CommandLine.arguments.count { bikeSheets(to:CommandLine.arguments[i+1]) }
+        if let i=CommandLine.arguments.firstIndex(of:"--ridersheet"),i+1<CommandLine.arguments.count { riderSheets(to:CommandLine.arguments[i+1]) }
         if CommandLine.arguments.contains("--bench") { runBenchmark() }
         if CommandLine.arguments.contains("--fps") { measureLiveFrameRate() }
         if let i=CommandLine.arguments.firstIndex(of:"--screenshot"),i+1<CommandLine.arguments.count { windowScreenshots(to:CommandLine.arguments[i+1]) }
@@ -316,6 +317,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         for kind in [BikeKind.sport,.bmx] {
             game.bike.kind=kind; game.challengeKind = .free; syncWindow(); pump(0.3)
             if let image=inspector.uiFullImage(),let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff) { try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/inspector-\(kind.rawValue).png")) }
+        }
+        NSApp.terminate(nil)
+    }
+    /// Developer aid: the rider in six poses (rest, lean back, wheelie, hands off, superman, lean forward) per vehicle, `rider-<kind>.png`.
+    func riderSheets(to directory:String) {
+        try? FileManager.default.createDirectory(atPath:directory,withIntermediateDirectories:true)
+        let only=CommandLine.arguments.firstIndex(of:"--only").flatMap { $0+1<CommandLine.arguments.count ? CommandLine.arguments[$0+1] : nil }
+        let cw=640,ch=520,cols=3,rows=2
+        let poses:[(lean:Double,lift:Double,stunt:Bool,hands:Double,fly:Double,tilt:Double)]=[(0,0,false,0,0,0),(-0.7,0.6,false,0,0,0),(0.1,1,true,0,0,-0.35),(0,0,false,1,0,0),(0,0,false,0,1,0),(0.8,0,false,0,0,0.12)]
+        for kind in BikeKind.allCases where only == nil || only == kind.rawValue {
+            guard let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:cw*cols,pixelsHigh:ch*rows,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0),
+                  let g=NSGraphicsContext(bitmapImageRep:rep) else { continue }
+            let cg=g.cgContext
+            NSGraphicsContext.saveGraphicsState()
+            cg.translateBy(x:0,y:CGFloat(ch*rows)); cg.scaleBy(x:1,y:-1)
+            NSGraphicsContext.current=NSGraphicsContext(cgContext:cg,flipped:true)
+            let art=RideRenderer()
+            NSGradient(colors:[NSColor(hex:0xCFE0EA),NSColor(hex:0xEEF3F2)])?.draw(in:NSRect(x:0,y:0,width:Double(cw*cols),height:Double(ch*rows)),angle:90)
+            let k=kind.rig,u=k.drawingUnitsPerMetre,scale=2.9
+            for (i,p) in poses.enumerated() {
+                let ox=Double((i%cols)*cw),oy=Double((i/cols)*ch)
+                NSGraphicsContext.saveGraphicsState(); cg.saveGState()
+                cg.clip(to:CGRect(x:ox,y:oy,width:Double(cw),height:Double(ch)))
+                let ground=oy+Double(ch)-50
+                NSColor(hex:0x7C8A8D).setFill(); NSBezierPath(rect:NSRect(x:ox,y:ground,width:Double(cw),height:60)).fill()
+                art.motorcycle(x:ox+Double(cw)*0.34,y:ground-k.wheelRadius*u*scale,scale:scale,angle:p.tilt,kind:kind,rotation:0.4,time:0,lean:p.lean,stunt:p.stunt,handsOff:p.hands,superman:p.fly,frontRotation:0.4,riderLift:p.lift)
+                cg.restoreGState(); NSGraphicsContext.restoreGraphicsState()
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/rider-"+kind.rawValue+".png"))
         }
         NSApp.terminate(nil)
     }
