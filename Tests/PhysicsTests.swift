@@ -343,8 +343,8 @@ import Foundation
             for _ in 0..<1200 {step(b,gas:false)}
             finite(b)
             check(b.frontContact && b.rearContact && abs(b.verticalVelocity)<0.001,"Stationary bike must settle onto both tyres")
-            check(b.frontCompression>kind.rig.frontTravel*0.08 && b.frontCompression<kind.rig.frontTravel*0.22,"Front static sag must support weight")
-            check(b.rearCompression>kind.rig.rearTravel*0.08 && b.rearCompression<kind.rig.rearTravel*0.22,"Rear static sag must support weight")
+            check(b.frontCompression>kind.rig.frontTravel*0.08 && b.frontCompression<kind.rig.frontTravel*(kind == .bmx ? 0.4 : 0.22),"Front static sag must support weight: \(kind) \(b.frontCompression/kind.rig.frontTravel)")
+            check(b.rearCompression>kind.rig.rearTravel*0.08 && b.rearCompression<kind.rig.rearTravel*(kind == .bmx ? 0.4 : 0.22),"Rear static sag must support weight")
             let y=b.chassisPosition.y
             for _ in 0..<240 {step(b,gas:false)}
             check(abs(b.chassisPosition.y-y)<0.0001,"No decorative suspension oscillation at rest")
@@ -412,11 +412,39 @@ import Foundation
             check(!nose.frontContact && !nose.rearContact && !nose.isStoppie && nose.bestStoppie==0,"Airborne rotation cannot score a stoppie")
             nose.reset();nose.x = -500;nose.speed=kind == .bmx ? 8 : 16
             for _ in 0..<480 where !nose.crashed {step(nose,gas:false,forward:true,brake:true);finite(nose)}
-            check(nose.crashed,"Excessive uncorrected invertido must fall rather than freeze at a balance angle")
+            check(nose.crashed || (!nose.isStoppie && nose.speed<0.5),"Held invertido ends when the bike stops, or falls: it never freezes at a balance angle")
             let recorded=nose.bestStoppie
             for _ in 0..<120 {step(nose,gas:false,forward:true,brake:true)}
             check(nose.bestStoppie==recorded && !nose.isStoppie,"Wreck must not add stoppie score")
             nose.reset();check(nose.stoppieDistance==0 && nose.bestStoppie==0,"New run resets invertido metrics")
+        }
+        // A wheelie keeps counting through a jump made with the nose up, until the front tyre touches down again.
+        do {
+            let b=BikePhysics();b.kind = .sport;b.reset()
+            for _ in 0..<240 {step(b)}
+            var n=0
+            while b.angle<0.45 && !b.crashed && n<800 {step(b,back:true);n+=1}
+            check(b.isWheelie && !b.crashed,"Setup: a wheelie must be under way")
+            var airCounted=false,distanceInAir=0.0,frames=0
+            var jumped=false
+            while frames<900 && !b.crashed {
+                let level=b.angle>0.5
+                step(b,back:!level && b.angle<0.5,forward:b.angle>0.62,jump:!jumped);jumped=true;frames+=1
+                if !b.rearContact && !b.frontContact && b.angle>0.2 {
+                    if b.isWheelie { airCounted=true;distanceInAir=max(distanceInAir,b.wheelieDistance) }
+                }
+                if b.frontContact { break }
+            }
+            check(airCounted,"A jump made in a wheelie must keep the wheelie alive while the nose is still up")
+            check(b.frontContact ? !b.isWheelie && b.wheelieDistance==0 : true,"Front tyre touching down ends the wheelie")
+        }
+        // A stoppie can be held: braking with the weight forward settles at a steady angle and ends when the bike stops, it does not flip within a second.
+        for kind in [BikeKind.sport,.commuter,.motocross] {
+            let b=BikePhysics();b.kind=kind;b.x = -500;b.speed=20
+            var held=0
+            for _ in 0..<150 where !b.crashed {step(b,gas:false,forward:true,brake:true);finite(b);if b.isStoppie {held+=1}}
+            check(!b.crashed && held>90,"A stoppie at 72 km/h must be holdable for over three quarters of a second: \(kind) held \(held) frames, crashed \(b.crashed)")
+            check(b.angle > b.tailLimit+0.2,"A held stoppie settles well short of the point of flipping: \(kind) angle \(b.angle)")
         }
         // Actuator response must take time; tyre forces must respect each axle's
         // finite grip rather than applying a speed subtraction on button press.

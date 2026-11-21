@@ -24,7 +24,7 @@ extension RideView {
             if sampleClock>=0.25 && samples.count<2400 {
                 sampleClock=0
                 let air = !bike.frontContact && !bike.rearContact
-                samples.append(RunSample(distance:bike.distance,speed:bike.speed,trick: air ? 3 : bike.isStoppie ? 2 : (bike.rearContact && !bike.frontContact && bike.angle>0.2) ? 1 : 0))
+                samples.append(RunSample(distance:bike.distance,speed:bike.speed,trick: air ? 3 : bike.isStoppie ? 2 : (bike.isWheelie && bike.angle>0.2) ? 1 : 0))
             }
             updateRival(dt)
             updateScoring(dt)
@@ -109,7 +109,7 @@ extension RideView {
         }
         audio.setAmbient(route:bike.route,speed:bike.speed,rain:weather.rain)
         audio.update(speed:bike.speed,throttle:held(.throttle),vehicle:bike.kind.audioProfile,active:mode == .riding,rpm:bike.transmission.rpm,load:bike.throttlePosition,shifting:bike.transmission.shiftRemaining>0,slip:max(abs(bike.frontSlip),abs(bike.rearSlip)),timbre:bike.kind.engineVoice)
-        let wheelieNow=bike.rearContact && !bike.frontContact && bike.angle>0.2
+        let wheelieNow=bike.isWheelie && bike.angle>0.2
         audio.setBalanceTone(mode == .riding && access.balanceTone && wheelieNow ? bike.wheelieBalance*1.4 : nil)
         updateTouchBar()
         if mode == .riding || mode == .crashing { needsDisplay=true }

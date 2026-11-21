@@ -20,6 +20,8 @@ final class BikePhysics {
     var angularVelocity=0.0
     var distance=0.0, wheelieDistance=0.0, bestWheelie=0.0
     private(set) var stoppieDistance=0.0,bestStoppie=0.0
+    /// A wheelie lasts until the front tyre touches down again: it keeps counting through a jump made with the nose up.
+    private(set) var isWheelie=false
     var isStoppie:Bool { !crashed && !finished && frontContact && !rearContact && angle < -0.16 && speed>0.5 }
     private(set) var height=0.0
     var verticalVelocity:Double { get { bodyV } set { bodyV=newValue } }
@@ -87,7 +89,7 @@ final class BikePhysics {
         var coinMultiplier: Double { [0.75, 1, 1.25, 0.5][rawValue] }
         /// How far past the geometric tipping point (centre of mass over the contact patch) the rider can still save it, in radians.
         /// The point itself comes from each vehicle's real geometry, see `wheelieTip` and `stoppieTip`.
-        var tipMargin: Double { [0.65, 0.42, 0.22, 1.0][rawValue] }
+        var tipMargin: Double { [0.75, 0.55, 0.30, 1.1][rawValue] }
         var wearRate: Double { [0.5, 1, 2, 0][rawValue] }
     }
     var assist = Assist.normal
@@ -138,32 +140,39 @@ final class BikePhysics {
     /// Share of the fork/shock stroke the wheel can really use before it meets the bodywork (fender, tail, sump).
     /// The rest is the bump stop's rubber: the drawn wheel never goes through a fender, even on a hard landing.
     /// The BMX has no fenders and almost no travel, so it uses all of it.
-    var usableTravelShare:Double { kind == .bmx ? 1 : 0.45 }
+    static var tuneUsable=0.45,tuneRest=0.55,tuneReb=1.5,tuneComp=1.3,tuneProg=2.0,tuneDroop=0.7
+    var usableTravelShare:Double { kind == .bmx ? 1 : Self.tuneUsable }
     private func usableTravel(_ front:Bool)->Double { (front ? rig.frontTravel : rig.rearTravel)*usableTravelShare }
-    /// Linear rate of the spring: a static load sags 14 % of the stroke.
+    /// Extra extension below the drawn rest position: forks and shocks hang lower than where the bike sits, which is
+    /// what lets a wheel follow the road down when the chassis rocks instead of leaving it.
+    private func droop(_ front:Bool)->Double { usableTravel(front)*Self.tuneDroop }
+    private func window(_ front:Bool)->Double { usableTravel(front)+droop(front) }
+    /// Linear rate of the spring, sized so the static load puts the stroke at `tuneRest` of its window.
     private func spring(_ front:Bool)->Double {
-        let travel=front ? rig.frontTravel : rig.rearTravel
         let load=rig.sprungMass*9.81*(front ? rig.centerOfMass.x/rig.wheelbase : 1-rig.centerOfMass.x/rig.wheelbase)
-        return load/(travel*0.14)*suspensionStiffness
+        let x=Self.tuneRest
+        return load/(window(front)*x*(1+Self.tuneProg*x*x))*suspensionStiffness
     }
-    /// Progressive rate at the current compression: a real linkage firms up with travel, and the last part is the bump stop.
-    /// This is what keeps a wheelie's full rear load (about twice the static one) from squatting the bike onto its tyre.
-    private func progressiveRate(_ front:Bool,compression:Double)->Double {
-        let x=max(0,compression)/usableTravel(front)
-        return 1+2.5*x*x+40*max(0,x-0.85)*max(0,x-0.85)
+    /// Progressive rate at the current stroke: a real linkage firms up with travel and ends on a bump stop. This is what keeps a
+    /// wheelie's full rear load (about twice the static one) from squatting the bike onto its tyre.
+    private func progressiveRate(_ front:Bool,stroke:Double)->Double {
+        let x=max(0,stroke)/window(front)
+        // The bump stop is a very hard spring rather than a bare limit, so the load it carries reaches the tyre (and its grip).
+        let stop=max(0,x-0.85)
+        return 1+Self.tuneProg*x*x+2500*stop*stop
     }
     /// Dampers rebound slower than they compress, so the wheel never pogos after a bump.
     private func damping(_ front:Bool,extending:Bool)->Double {
         // Damping is integrated implicitly, so lightweight wheels remain stable
         // even with the high damping rate needed by a motorcycle's sprung mass.
-        1.2*sqrt(spring(front)*rig.sprungMass*0.5)*suspensionDamping*(1-0.35*suspensionHeat)*(extending ? 1.35 : 0.8)
+        1.2*sqrt(spring(front)*rig.sprungMass*0.5)*suspensionDamping*(1-0.35*suspensionHeat)*(extending ? Self.tuneReb : Self.tuneComp)
     }
     /// Move the bike along the road keeping its speed and score: it lands parallel to the ground at rest height,
     /// so a slope or a ramp at the new place never hits a suspension that is still at the old place's attitude.
     private func teleport(to x:Double) {
         guard x.isFinite else { return }
         if abs(x-chassisPosition.x)<0.05 { com.x += x-chassisPosition.x; publish(); return }
-        let sag=(rig.frontTravel+rig.rearTravel)*0.07
+        let sag=(rig.frontTravel+rig.rearTravel)*0.05
         let rearGround=Self.ground(x,route:route,lane:lane),frontGround=Self.ground(x+rig.wheelbase,route:route,lane:lane)
         pitch=atan2(frontGround-rearGround,rig.wheelbase);angularVelocity=0;bodyV=0;rearV=0;frontV=0
         com=RideVector(x,rearGround+rig.wheelRadius-sag)+rotated(rig.centerOfMass)
@@ -183,11 +192,11 @@ final class BikePhysics {
         transmission.reset(kind:kind)
         pedalCadence=0;pedalPhase=0
         frontNormalLoad=0;rearNormalLoad=0
-        wheelieDistance=0;bestWheelie=0;stoppieDistance=0;bestStoppie=0;distance=0;coins=0
+        wheelieDistance=0;bestWheelie=0;stoppieDistance=0;bestStoppie=0;distance=0;coins=0;isWheelie=false
         crashed=false;finished=false;jumpHeld=false;jumpPending=false;jumpCooldown=0
         landingImpact=0; rearContact=true;frontContact=true
         rearWasContact=true;frontWasContact=true
-        let sag=(rig.frontTravel+rig.rearTravel)*0.07
+        let sag=(rig.frontTravel+rig.rearTravel)*0.05
         // Start parallel to the road: both wheels already touch it, so the suspension is never asked to swallow a slope in one step.
         let rearGround=Self.ground(start,route:route,lane:lane),frontGround=Self.ground(start+rig.wheelbase,route:route,lane:lane)
         pitch=atan2(frontGround-rearGround,rig.wheelbase)
@@ -350,13 +359,17 @@ final class BikePhysics {
         // (the centre of mass nears the rear contact), so a power wheelie levels
         // off instead of looping; the rider still decides how far to take it.
         let liftT=max(0,min(1,(angle-0.8*wheelieTip)/0.4)),liftFade=1-liftT*liftT*(3-2*liftT)
-        let transfer=totalMass*(drive*0.95*liftFade-braking*0.72)*(rig.centerOfMass.y+rig.wheelRadius)
+        // A stoppie is held by dosing the front brake: once the tail is well up the lever is eased, so braking alone settles
+        // at a steady angle and the stoppie ends when the speed runs out. Only leaning further forward takes it over the bars.
+        let stoppieEase:Double
+        if !rearContact && frontContact && angle<0 { let u=max(0,min(1,(stoppieBalance-0.3)/0.45)); stoppieEase=1-u*u*(3-2*u) } else { stoppieEase=1 }
+        let transfer=totalMass*(drive*0.95*liftFade-braking*0.72*stoppieEase)*(rig.centerOfMass.y+rig.wheelRadius)
         // A deliberate front-brake + forward weight transfer loads the front
         // tyre and unloads the rear through chassis torque, never wheel offsets.
         let stoppieIntent=forward && (brake || frontBrake) && frontContact && speed>1.0 && angle<0.12
         let forwardLever=stoppieIntent ? 0.65 : 0.22+0.58*max(0,min(1,angle/0.35))
         let shiftLever=riderShift>0 ? forwardLever : (kind == .commuter || kind == .bmx ? 0.40 : 0.37)
-        let riderTorque = -riderShift*totalMass*9.81*shiftLever
+        let riderTorque = -riderShift*totalMass*9.81*shiftLever*(riderShift>0 ? stoppieEase : 1)
         // Trick flips: with T held in the air the rider's weight shift becomes a
         // strong pitch torque and the usual stabilising damping is relaxed, so
         // angular momentum is conserved. Releasing T brings the damping back.
@@ -416,9 +429,10 @@ final class BikePhysics {
             rearWheelRotation += rearWheelRate*dt
             frontWheelRotation += frontWheelRate*dt
             let travelled=max(0,origin.x-oldX)
-            if !crashed && rearContact && !frontContact && angle>0.16 && speed>1.2 {
-                wheelieDistance+=travelled;bestWheelie=max(bestWheelie,wheelieDistance)
-            } else { wheelieDistance=0 }
+            let keepsWheelie=isWheelie && !rearContact && !frontContact && abs(airRotation)<1.2 && !trickHeld
+            if !crashed && !frontContact && ((rearContact && angle>0.16 && speed>1.2) || keepsWheelie) {
+                isWheelie=true;wheelieDistance+=travelled;bestWheelie=max(bestWheelie,wheelieDistance)
+            } else { isWheelie=false;wheelieDistance=0 }
             if isStoppie { stoppieDistance+=travelled;bestStoppie=max(bestStoppie,stoppieDistance) }
             else { stoppieDistance=0 }
             if !crashed { distance=max(distance,origin.x);coins=Int(max(0,distance)/80) }
@@ -452,12 +466,16 @@ final class BikePhysics {
     }
     private func suspensionForce(_ front:Bool,nominal:RideVector,lever:Double,dt:Double)->Double {
         let y=front ? frontY:rearY,v=front ? frontV:rearV
-        let compression=y-nominal.y
+        let stroke=y-nominal.y+droop(front)
         let relativeV=v-(bodyV+angularVelocity*lever)
-        let k=spring(front)*progressiveRate(front,compression:compression),c=damping(front,extending:relativeV<0)
+        let rate=progressiveRate(front,stroke:stroke)
+        // Damping grows with the square root of the spring rate, which keeps the stiffer end of the stroke as well damped as the soft part.
+        // Near the end of the stroke the damper bottoms into a hydraulic cup: a hard landing is absorbed instead of bouncing the bike back up.
+        let bottoming=relativeV<0 ? 1 : 1+120*max(0,stroke/window(front)-0.7)
+        let k=spring(front)*rate,c=damping(front,extending:relativeV<0)*rate.squareRoot()*bottoming
         let grounded=front ? frontContact:rearContact
         let inv=1/rig.sprungMass+lever*lever/inertia+(grounded ? 0:1/rig.wheelMass)
-        return (k*compression+(c+k*dt)*relativeV)/(1+(c*dt+k*dt*dt)*inv)
+        return (k*stroke+(c+k*dt)*relativeV)/(1+(c*dt+k*dt*dt)*inv)
     }
     private func projectGround(_ front:Bool,dt:Double) {
         let n=nominal(front),floor=Self.ground(n.x,route:route,lane:lane)+rig.wheelRadius
@@ -476,7 +494,7 @@ final class BikePhysics {
         let compression=y-n.y, travel=usableTravel(front)
         let error:Double
         if compression>travel { error=compression-travel }
-        else if compression<0 { error=compression }
+        else if compression < -droop(front) { error=compression+droop(front) }
         else { return }
         let floor=Self.ground(n.x,route:route,lane:lane)+rig.wheelRadius
         let onFloor=y-floor<0.002

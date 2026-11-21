@@ -47,7 +47,7 @@ extension RideView {
     }
     func announceLanding() { if bike.landingImpact>4 { announce("Aterrizaje fuerte") } else if bike.landingImpact>1.5 { announce("Aterrizaje") } }
     func updateFeedback(_ dt:Double) {
-        let wheelie=bike.rearContact && !bike.frontContact && bike.angle>0.2
+        let wheelie=bike.isWheelie && bike.angle>0.2
         let zone=wheelie && bike.wheelieBalance>0.75 && bike.wheelieBalance<=1.0
         if zone && !inBalanceZone { feedback.play(.balance); announce("Zona de equilibrio") }
         inBalanceZone=zone

@@ -1,4 +1,4 @@
-# Wheelie Ride 6.59 · macOS
+# Wheelie Ride 6.60 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.59)
+## Esta versión (6.60)
+
+**6.60 · invertido sostenible, caballito que cuenta en el aire y caída más viva.** *Invertido:* antes, con freno y peso delante, la moto pasaba de levantar la rueda trasera a caer de cabeza en unos 0,7 s, sin margen de reacción. Ahora el par de vuelco se atenúa al acercarse al punto de vuelco, como cuando un piloto dosifica el freno: se puede sostener un invertido estable (unos 30°) y dura hasta que la moto se detiene (de ~0,7 s a 8 m/s a más de 3 s a 100 km/h); solo se cae si lo fuerzas más allá del punto de vuelco. *Caballito:* sigue contando mientras la rueda delantera no toque el suelo, aunque saltes con el morro arriba y la trasera se separe del asfalto (no cuenta si haces una voltereta completa). *Suspensión:* la horquilla y el amortiguador cuelgan por debajo de su posición de reposo, como los reales, de modo que la rueda sigue el suelo cuando el chasis cabecea y ya no «bota» al frenar; el tope de fondo de carrera amortigua en vez de rebotar los aterrizajes duros. *Piloto en la caída:* en el aire patalea y los brazos buscan el suelo, rebota más al impactar y se afloja al quedarse sin velocidad. Lo de 6.59:
 
 **6.59 · física más realista.** *Suspensión:* ahora es progresiva (se endurece con el recorrido) y termina en un tope de goma al 45 % del recorrido, justo antes de que la rueda toque guardabarros, colín o cárter: en un caballito o un aterrizaje duro la rueda ya no atraviesa la carrocería en ninguno de los diez vehículos. El rebote es más lento que la compresión, así que la rueda no «pogo». *Caballito e invertido:* el punto de vuelco sale de la geometría real de cada vehículo (cuando el centro de masas queda sobre la rueda de apoyo); se cae poco después de pasarlo (margen: Relajado 1,0 rad, Normal 0,42, Experto 0,22) en lugar de poder girar casi 110° sin caerse. El medidor, la ayuda de equilibrio y el tono de equilibrio usan ese punto. Un neumático que ya estaba en el suelo no parpadea entre contacto y aire con milímetros de rebote, y los aterrizajes siempre registran su impacto. La moto arranca (y se recoloca) paralela al terreno. *Caída:* el piloto afloja los miembros al perder velocidad (las piernas ya no se quedan rígidas en el aire), roza más contra el suelo y la moto siniestrada vuelca por su peso en vez de quedarse en equilibrio sobre una rueda. Los rivales corrigen antes de volcar y nivelan la moto en el aire. Lo de 6.58:
 

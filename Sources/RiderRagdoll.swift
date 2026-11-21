@@ -26,7 +26,7 @@ final class RiderRagdoll {
     private let route:Int
     /// The fork road the rider fell on (0 ground, 1 elevated).
     var lane=0
-    private var age=0.0
+    private var age=0.0,touching=false
     private static let step=1.0/240.0
 
     init(pose:RiderPose,origin:RideVector,pitch:Double,velocity:RideVector,angularVelocity:Double,route:Int) {
@@ -109,10 +109,22 @@ final class RiderRagdoll {
         // Once the body has lost its speed the muscles go limp: limbs drop under extra weight and a faint asymmetry
         // topples any pose that only stands by perfect balance (a leg held straight up over the hip for seconds).
         let hipSpeed=Self.length(particles[0].velocity),limp=max(0,min(1,1-hipSpeed/9))*min(1,age/0.35)
+        let airborne=age>0.05 && !touching
+        let braceDirection=particles[0].velocity.x>=0 ? 1.0 : -1.0
         var incoming=[RideVector](); incoming.reserveCapacity(particles.count)
         for i in particles.indices {
             particles[i].velocity *= exp(-0.32*h)
             particles[i].velocity.y -= 9.81*h
+            if i>=3 && airborne {
+                // A person in the air does not stay seated: legs kick, arms windmill and the hands reach for the ground.
+                let phase=Double(i)*2.1+age*9.5
+                particles[i].velocity.x += 7.0*sin(phase)*h
+                particles[i].velocity.y += 5.0*cos(phase*0.8)*h
+                if i == 4 || i == 3 {
+                    let reach=particles[1].position+RideVector(0.30*(braceDirection),-0.55)-particles[i].position
+                    particles[i].velocity += reach*(26.0*h)
+                }
+            }
             if i>=3 && limp>0 {
                 particles[i].velocity.y -= 14.0*limp*h
                 particles[i].velocity.x += 0.9*limp*h*sin(Double(i)*1.93+age*2.3)
@@ -121,6 +133,7 @@ final class RiderRagdoll {
             particles[i].position += particles[i].velocity*h
         }
         var contacts=Array(repeating:false,count:particles.count)
+        defer { touching=contacts[0] || contacts[1] || contacts[2] }
         // Alternating contact and bone passes avoids projecting the limbs through
         // the ground after their endpoints have already been separated.
         for _ in 0..<16 {
@@ -162,11 +175,11 @@ final class RiderRagdoll {
                 let tangent=RideVector(normal.y,-normal.x)
                 let originalNormal=Self.dot(incoming[i],normal)
                 let correctedNormal=Self.dot(v,normal)
-                let bounce=originalNormal < -1.5 ? min(4.5,-originalNormal*0.30) : 0
+                let bounce=originalNormal < -1.5 ? min(6.0,-originalNormal*0.40) : 0
                 // Remove inward contact velocity and apply a small impact bounce.
                 v += normal*(max(bounce,correctedNormal)-correctedNormal)
                 var parallel=Self.dot(v,tangent)
-                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.7 : 0.95)*9.81*h   // slides while fast, grips when nearly stopped
+                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.58 : 0.95)*9.81*h   // slides while fast, grips when nearly stopped
                 parallel=parallel>0 ? max(0,parallel-friction) : min(0,parallel+friction)
                 v=normal*Self.dot(v,normal)+tangent*parallel
             }
