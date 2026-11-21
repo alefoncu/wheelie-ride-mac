@@ -238,6 +238,8 @@ final class RideRenderer {
         }
         gradient(NSRect(x:0,y:groundY-128,width:viewWidth,height:300),NSColor.white.withAlphaComponent(0.08),NSColor.black.withAlphaComponent(0.09))
         NSGraphicsContext.restoreGraphicsState()
+        // At night the ground goes dark with the sky (it kept its daytime brightness under a night sky).
+        if night { path(earth,NSColor(hex:0x0A1428,alpha:route==4 ? 0.28 : 0.52)) }
         }
         RideProfile.section("  bordes") {
         // Both road edges are single polylines (one stroke each) instead of one stroke per 8-point segment.
@@ -373,11 +375,15 @@ final class RideRenderer {
         let c=cos(angle),s=sin(angle)
         let origin=NSPoint(x:x+c*wheelbasePixels*0.97+s*8,y:y-s*wheelbasePixels*0.97+c*(-26))
         func pt(_ length:Double,_ spread:Double)->NSPoint { NSPoint(x:origin.x+c*length-s*spread,y:origin.y-s*length-c*spread) }
-        let beam=NSBezierPath(); beam.move(to:origin); beam.line(to:pt(420,-34)); beam.line(to:pt(420,70)); beam.close()
-        NSGraphicsContext.saveGraphicsState(); beam.addClip()
-        NSGradient(colors:[NSColor(hex:0xFFF1C2,alpha:0.50),NSColor(hex:0xFFF1C2,alpha:0.0)])?.draw(in:beam,angle:-Double(angle)*180/Double.pi)
-        NSGraphicsContext.restoreGraphicsState()
-        circle(origin.x,origin.y,5,NSColor(hex:0xFFF8DC,alpha:0.95))
+        // A real beam has no hard edge: three nested cones, each fading with distance, plus a glow at the lamp.
+        for (reach,low,high,alpha) in [(430.0,-44.0,84.0,0.16),(380.0,-30.0,60.0,0.18),(300.0,-16.0,34.0,0.22)] {
+            let beam=NSBezierPath(); beam.move(to:origin); beam.line(to:pt(reach,low)); beam.line(to:pt(reach,high)); beam.close()
+            NSGraphicsContext.saveGraphicsState(); beam.addClip()
+            NSGradient(colors:[NSColor(hex:0xFFF1C2,alpha:alpha),NSColor(hex:0xFFF1C2,alpha:0.0)])?.draw(in:beam,angle:-Double(angle)*180/Double.pi)
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        NSGradient(colors:[NSColor(hex:0xFFF1C2,alpha:0.55),NSColor(hex:0xFFF1C2,alpha:0.0)])?.draw(fromCenter:origin,radius:0,toCenter:origin,radius:26,options:[])
+        circle(origin.x,origin.y,4,NSColor(hex:0xFFF8DC,alpha:0.95))
     }
     func lamp(_ x:Double,_ y:Double,night:Bool) {
         line(x,y,x,y-120,4,NSColor(hex:0x2A2F38)); line(x,y-120,x+26,y-124,3,NSColor(hex:0x2A2F38))

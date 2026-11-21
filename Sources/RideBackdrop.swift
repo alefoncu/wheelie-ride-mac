@@ -68,7 +68,13 @@ final class RideBackdrop {
         CATransaction.begin(); CATransaction.setDisableActions(true)
         root.sublayers = nil; photoTiles = []; strips = []; mountains = []; fogLayer = nil
         root.bounds = CGRect(x: 0, y: 0, width: width, height: h)
-        if h > 700 { root.addSublayer(colorLayer(frame(0, 700, width, h - 700), NSColor(hex: RideBackdrop.earthColor(route)))) }
+        // Ground colour under the photograph, fading in below its bottom edge. The road normally covers it; it only shows when the camera
+        // is high above the road (the raised lane of a fork), where it replaces what used to be a bare orange band over a black void.
+        if h > 590 {
+            let earth = NSColor(hex: RideBackdrop.earthColor(route))
+            root.addSublayer(colorLayer(frame(0, 660, width, max(0, h - 660)), earth))
+            root.addSublayer(gradientLayer(frame(0, 560, width, 100), top: earth.withAlphaComponent(0), bottom: earth))
+        }
         switch route {
         case 3: buildSnow()
         case 4: buildCity()
@@ -146,10 +152,15 @@ final class RideBackdrop {
         }
         if night {
             root.addSublayer(colorLayer(frame(0, 0, width, 600), NSColor(hex: 0x101F3F, alpha: 0.66)))
+            // The moon sits clear of the corner plates of the HUD, with a soft halo.
+            let moonX = min(980.0, width * 0.62), moonY = 92.0
+            let halo = CAGradientLayer(); halo.type = .radial; halo.frame = frame(moonX - 130, moonY - 130, 260, 260); halo.actions = Self.noActions
+            halo.colors = [NSColor(hex: 0xFFF0CB, alpha: 0.30).cgColor, NSColor(hex: 0xFFF0CB, alpha: 0.08).cgColor, NSColor(hex: 0xFFF0CB, alpha: 0).cgColor]
+            halo.locations = [0, 0.35, 1]; halo.startPoint = CGPoint(x: 0.5, y: 0.5); halo.endPoint = CGPoint(x: 1, y: 1); root.addSublayer(halo)
             let moon = CAShapeLayer(); moon.frame = CGRect(x: 0, y: 0, width: width, height: height); moon.actions = Self.noActions
-            moon.path = CGPath(ellipseIn: CGRect(x: 1090 - 29, y: up(85, 0) - 29, width: 58, height: 58), transform: nil)
-            moon.fillColor = NSColor(hex: 0xFFF0CB, alpha: 0.8).cgColor; root.addSublayer(moon)
-            let stars = CAShapeLayer(); stars.frame = moon.frame; stars.actions = Self.noActions
+            moon.path = CGPath(ellipseIn: CGRect(x: moonX - 26, y: up(moonY, 0) - 26, width: 52, height: 52), transform: nil)
+            moon.fillColor = NSColor(hex: 0xFFF6DA, alpha: 0.95).cgColor; root.addSublayer(moon)
+            let stars = CAShapeLayer(); stars.frame = CGRect(x: 0, y: 0, width: width, height: height); stars.actions = Self.noActions
             let starPath = CGMutablePath()
             let spread = Int(width)
             for i in 0..<38 {
