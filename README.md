@@ -1,4 +1,4 @@
-# Wheelie Ride 6.57 · macOS
+# Wheelie Ride 6.58 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.57)
+## Esta versión (6.58)
+
+**6.58 · menos opciones a la vista.** El inspector del taller enseña solo lo necesario para salir: **Vehículo, Ruta y Reto** (con la dificultad en un único selector **Relajado / Normal / Experto**) y el botón **Rodar**. Debajo, **Más ajustes** pliega tres grupos: *Personalizar* (colores y estilos), *Afinado* (cambio, suspensión, casco, acompañante, ABS, obstáculos y clima) y *Progreso* (saldo, misiones, estadísticas y récords). Monedas y misiones se resumen en una línea bajo el título, y «Desbloquear» queda junto a Rodar para no esconderse al comprar. En Accesibilidad, lo importante (idioma, reducir movimiento, contraste, tamaño de texto) está a la vista, el resto va bajo **Avanzado** y las 12 teclas tienen su pestaña. «Asistido» desaparece como nivel (queda como Normal, que ya ayuda tras caídas seguidas; sus récords antiguos siguen guardados); Relajado ahora también equilibra solo y Experto no recibe ayuda automática. Sin cambios de física. Lo de 6.57:
 
 **6.57 · fondos sin espejo:** el paisaje fotográfico (Valle, Sierra, Dunas) ya no alterna copias en espejo, que dejaban árboles simétricos en cada cruce; ahora el borde de la foto se funde con su comienzo y el paisaje se repite sin costura. Lo de 6.56:
 
@@ -49,7 +51,7 @@ Cambios de 6.50 (criterios de los Apple Design Awards, ver `docs/PLAN.md`): ayud
 - **Cinco rutas:** Valle de asfalto, Sierra de tierra, Dunas al atardecer, Nieve y Ciudad bajo la lluvia, de 1.200 m (o de 3.000 y 6.000 m en rodar libre y carrera) en cuatro tramos de dificultad creciente, más un **modo infinito** sin meta, con modo nocturno y clima dinámico opcional.
 - **Trucos y puntuación:** caballito, invertido, saltos, volteretas, manos fuera, giro de 360° y superman, con cadenas y multiplicador.
 - **Retos:** tutorial guiado, contrarreloj, carrera contra rival, circuito cerrado de tres vueltas con tres rivales, modo infinito y fantasma de tu mejor vuelta.
-- **Progresión:** monedas, desbloqueos, estilos comprables de casco, chaqueta y moto, misiones diarias y semanal, estadísticas y logros, tres modos de dificultad.
+- **Progresión:** monedas, desbloqueos, estilos comprables de casco, chaqueta y moto, misiones diarias y semanal, estadísticas y logros, tres niveles de dificultad (Relajado, Normal y Experto).
 - **Presentación:** vehículos con mecánica a la vista (motores monocilíndrico, V-twin y cuatro en línea, radiadores, bastidores, escapes, cadena, horquilla con tijas) y piloto con proporciones humanas, volúmenes y materiales propios, color libre de moto, chaqueta, casco y piel, sombras y polvo, fondo en capas de Core Animation a 60 fps, sonido sintetizado de motor, rodadura, ambiente e interfaz.
 - **Mac nativo:** ventana Retina, pantalla completa, barra de herramientas personalizable, menús, atajos y Touch Bar.
 - Récords separados por vehículo, ruta, dificultad y clima. Las preferencias de versiones anteriores se conservan; los récords nuevos usan un espacio separado (`v5`) porque la física cambió, y los anteriores permanecen guardados.

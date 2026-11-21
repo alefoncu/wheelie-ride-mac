@@ -7,7 +7,7 @@ extension RideView {
     func effectiveInputs()->(throttle:Bool,back:Bool,forward:Bool) {
         var throttle=held(.throttle),back=held(.leanBack),forward=held(.leanForward)
         if (difficulty == .relaxed || access.simpleMode) && !held(.brake) { throttle=true }
-        if access.autoBalance || access.simpleMode || assistActive {
+        if access.autoBalance || access.simpleMode || assistActive || difficulty == .relaxed {
             if bike.rearContact && !bike.frontContact && bike.angle>1.4 { forward=true; back=false }
             else if bike.isStoppie && bike.angle < -0.85 { back=true; forward=false }
         }
@@ -29,7 +29,7 @@ extension RideView {
     /// Counts short crashes to offer balance help, and clears the help after a good run.
     func registerRunEnd(crashed:Bool,distance:Double) {
         if crashed && distance<250 { crashStreak+=1 } else if distance>=600 || !crashed { crashStreak=0; assistActive=false }
-        if access.dynamicAssist && crashStreak>=3 && !assistActive { assistActive=true; runNotes.append("Ayuda de equilibrio activada") }
+        if access.dynamicAssist && difficulty != .realistic && crashStreak>=3 && !assistActive { assistActive=true; runNotes.append("Ayuda de equilibrio activada") }
     }
     /// Puts a commentator line on screen (at most one every few seconds) and returns it; nil when it is off.
     @discardableResult func say(_ event:RideCommentary.Event,toast:Bool=true,force:Bool=false)->String? {

@@ -72,12 +72,17 @@ final class BikePhysics {
     /// is stricter about tilt and wears tyres and dampers twice as fast.
     enum Assist: Int, CaseIterable {
         case assisted, normal, realistic, relaxed
+        /// Stable name: it is part of the record key (`.asistido`, `.realista`, `.relajado`), so it never changes.
         var title: String { ["Asistido", "Normal", "Realista", "Relajado"][rawValue] }
+        /// The three levels the player can pick. `.assisted` is kept only so old records keep their key; it is no longer offered.
+        static let offered: [Assist] = [.relaxed, .normal, .realistic]
+        /// Name shown to the player.
+        var levelTitle: String { switch self { case .relaxed: return "Relajado"; case .assisted, .normal: return "Normal"; case .realistic: return "Experto" } }
         var detail: String {
             ["Nivela la moto al aterrizar, perdona inclinaciones grandes y el desgaste es la mitad. Las monedas son un 25 % menos.",
              "El equilibrio estándar del juego.",
              "Sin ayuda al aterrizar las volteretas, más estricto con la inclinación y el doble de desgaste. Las monedas son un 25 % más.",
-             "Sin prisas: el gas es automático (tú frenas, inclinas y saltas), sin cronómetro ni desgaste, y casi no te caes. Las monedas son la mitad."][rawValue]
+             "Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes. Las monedas son la mitad."][rawValue]
         }
         var coinMultiplier: Double { [0.75, 1, 1.25, 0.5][rawValue] }
         var crashLimits: (nose: Double, tail: Double) { [(2.05, -1.25), (1.85, -1.1), (1.7, -1.0), (2.6, -1.6)][rawValue] }

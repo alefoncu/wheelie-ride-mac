@@ -181,8 +181,15 @@ final class GarageInspectorController: NSViewController {
     private var currentBody: NSStackView?
     private weak var mainStack: NSStackView?
     /// Top to bottom. Only the first three start open; what is open is remembered between launches.
-    private static let sectionOrder = ["VEHÍCULO", "RETO", "RUTA", "OPCIONES", "CONDUCCIÓN", "APARIENCIA", "ESTILO (CON MONEDAS)", "MONEDAS", "MISIONES", "RÉCORD EN ESTA RUTA"]
-    private static let openByDefault: Set<String> = ["VEHÍCULO", "RETO", "RUTA"]
+    private static let sectionOrder = ["VEHÍCULO", "RUTA", "RETO", "PERSONALIZAR", "AFINADO", "PROGRESO"]
+    /// Everything under «Más ajustes» is folded away until the player asks for it; the first three are all you need to ride.
+    private static let advancedSections: Set<String> = ["PERSONALIZAR", "AFINADO", "PROGRESO"]
+    private static let openByDefault: Set<String> = ["VEHÍCULO", "RUTA", "RETO"]
+    private static let moreKey = "garage.moreOpen"
+    private var moreOpen = UserDefaults.standard.bool(forKey: "garage.moreOpen")
+    private var openState: [String: Bool] = [:]
+    private var moreButton: NSButton!
+    private var summaryLabel: NSTextField!
     private var updating = false
     static let cardInset: CGFloat = 14
     private var routePopup: NSPopUpButton!
@@ -200,7 +207,7 @@ final class GarageInspectorController: NSViewController {
     private var walletLabel: NSTextField!, unlockButton: NSButton!, unlockHint: NSTextField!
     private var missionLabels: [NSTextField] = []
     private var rivalPopup: NSPopUpButton!, rivalSameCheckbox: NSButton!
-    private var difficultyPopup: NSPopUpButton!, difficultyHint: NSTextField!
+    private var difficultyControl: NSSegmentedControl!, difficultyHint: NSTextField!
     private var helmetPopup: NSPopUpButton!, jacketPopup: NSPopUpButton!, liveryPopup: NSPopUpButton!
     private static let routeTitles = ["Valle · asfalto", "Sierra · tierra", "Dunas · atardecer", "Nieve · hielo y pinos", "Ciudad · lluvia"]
     private var playButton: NSButton!
@@ -241,31 +248,10 @@ final class GarageInspectorController: NSViewController {
         vehiclePopup.target = self; vehiclePopup.action = #selector(vehicleChanged(_:)); vehiclePopup.setAccessibilityLabel("Vehículo")
         editableControls.append(vehiclePopup); addFullWidth(vehiclePopup, to: stack)
         addDivider(to: stack)
-        addSection("MONEDAS", to: stack)
-        walletLabel = metricLabel()
-        addFullWidth(labeledRow("Saldo", control: walletLabel), to: stack)
-        unlockButton = NSButton(title: "Desbloquear", target: self, action: #selector(unlockSelection))
-        unlockButton.bezelStyle = .rounded; unlockButton.bezelColor = .controlAccentColor
-        addFullWidth(unlockButton, to: stack)
-        unlockHint = NSTextField(wrappingLabelWithString: "")
-        unlockHint.font = .systemFont(ofSize: 11); unlockHint.textColor = .secondaryLabelColor
-        addFullWidth(unlockHint, to: stack)
-        addDivider(to: stack)
-        addSection("MISIONES", to: stack)
-        for _ in 0..<4 {
-            let label = NSTextField(wrappingLabelWithString: "")
-            label.font = .systemFont(ofSize: 11); label.textColor = .labelColor
-            missionLabels.append(label); addFullWidth(label, to: stack)
-        }
-        let statsButton = NSButton(title: "Estadísticas y logros…", target: self, action: #selector(showStats))
-        statsButton.bezelStyle = .rounded; addFullWidth(statsButton, to: stack)
-        addDivider(to: stack)
         addSection("RUTA", to: stack)
         routePopup = NSPopUpButton(frame: .zero, pullsDown: false)
         routePopup.addItems(withTitles: Self.routeTitles)
-        routeHint = NSTextField(wrappingLabelWithString: "")
-        routeHint.font = .systemFont(ofSize: 11); routeHint.textColor = .secondaryLabelColor
-        addFullWidth(routeHint, to: stack)
+        routeHint = NSTextField(wrappingLabelWithString: "")   // kept as state only: the challenge text already says what the route is
         routePopup.target = self; routePopup.action = #selector(routeChanged(_:)); routePopup.setAccessibilityLabel("Ruta")
         editableControls.append(routePopup); addFullWidth(routePopup, to: stack)
         lengthPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -275,7 +261,57 @@ final class GarageInspectorController: NSViewController {
         nightSwitch = NSSwitch(); nightSwitch.target = self; nightSwitch.action = #selector(nightChanged(_:)); nightSwitch.setAccessibilityLabel("Noche")
         editableControls.append(nightSwitch); addFullWidth(labeledRow("Noche", control: nightSwitch), to: stack)
         addDivider(to: stack)
-        addSection("CONDUCCIÓN", to: stack)
+        addSection("RETO", to: stack)
+        challengePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+        challengePopup.addItems(withTitles: RideChallengeKind.allCases.map(\.title))
+        challengePopup.target = self; challengePopup.action = #selector(challengeChanged(_:))
+        challengePopup.setAccessibilityLabel("Reto de la partida")
+        editableControls.append(challengePopup); addFullWidth(challengePopup, to: stack)
+        challengeDetail = NSTextField(wrappingLabelWithString: "")
+        challengeDetail.font = .systemFont(ofSize: 11); challengeDetail.textColor = .secondaryLabelColor
+        addFullWidth(challengeDetail, to: stack)
+        // One difficulty control: it also decides the gas and balance help (the fine switches live under Accessibility › Advanced).
+        difficultyControl = NSSegmentedControl(labels: BikePhysics.Assist.offered.map { RideLanguage.tr($0.levelTitle) }, trackingMode: .selectOne, target: self, action: #selector(difficultyChanged(_:)))
+        difficultyControl.segmentStyle = .rounded; difficultyControl.setAccessibilityLabel("Dificultad")
+        editableControls.append(difficultyControl); addFullWidth(difficultyControl, to: stack)
+        difficultyHint = NSTextField(wrappingLabelWithString: "")
+        difficultyHint.font = .systemFont(ofSize: 11); difficultyHint.textColor = .secondaryLabelColor
+        addFullWidth(difficultyHint, to: stack)
+        rivalPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+        rivalPopup.addItems(withTitles: RivalLevel.allCases.map(\.title))
+        rivalPopup.target = self; rivalPopup.action = #selector(rivalLevelChanged(_:)); rivalPopup.setAccessibilityLabel("Nivel del rival")
+        editableControls.append(rivalPopup); addFullWidth(rivalPopup, to: stack); rivalViews=[rivalPopup]
+        rivalSameCheckbox = NSButton(checkboxWithTitle: "El rival usa mi mismo vehículo", target: self, action: #selector(rivalSameChanged(_:)))
+        editableControls.append(rivalSameCheckbox); addFullWidth(rivalSameCheckbox, to: stack); rivalViews.append(rivalSameCheckbox)
+        ghostCheckbox = NSButton(checkboxWithTitle: "Mostrar mi mejor recorrido", target: self, action: #selector(ghostChanged(_:)))
+        ghostCheckbox.setAccessibilityHelp("El fantasma aparece después de completar una ruta; compites contra tu mejor tiempo con estos ajustes.")
+        editableControls.append(ghostCheckbox); addFullWidth(ghostCheckbox, to: stack); ghostViews=[ghostCheckbox]
+        addDivider(to: stack)
+        addSection("PERSONALIZAR", to: stack)
+        for (title, key) in [("Moto", "body"), ("Chaqueta", "jacket"), ("Casco", "helmetColor"), ("Piel", "skin")] {
+            let well = NSColorWell(frame: .zero)
+            well.target = self; well.action = #selector(colorChanged(_:)); well.identifier = NSUserInterfaceItemIdentifier(key)
+            well.controlSize = .small; well.setAccessibilityLabel("Color de \(title.lowercased())")
+            well.widthAnchor.constraint(equalToConstant: 50).isActive = true; well.heightAnchor.constraint(equalToConstant: 23).isActive = true
+            wells[key] = well; editableControls.append(well)
+            addFullWidth(labeledRow(title, control: well), to: stack)
+        }
+        helmetPopup = NSPopUpButton(frame: .zero, pullsDown: false); helmetPopup.addItems(withTitles: HelmetStyle.allCases.map(\.title))
+        jacketPopup = NSPopUpButton(frame: .zero, pullsDown: false); jacketPopup.addItems(withTitles: JacketStyle.allCases.map(\.title))
+        liveryPopup = NSPopUpButton(frame: .zero, pullsDown: false); liveryPopup.addItems(withTitles: Livery.allCases.map(\.title))
+        for (title, popup, action) in [("Estilo del casco", helmetPopup!, #selector(helmetChanged(_:))), ("Estilo de la chaqueta", jacketPopup!, #selector(jacketChanged(_:))), ("Decoración de la moto", liveryPopup!, #selector(liveryChanged(_:)))] {
+            popup.target = self; popup.action = action; popup.setAccessibilityLabel(title)
+            editableControls.append(popup)
+            // The caption sits above the control: the longest titles ("Bandas reflectantes") no longer squash it.
+            let caption = NSTextField(labelWithString: title); caption.font = .systemFont(ofSize: 11); caption.textColor = .secondaryLabelColor
+            let column = NSStackView(views: [caption, popup]); column.orientation = .vertical; column.alignment = .leading; column.spacing = 3
+            popup.translatesAutoresizingMaskIntoConstraints = false; popup.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+            addFullWidth(column, to: stack)
+            if popup === liveryPopup { liveryViews = [column] }
+        }
+        addDivider(to: stack)
+        addSection("AFINADO", to: stack)
+        outfitLabel = NSTextField(wrappingLabelWithString: game.bike.kind.outfitDescription)   // state only, not shown
         transmissionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
         transmissionPopup.addItems(withTitles: ["Cambio automático", "Cambio manual"])
         transmissionPopup.target = self; transmissionPopup.action = #selector(transmissionChanged(_:))
@@ -284,13 +320,6 @@ final class GarageInspectorController: NSViewController {
         transmissionHint = NSTextField(wrappingLabelWithString: "")
         transmissionHint.font = .systemFont(ofSize: 11); transmissionHint.textColor = .secondaryLabelColor
         addFullWidth(transmissionHint, to: stack)
-        difficultyPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        difficultyPopup.addItems(withTitles: BikePhysics.Assist.allCases.map { "Dificultad: " + $0.title })
-        difficultyPopup.target = self; difficultyPopup.action = #selector(difficultyChanged(_:)); difficultyPopup.setAccessibilityLabel("Dificultad")
-        editableControls.append(difficultyPopup); addFullWidth(difficultyPopup, to: stack)
-        difficultyHint = NSTextField(wrappingLabelWithString: "")
-        difficultyHint.font = .systemFont(ofSize: 11); difficultyHint.textColor = .secondaryLabelColor
-        addFullWidth(difficultyHint, to: stack)
         stiffnessSlider = NSSlider(value: 1, minValue: 0.65, maxValue: 1.45, target: self, action: #selector(suspensionChanged(_:)))
         dampingSlider = NSSlider(value: 1, minValue: 0.6, maxValue: 1.6, target: self, action: #selector(suspensionChanged(_:)))
         stiffnessValue = metricLabel(); dampingValue = metricLabel()
@@ -307,74 +336,34 @@ final class GarageInspectorController: NSViewController {
         let suspensionHint = NSTextField(wrappingLabelWithString: "Blanda absorbe baches; dura reduce el hundimiento.")
         suspensionHint.font = .systemFont(ofSize: 11); suspensionHint.textColor = .secondaryLabelColor
         addFullWidth(suspensionHint, to: stack); suspensionViews.append(suspensionHint)
-        addDivider(to: stack)
-        addSection("RETO", to: stack)
-        challengePopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        challengePopup.addItems(withTitles: RideChallengeKind.allCases.map(\.title))
-        challengePopup.target = self; challengePopup.action = #selector(challengeChanged(_:))
-        challengePopup.setAccessibilityLabel("Reto de la partida")
-        editableControls.append(challengePopup); addFullWidth(challengePopup, to: stack)
-        challengeDetail = NSTextField(wrappingLabelWithString: "")
-        challengeDetail.font = .systemFont(ofSize: 11); challengeDetail.textColor = .secondaryLabelColor
-        addFullWidth(challengeDetail, to: stack)
-        rivalPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        rivalPopup.addItems(withTitles: RivalLevel.allCases.map(\.title))
-        rivalPopup.target = self; rivalPopup.action = #selector(rivalLevelChanged(_:)); rivalPopup.setAccessibilityLabel("Nivel del rival")
-        editableControls.append(rivalPopup); addFullWidth(rivalPopup, to: stack); rivalViews=[rivalPopup]
-        rivalSameCheckbox = NSButton(checkboxWithTitle: "El rival usa mi mismo vehículo", target: self, action: #selector(rivalSameChanged(_:)))
-        editableControls.append(rivalSameCheckbox); addFullWidth(rivalSameCheckbox, to: stack); rivalViews.append(rivalSameCheckbox)
-        ghostCheckbox = NSButton(checkboxWithTitle: "Mostrar mi mejor recorrido", target: self, action: #selector(ghostChanged(_:)))
-        ghostCheckbox.setAccessibilityHelp("El fantasma aparece después de completar una ruta; compites contra tu mejor tiempo con estos ajustes.")
-        editableControls.append(ghostCheckbox); addFullWidth(ghostCheckbox, to: stack); ghostViews=[ghostCheckbox]
-        addDivider(to: stack)
-        addSection("APARIENCIA", to: stack)
-        for (title, key) in [("Moto", "body"), ("Chaqueta", "jacket"), ("Casco", "helmetColor"), ("Piel", "skin")] {
-            let well = NSColorWell(frame: .zero)
-            well.target = self; well.action = #selector(colorChanged(_:)); well.identifier = NSUserInterfaceItemIdentifier(key)
-            well.controlSize = .small; well.setAccessibilityLabel("Color de \(title.lowercased())")
-            well.widthAnchor.constraint(equalToConstant: 50).isActive = true; well.heightAnchor.constraint(equalToConstant: 23).isActive = true
-            wells[key] = well; editableControls.append(well)
-            addFullWidth(labeledRow(title, control: well), to: stack)
-        }
-        addDivider(to: stack)
-        addSection("ESTILO (CON MONEDAS)", to: stack)
-        helmetPopup = NSPopUpButton(frame: .zero, pullsDown: false); helmetPopup.addItems(withTitles: HelmetStyle.allCases.map(\.title))
-        jacketPopup = NSPopUpButton(frame: .zero, pullsDown: false); jacketPopup.addItems(withTitles: JacketStyle.allCases.map(\.title))
-        liveryPopup = NSPopUpButton(frame: .zero, pullsDown: false); liveryPopup.addItems(withTitles: Livery.allCases.map(\.title))
-        for (title, popup, action) in [("Estilo del casco", helmetPopup!, #selector(helmetChanged(_:))), ("Estilo de la chaqueta", jacketPopup!, #selector(jacketChanged(_:))), ("Decoración de la moto", liveryPopup!, #selector(liveryChanged(_:)))] {
-            popup.target = self; popup.action = action; popup.setAccessibilityLabel(title)
-            editableControls.append(popup)
-            // The caption sits above the control: the longest titles ("Bandas reflectantes") no longer squash it.
-            let caption = NSTextField(labelWithString: title); caption.font = .systemFont(ofSize: 11); caption.textColor = .secondaryLabelColor
-            let column = NSStackView(views: [caption, popup]); column.orientation = .vertical; column.alignment = .leading; column.spacing = 3
-            popup.translatesAutoresizingMaskIntoConstraints = false; popup.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-            addFullWidth(column, to: stack)
-            if popup === liveryPopup { liveryViews = [column] }
-        }
-        let styleHint = NSTextField(wrappingLabelWithString: "Los estilos se compran con monedas y se ven en la vista previa.")
-        styleHint.font = .systemFont(ofSize: 11); styleHint.textColor = .secondaryLabelColor
-        addFullWidth(styleHint, to: stack)
-        addDivider(to: stack)
-        addSection("OPCIONES", to: stack)
-        outfitLabel = NSTextField(wrappingLabelWithString: game.bike.kind.outfitDescription)
-        outfitLabel.font = .systemFont(ofSize: 11)
-        outfitLabel.textColor = .secondaryLabelColor
-        addFullWidth(outfitLabel, to: stack)
-        for (title, key) in [("Usar casco", "helmet"), ("Llevar acompañante", "passenger"), ("Obstáculos y charcos", "obstacles"), ("Frenos ABS", "abs"), ("Clima dinámico (niebla y tormentas)", "weather")] {
+        for (title, key) in [("Usar casco", "helmet"), ("Llevar acompañante", "passenger"), ("Frenos ABS", "abs"), ("Obstáculos y charcos", "obstacles"), ("Clima dinámico (niebla y tormentas)", "weather")] {
             let checkbox = NSButton(checkboxWithTitle: title, target: self, action: #selector(optionChanged(_:)))
             checkbox.font = .systemFont(ofSize: 12); checkbox.identifier = NSUserInterfaceItemIdentifier(key)
             options[key] = checkbox; editableControls.append(checkbox); addFullWidth(checkbox, to: stack)
         }
         addDivider(to: stack)
-        addSection("RÉCORD EN ESTA RUTA", to: stack)
+        addSection("PROGRESO", to: stack)
+        walletLabel = metricLabel()
+        addFullWidth(labeledRow("Saldo", control: walletLabel), to: stack)
+        for _ in 0..<4 {
+            let label = NSTextField(wrappingLabelWithString: "")
+            label.font = .systemFont(ofSize: 11); label.textColor = .labelColor
+            missionLabels.append(label); addFullWidth(label, to: stack)
+        }
+        let statsButton = NSButton(title: "Estadísticas y logros…", target: self, action: #selector(showStats))
+        statsButton.bezelStyle = .rounded; addFullWidth(statsButton, to: stack)
         distanceLabel = metricLabel(); wheelieLabel = metricLabel(); stoppieLabel = metricLabel(); scoreLabel = metricLabel()
-        addFullWidth(labeledRow("Distancia", control: distanceLabel), to: stack)
+        addFullWidth(labeledRow("Récord · distancia", control: distanceLabel), to: stack)
         addFullWidth(labeledRow("Caballito", control: wheelieLabel), to: stack)
         addFullWidth(labeledRow("Invertido", control: stoppieLabel), to: stack)
         addFullWidth(labeledRow("Puntos", control: scoreLabel), to: stack)
-        let hint = NSTextField(wrappingLabelWithString: "Los ajustes se guardan automáticamente.")
-        hint.font = .systemFont(ofSize: 11); hint.textColor = .tertiaryLabelColor
-        addFullWidth(hint, to: stack)
+        // Unlock + Play live in a fixed footer, so a locked selection can always be bought without opening anything.
+        unlockHint = NSTextField(wrappingLabelWithString: "")
+        unlockHint.font = .systemFont(ofSize: 11); unlockHint.textColor = .secondaryLabelColor
+        unlockButton = NSButton(title: "Desbloquear", target: self, action: #selector(unlockSelection))
+        unlockButton.bezelStyle = .rounded; unlockButton.bezelColor = .controlAccentColor
+        summaryLabel = NSTextField(labelWithString: "")
+        summaryLabel.font = .systemFont(ofSize: 12); summaryLabel.textColor = .secondaryLabelColor
         arrangeSections(in: stack)
         playButton = NSButton(title: "Rodar", target: self, action: #selector(play))
         playButton.bezelStyle = .rounded; playButton.controlSize = .large; playButton.keyEquivalent = "\r"
@@ -382,20 +371,25 @@ final class GarageInspectorController: NSViewController {
         if #available(macOS 26.0, *) { playButton.controlSize = .extraLarge }
         playButton.font = .systemFont(ofSize: 15, weight: .semibold)
         playButton.setAccessibilityHelp("Comenzar con el vehículo y la ruta seleccionados")
-        for child in [heading, separator, scroll, playButton!] { child.translatesAutoresizingMaskIntoConstraints = false; background.addSubview(child) }
+        let footer = NSStackView(views: [unlockHint, unlockButton, playButton]); footer.orientation = .vertical; footer.alignment = .width; footer.spacing = 8
+        for child in [heading, summaryLabel!, separator, scroll, footer] { child.translatesAutoresizingMaskIntoConstraints = false; background.addSubview(child) }
         NSLayoutConstraint.activate([
             heading.topAnchor.constraint(equalTo: background.topAnchor, constant: 22),
             heading.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 18),
             heading.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -18),
-            separator.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 18),
+            summaryLabel.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 4),
+            summaryLabel.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
+            summaryLabel.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -18),
+            separator.topAnchor.constraint(equalTo: summaryLabel.bottomAnchor, constant: 14),
             separator.leadingAnchor.constraint(equalTo: background.leadingAnchor), separator.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             scroll.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 1),
             scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: playButton.topAnchor, constant: -16),
-            playButton.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 18),
-            playButton.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -18),
-            playButton.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -18),
-            playButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 32)
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -14),
+            footer.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 18),
+            footer.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -18),
+            footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -18),
+            playButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
+            playButton.widthAnchor.constraint(equalTo: footer.widthAnchor), unlockButton.widthAnchor.constraint(equalTo: footer.widthAnchor), unlockHint.widthAnchor.constraint(equalTo: footer.widthAnchor)
         ])
         refresh()
     }
@@ -431,27 +425,49 @@ final class GarageInspectorController: NSViewController {
         header.attributedTitle = NSAttributedString(string: sentence, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.labelColor])
     }
     private func setSection(_ group: SectionGroup, open: Bool) {
-        group.body.isHidden = !open
+        openState[group.title] = open
+        let hiddenByMore = Self.advancedSections.contains(group.title) && !moreOpen
+        group.header.isHidden = hiddenByMore
+        group.body.isHidden = !open || hiddenByMore
         group.header.image = NSImage(systemSymbolName: open ? "chevron.down" : "chevron.right", accessibilityDescription: open ? "Plegar" : "Desplegar")?
             .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
         group.header.setAccessibilityValue(open ? "desplegada" : "plegada")
     }
     @objc private func toggleSection(_ sender: NSButton) {
         guard let group = groups.first(where: { $0.header === sender }) else { return }
-        let open = group.body.isHidden
+        let open = !(openState[group.title] ?? false)
         setSection(group, open: open)
         UserDefaults.standard.set(open, forKey: "garage.open." + group.title)
     }
+    /// «Más ajustes»: shows or hides every advanced section at once.
+    private func setMore(_ open: Bool) {
+        moreOpen = open
+        moreButton.image = NSImage(systemSymbolName: open ? "chevron.down" : "chevron.right", accessibilityDescription: open ? "Plegar" : "Desplegar")?
+            .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
+        moreButton.setAccessibilityValue(open ? "desplegada" : "plegada")
+        for group in groups where Self.advancedSections.contains(group.title) { setSection(group, open: openState[group.title] ?? false) }
+    }
+    @objc private func toggleMore() { setMore(!moreOpen); UserDefaults.standard.set(moreOpen, forKey: Self.moreKey) }
     /// Reorders the sections into `sectionOrder` and puts a hairline between them.
     private func arrangeSections(in stack: NSStackView) {
         currentBody = nil
         for view in stack.arrangedSubviews { stack.removeArrangedSubview(view) }
+        moreButton = NSButton(title: "Más ajustes", target: self, action: #selector(toggleMore))
+        moreButton.isBordered = false; moreButton.alignment = .left; moreButton.imagePosition = .imageLeading; moreButton.imageHugsTitle = true
+        moreButton.contentTintColor = .controlAccentColor; moreButton.setAccessibilityLabel("Más ajustes")
+        moreButton.attributedTitle = NSAttributedString(string: RideLanguage.tr("Más ajustes"), attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.controlAccentColor])
+        moreButton.translatesAutoresizingMaskIntoConstraints = false
         let ordered = Self.sectionOrder.compactMap { title in groups.first { $0.title == title } }
-        for (i, group) in ordered.enumerated() {
+        for group in ordered {
+            if group.title == Self.sectionOrder.first(where: { Self.advancedSections.contains($0) }) {
+                stack.addArrangedSubview(moreButton); moreButton.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+                stack.setCustomSpacing(10, after: moreButton)
+            }
             stack.addArrangedSubview(group.header); stack.addArrangedSubview(group.body)
             stack.setCustomSpacing(8, after: group.header)
             stack.setCustomSpacing(22, after: group.body)
         }
+        setMore(moreOpen)
     }
     private func addDivider(to stack: NSStackView) { currentBody = nil }   // sections are separated by their headers
     private func addFullWidth(_ child: NSView, to stack: NSStackView) {
@@ -503,14 +519,15 @@ final class GarageInspectorController: NSViewController {
         helmetPopup.selectItem(at: game.art.helmetStyle.rawValue); jacketPopup.selectItem(at: game.art.jacketStyle.rawValue); liveryPopup.selectItem(at: game.art.livery.rawValue)
         let locked = lockedItems()
         walletLabel.stringValue = "\(game.progress.wallet) monedas"
-        if let coins = groups.first(where: { $0.title == "MONEDAS" })?.header { coins.title = "MONEDAS · \(game.progress.wallet)"; Self.styleHeader(coins) }
-        unlockButton.isHidden = locked.isEmpty; unlockHint.isHidden = locked.isEmpty
-        if !locked.isEmpty {
+        let affordable: Bool
+        if locked.isEmpty { affordable = true } else {
             let cost = locked.reduce(0) { $0 + $1.cost }
+            affordable = game.progress.wallet >= cost
             unlockButton.title = "Desbloquear \(locked.map(\.title).joined(separator: " y ")) · \(cost)"
-            unlockButton.isEnabled = game.mode == .garage && game.progress.wallet >= cost
-            unlockHint.stringValue = game.progress.wallet >= cost ? "Gasta monedas para usar esta selección." : "Te faltan \(cost - game.progress.wallet) monedas. Se ganan al rodar: 1 cada 80 m y 1 por cada 200 puntos."
+            unlockButton.isEnabled = game.mode == .garage && affordable
+            unlockHint.stringValue = affordable ? "" : "Te faltan \(cost - game.progress.wallet) monedas. Se ganan al rodar: 1 cada 80 m y 1 por cada 200 puntos."
         }
+        unlockButton.isHidden = locked.isEmpty; unlockHint.isHidden = locked.isEmpty || affordable
         nightSwitch.state = game.night ? .on : .off
         transmissionPopup.selectItem(at: game.bike.transmission.automatic ? 0 : 1)
         transmissionHint.stringValue = game.bike.kind == .bmx ? "La BMX conserva su desarrollo fijo y rueda libre; su cuadro es rígido, sin suspensión que ajustar." : game.bike.kind == .scooter ? "El scooter ajusta su transmisión automáticamente." : game.bike.kind == .electric ? "La eléctrica tiene una sola marcha: el par es instantáneo." : "Manual: Q baja marcha y F sube marcha. También puedes usar la Touch Bar."
@@ -529,7 +546,7 @@ final class GarageInspectorController: NSViewController {
             : "1.200 m · cuatro tramos de dificultad creciente."
         ghostCheckbox.state = game.ghostEnabled ? .on : .off
         rivalPopup.selectItem(at: game.rivalLevel.rawValue)
-        difficultyPopup.selectItem(at: game.difficulty.rawValue); difficultyHint.stringValue = game.difficulty.detail
+        difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: game.difficulty) ?? 1; difficultyHint.stringValue = game.difficulty.detail
         rivalSameCheckbox.state = game.rivalSameVehicle ? .on : .off
         game.missions.refresh()
         for (i, mission) in game.missions.daily.enumerated() {
@@ -537,6 +554,8 @@ final class GarageInspectorController: NSViewController {
             missionLabels[i].stringValue = "\(done ? "✓" : "○") \(mission.title) · \(min(Int(game.missions.progress(daily: i)), mission.target))/\(mission.target) · +\(mission.reward)"
         }
         let week = game.missions.weekly
+        let missionsDone = (0..<game.missions.daily.count).filter { game.missions.isDone(daily: $0) }.count + (game.missions.weeklyDone ? 1 : 0)
+        summaryLabel.stringValue = "\(game.progress.wallet) monedas · misiones \(missionsDone)/\(game.missions.daily.count + 1)"
         missionLabels[3].stringValue = "\(game.missions.weeklyDone ? "✓" : "★") Semanal: \(week.title) · \(min(Int(game.missions.weeklyProgress), week.target))/\(week.target) · +\(week.reward)"
         wells["body"]?.color = game.art.body; wells["jacket"]?.color = game.art.jacket
         wells["helmetColor"]?.color = game.art.helmet; wells["skin"]?.color = game.art.skin
@@ -573,8 +592,8 @@ final class GarageInspectorController: NSViewController {
     /// Developer aid: the whole inspector (every section open, nothing saved) as one tall image.
     func uiFullImage(width: CGFloat = 330) -> NSImage? {
         guard let document = documentView else { return nil }
-        let saved = groups.map { !$0.body.isHidden }
-        groups.forEach { setSection($0, open: true) }
+        let saved = groups.map { openState[$0.title] ?? false }, savedMore = moreOpen
+        setMore(true); groups.forEach { setSection($0, open: true) }
         document.frame = NSRect(x: 0, y: 0, width: width, height: 10)
         document.layoutSubtreeIfNeeded()
         let height = document.fittingSize.height
@@ -585,6 +604,7 @@ final class GarageInspectorController: NSViewController {
             image = NSImage(size: document.bounds.size); image?.addRepresentation(rep)
         }
         for (group, open) in zip(groups, saved) { setSection(group, open: open) }
+        setMore(savedMore)
         return image
     }
     // Hooks that drive the real controls (popups, checkboxes, buttons) for the automated UI flow test.
@@ -670,11 +690,16 @@ final class GarageInspectorController: NSViewController {
     func uiSelectHelmet(_ style: HelmetStyle) { helmetPopup.selectItem(at: style.rawValue); helmetChanged(helmetPopup) }
     func uiSelectJacket(_ style: JacketStyle) { jacketPopup.selectItem(at: style.rawValue); jacketChanged(jacketPopup) }
     func uiSelectLivery(_ style: Livery) { liveryPopup.selectItem(at: style.rawValue); liveryChanged(liveryPopup) }
-    @objc private func difficultyChanged(_ sender: NSPopUpButton) {
-        guard !updating, game.mode == .garage, let level = BikePhysics.Assist(rawValue: sender.indexOfSelectedItem) else { return }
+    @objc private func difficultyChanged(_ sender: NSSegmentedControl) {
+        guard !updating, game.mode == .garage, BikePhysics.Assist.offered.indices.contains(sender.selectedSegment) else { return }
+        let level = BikePhysics.Assist.offered[sender.selectedSegment]
         game.difficulty = level; game.prefs.set(level.rawValue, forKey: "difficulty"); game.bike.assist = level; game.loadRecords(); onChange()
     }
-    func uiSelectDifficulty(_ level: BikePhysics.Assist) { difficultyPopup.selectItem(at: level.rawValue); difficultyChanged(difficultyPopup) }
+    func uiSelectDifficulty(_ level: BikePhysics.Assist) { difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: level) ?? 1; difficultyChanged(difficultyControl) }
+    /// Test hooks for the folded sections.
+    var uiMoreOpen: Bool { moreOpen }
+    func uiSetMore(_ open: Bool) { setMore(open) }
+    var uiAdvancedHidden: Bool { groups.filter { Self.advancedSections.contains($0.title) }.allSatisfy { $0.header.isHidden } }
     @objc private func rivalLevelChanged(_ sender: NSPopUpButton) {
         guard !updating, game.mode == .garage, let level = RivalLevel(rawValue: sender.indexOfSelectedItem) else { return }
         game.rivalLevel = level; game.prefs.set(level.rawValue, forKey: "rivalLevel"); onChange()

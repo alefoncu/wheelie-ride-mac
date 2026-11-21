@@ -323,6 +323,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             game.bike.kind=kind; game.challengeKind = .free; syncWindow(); pump(0.3)
             if let image=inspector.uiFullImage(),let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff) { try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/inspector-\(kind.rawValue).png")) }
         }
+        // Accessibility sheet: settings tab (folded and open) and keys tab.
+        let sheet=AccessibilitySheet(game:game,done:{})
+        if let content=sheet.panel.contentView {
+            content.appearance=NSAppearance(named:.aqua)
+            for tab in 0..<2 { sheet.uiShowTab(tab); content.layoutSubtreeIfNeeded()
+                if let rep=content.bitmapImageRepForCachingDisplay(in:content.bounds) { content.cacheDisplay(in:content.bounds,to:rep); try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/accessibility-\(tab).png")) } }
+        }
         NSApp.terminate(nil)
     }
     /// Developer aid: the rider in six poses (rest, lean back, wheelie, hands off, superman, lean forward) per vehicle, `rider-<kind>.png`.
@@ -704,8 +711,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         inspector.uiToggle("abs"); diagnosticCheck(!game.absOn && game.runContext == contextBefore,"ABS toggles back")
         inspector.uiSelectDifficulty(.realistic)
         diagnosticCheck(game.difficulty == .realistic && game.runContext.contains(".realista") && game.bike.assist == .realistic,"Difficulty reaches the game and the record context")
-        inspector.uiSelectDifficulty(.assisted); diagnosticCheck(game.runContext.contains(".asistido"),"Assisted has its own records")
+        inspector.uiSelectDifficulty(.relaxed); diagnosticCheck(game.difficulty == .relaxed && game.runContext.contains(".relajado"),"Relaxed has its own records")
+        diagnosticCheck(BikePhysics.Assist.offered.count == 3 && !BikePhysics.Assist.offered.contains(.assisted),"Only three difficulty levels are offered")
+        game.difficulty = .relaxed; game.access.autoBalance = false; game.access.simpleMode = false
+        diagnosticCheck(game.effectiveInputs().throttle,"Relaxed opens the throttle by itself")
+        game.difficulty = .normal
         inspector.uiSelectDifficulty(.normal); diagnosticCheck(game.runContext == contextBefore,"Normal keeps the original record context")
+        inspector.uiSetMore(false); diagnosticCheck(!inspector.uiMoreOpen && inspector.uiAdvancedHidden,"Advanced garage sections start folded under More settings")
+        inspector.uiSetMore(true); diagnosticCheck(inspector.uiMoreOpen && !inspector.uiAdvancedHidden,"More settings reveals the advanced sections"); inspector.uiSetMore(false)
         inspector.uiToggle("weather"); diagnosticCheck(!game.weatherOn && !game.runContext.contains(".clima"),"Weather toggles off with its own records")
         inspector.uiToggle("weather"); diagnosticCheck(game.weatherOn && game.runContext.contains(".clima"),"Weather toggles back on")
         inspector.uiToggle("obstacles"); diagnosticCheck(game.obstacles,"Obstacles checkbox")

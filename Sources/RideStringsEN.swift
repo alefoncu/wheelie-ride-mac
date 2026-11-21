@@ -72,6 +72,12 @@ enum RideStringsEN {
         ("m · terreno variado con bifurcaciones.", "m · varied terrain with forks."), ("1.200 m · cuatro tramos de dificultad creciente.", "1,200 m · four sections of rising difficulty."),
         ("Semanal:", "Weekly:"), ("LOGROS (", "ACHIEVEMENTS ("), ("Vehículos", "Vehicles"), ("Vehículo", "Vehicle"), ("Saldo", "Balance"), ("Desbloquear", "Unlock"),
         ("Ruta", "Route"), ("Longitud", "Length"), ("Noche", "Night"), ("Dificultad", "Difficulty"), ("Dureza", "Firmness"), ("Moto", "Bike"), ("Chaqueta", "Jacket"), ("Casco", "Helmet"), ("Piel", "Skin"),
+        ("PERSONALIZAR", "CUSTOMISE"), ("AFINADO", "TUNING"), ("PROGRESO", "PROGRESS"), ("Más ajustes", "More settings"), ("Avanzado", "Advanced"),
+        ("Récord · distancia", "Record · distance"), ("Ajustes", "Settings"), ("Teclas", "Keys"), ("Sección", "Section"),
+        ("misiones", "missions"), ("La dificultad se elige en el taller.", "Difficulty is chosen in the garage."),
+        ("Pulsa una tecla para cambiarla. Esc cancela.", "Press a key to change it. Esc cancels."),
+        ("Se suma a la dificultad elegida.", "Adds to the chosen difficulty."), ("No actúa en Experto.", "Does not apply on Expert."),
+        ("Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes.", "No rush: automatic throttle and balance (you brake, jump and do tricks), no timer or wear, and you hardly ever fall."),
         ("Asistido", "Assisted"), ("Realista", "Realistic"), ("Relajado", "Relaxed"), ("Exigente", "Demanding"), ("Experto", "Expert"),
         // Pilot centre
         ("Centro del piloto", "Pilot centre"), ("Retos de taller", "Workshop challenges"), ("Diario del piloto ·", "Pilot's diary ·"), ("páginas", "pages"), ("Notas encontradas", "Notes found"),

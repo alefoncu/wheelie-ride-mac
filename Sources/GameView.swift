@@ -142,6 +142,7 @@ final class RideView: NSView {
         absOn=prefs.bool(forKey:"abs")
         weatherOn=prefs.object(forKey:"weather") == nil ? true : prefs.bool(forKey:"weather")
         difficulty=BikePhysics.Assist(rawValue:prefs.object(forKey:"difficulty") == nil ? 1 : prefs.integer(forKey:"difficulty")) ?? .normal
+        if difficulty == .assisted { difficulty = .normal; prefs.set(difficulty.rawValue, forKey:"difficulty") }   // «Asistido» was folded into Normal (help after falls is automatic)
         rivalLevel=RivalLevel(rawValue:prefs.integer(forKey:"rivalLevel")) ?? .normal
         rivalSameVehicle=prefs.object(forKey:"rivalSame") == nil ? true : prefs.bool(forKey:"rivalSame")
         loadHandlingPreferences()
