@@ -1,4 +1,4 @@
-# Wheelie Ride 6.48 · macOS
+# Wheelie Ride 6.49 · macOS
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +22,7 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.48)
+## Esta versión (6.49)
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +370,12 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.49 · piloto más corpulento y con las dos manos en el manillar
+
+- **Torso más profundo:** pecho y espalda un 20 % más gruesos (10 % en el BMX), como corresponde a chaqueta y protector dorsal; antes el tronco quedaba más fino que los muslos. Hombros algo más anchos.
+- **Segunda mano visible:** el guante y el antebrazo lejanos se desplazan hacia delante y arriba, de modo que se ven dos manos en el puño en vez de una.
+- **Voltereta con las manos agarradas:** el piloto ya no suelta el manillar levantando un puño al aire; se pone de pie sobre las estriberas sujetando los puños.
 
 ### Actualización 6.48 · revisión del diseño del piloto
 

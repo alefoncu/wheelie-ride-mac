@@ -48,7 +48,7 @@ enum RiderRig {
         let preferredAngle=(Double.pi/2-preferredTilt)*(1-fly)+0.18*fly
         let hand:RideVector
         if passenger { hand=vehicle.seat+RideVector(0.10,0.19) }
-        else if stunt { hand=hip+RideVector(-0.24,0.53) }
+        else if stunt { hand=vehicle.grip }  // standing on the pegs, still gripping the bars
         else {
             // Hands off: a fist raised forward and up from where the shoulder will sit, clear of the helmet
             // (aiming from the hip put the glove on the visor of the leaning sport riders).

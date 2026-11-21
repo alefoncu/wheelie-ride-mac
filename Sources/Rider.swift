@@ -218,7 +218,7 @@ extension RideRenderer {
     private func drawArm(shoulder: NSPoint, elbow: NSPoint, hand: NSPoint, u: Double, style: BikeKind, sleeve: NSColor, far: Bool) {
         let c = far ? darken(sleeve, 0.30) : sleeve
         let upperMid = mid(shoulder, elbow, 0.5, bulge: 0.006 * u), foreMid = mid(elbow, hand, 0.45, bulge: 0.008 * u)
-        chain([shoulder, upperMid, elbow, foreMid, hand], [0.054 * u, 0.046 * u, 0.040 * u, 0.036 * u, 0.030 * u], c)
+        chain([shoulder, upperMid, elbow, foreMid, hand], [0.06 * u, 0.05 * u, 0.042 * u, 0.037 * u, 0.030 * u], c)
         drawGlove(hand: hand, forearm: elbow, u: u, style: style, sleeve: c, far: far)
     }
 
@@ -248,7 +248,7 @@ extension RideRenderer {
         // out above the back behind the helmet like a hood.
         let sdx = shoulder.x - hip.x, sdy = shoulder.y - hip.y, sl = max(0.001, hypot(sdx, sdy)), sx = sdx / sl, sy = sdy / sl
         let farShoulder = NSPoint(x: shoulder.x + (-0.01 * sx - 0.05 * sy) * u, y: shoulder.y + (-0.01 * sy + 0.05 * sx) * u)
-        let farHand = F(hand, 0.012, 0.045)
+        let farHand = F(hand, -0.02, 0.06)
         let farElbow = farJoint(farShoulder, farHand, nearRoot: shoulder, nearJoint: elbow, nearEnd: hand)
         let style: BikeKind = passenger ? .commuter : kind.outfitStyle
         let coat = passenger ? NSColor(hex: 0xC76254) : jacket
@@ -266,7 +266,9 @@ extension RideRenderer {
 
         // Torso: back, shoulder, chest and belly in one outline along the hip-shoulder axis.
         let dx = shoulder.x - hip.x, dy = shoulder.y - hip.y, l = max(0.001, hypot(dx, dy)), nx = -dy / l, ny = dx / l
-        func T(_ s: Double, _ n: Double) -> NSPoint { NSPoint(x: hip.x + dx * s + nx * n * u, y: hip.y + dy * s + ny * n * u) }
+        // Chest and back deeper than the bare skeleton suggests: jackets, armour and a back protector add real volume.
+        let girth = style == .bmx ? 1.1 : 1.2
+        func T(_ s: Double, _ n: Double) -> NSPoint { NSPoint(x: hip.x + dx * s + nx * n * u * girth, y: hip.y + dy * s + ny * n * u * girth) }
         let hunch = style == .sport || style == .motocross
         let torso = smoothPath([T(-0.04, -0.082), T(0.2, -0.086), T(0.46, -0.098), T(0.72, -0.118 - (hunch ? 0.012 : 0)), T(0.93, -0.104), T(1.03, -0.05), T(1.05, 0.03), T(0.96, 0.092), T(0.78, 0.122), T(0.55, 0.108), T(0.32, 0.096), T(0.08, 0.098), T(-0.05, 0.04)])
         cel(torso, coat, outline: 1.0)
