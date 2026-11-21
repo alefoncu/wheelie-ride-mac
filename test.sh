@@ -28,3 +28,5 @@ xcrun swiftc -O Sources/VehicleRig.swift Sources/Transmission.swift Sources/Bike
 build/ContentTests
 xcrun swiftc -target "$(uname -m)-apple-macos13.0" Sources/RideDaylight.swift Sources/RideRunChart.swift Tests/DaylightTests.swift -o build/DaylightTests
 build/DaylightTests
+xcrun swiftc -O -parse-as-library Sources/RideCommentary.swift Tests/CommentaryTests.swift -o build/CommentaryTests
+build/CommentaryTests

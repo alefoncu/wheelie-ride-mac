@@ -1,4 +1,6 @@
-# Wheelie Ride 6.49 · macOS
+# Wheelie Ride 6.50 · macOS
+
+**El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
 
@@ -22,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.49)
+## Esta versión (6.50)
+
+Cambios de 6.50 (criterios de los Apple Design Awards, ver `docs/PLAN.md`): ayudas y accesibilidad nuevas, comentarista, modo foto, inglés y Game Mode. El resto de la lista describe el contenido del juego.
 
 - **Diez vehículos:** Street 125, Enduro 250, Sport 600, BMX, Scooter 80, Scrambler 400, Trial 200, Hyper R 1000, Cruiser 750 y Volt E-8, con geometría, velocidad, aceleración y respuesta distintas.
 - **Bifurcaciones:** en el modo infinito y en las rutas largas la carretera se parte cada ~1.100 m; eliges con la tecla **C** entre el camino normal y el alto.
@@ -370,6 +374,21 @@ Lo que **no** se ha podido comprobar y conviene revisar jugando:
 - **Ventanas muy estrechas** (≈ 760 pt) con el marcador cargado en carrera con tres rivales, y pantalla completa en monitores ultrapanorámicos.
 - **Bifurcaciones:** solo existen en el modo infinito y en las rutas largas. Desde 6.18 el fantasma guarda el carril; los fantasmas antiguos lo desconocen.
 
+
+### Actualización 6.50 · accesibilidad, ritmo y modo foto
+
+Plan en `docs/PLAN.md`; guía de estilo en `docs/ESTILO.md`.
+
+- **Ritmo y ayudas** (Visualización → Accesibilidad y controles): velocidad del juego 100/80/60 %, modo sencillo (gas y equilibrio automáticos), ayuda automática tras tres caídas cortas, cámara lenta al borde de la caída del caballito (se desactiva con Reducir movimiento).
+- **Tono de equilibrio:** un sonido que sube con el ángulo del caballito y vibra cerca del límite, para jugar sin mirar.
+- **Paleta para daltonismo:** azul y naranja en lugar de verde y naranja en el marcador.
+- **VoiceOver:** avisos de zona de equilibrio, cerca del límite, bifurcaciones, volteretas y giros.
+- **Comentarista:** frases breves tras caídas, metas, cadenas grandes y golpes a obstáculos (`RideCommentary`, con tests). El piloto celebra una cadena grande con una mano en alto.
+- **Modo foto:** Visualización → Guardar captura (⇧⌘P) guarda un PNG en Imágenes/Wheelie Ride.
+- **Mando:** vibración separada en el asa de la rueda delantera o trasera al golpear un obstáculo, si el mando la tiene.
+- **Game Mode:** la app se declara juego (`LSApplicationCategoryType`, `GCSupportsGameMode`).
+- **Inglés:** todo el texto se traduce al inglés cuando el sistema no está en español, o desde el ajuste Idioma. Se traduce donde llega a pantalla (`RideLanguage`), con un diccionario de fragmentos (`RideStringsEN`). `WheelieRide --language-audit --lang en` lista lo que aún parezca español. Los diagnósticos siguen en español.
+- **No incluido** (necesita firma de desarrollador, otra app o un rediseño): Game Center, widget, continuidad iPhone/iPad, repetición, editor de pistas, Metal y sonido espacial; el motivo de cada uno está en `docs/PLAN.md`.
 
 ### Actualización 6.49 · piloto más corpulento y con las dos manos en el manillar
 

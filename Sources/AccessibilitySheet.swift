@@ -24,7 +24,7 @@ final class AccessibilitySheet {
 
     init(game: RideView, done: @escaping () -> Void) {
         self.game = game; self.done = done
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 740), styleMask: [.titled], backing: .buffered, defer: false)
         panel.title = "Accesibilidad y controles"
         build()
     }
@@ -41,6 +41,9 @@ final class AccessibilitySheet {
         stack.addArrangedSubview(title)
         let note = NSTextField(wrappingLabelWithString: "Los ajustes del sistema (Reducir movimiento, Aumentar contraste, Diferenciar sin color) se respetan siempre; aquí puedes activarlos solo para el juego.")
         note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor; note.preferredMaxLayoutWidth = 460; stack.addArrangedSubview(note)
+        let lang = NSPopUpButton(frame: .zero, pullsDown: false); lang.addItems(withTitles: ["Idioma: automático (sistema)", "Idioma: español", "Idioma: English"])
+        lang.selectItem(at: ["auto", "es", "en"].firstIndex(of: RideLanguage.resolvedPreference(game.prefs)) ?? 0); lang.setAccessibilityLabel("Idioma")
+        lang.setAccessibilityHelp("Se aplica al volver a abrir el juego."); lang.target = self; lang.action = #selector(languageChanged(_:)); stack.addArrangedSubview(lang)
         stack.addArrangedSubview(heading("Vista"))
         stack.addArrangedSubview(check("Reducir movimiento (sin zoom de cámara, menos polvo, sin relámpagos)", game.access.reduceMotionApp, "Menos movimiento en pantalla.") { [game] in game.access.reduceMotionApp = $0; game.applyAccess() })
         stack.addArrangedSubview(check("Aumentar contraste del marcador", game.access.highContrastApp, "Placas oscuras tras los textos.") { [game] in game.access.highContrastApp = $0; game.applyAccess() })
@@ -50,7 +53,18 @@ final class AccessibilitySheet {
         size.target = self; size.action = #selector(sizeChanged(_:)); stack.addArrangedSubview(size); sizePopup = size
         let hints = NSPopUpButton(frame: .zero, pullsDown: false); hints.addItems(withTitles: ["Ayudas de teclas: siempre", "Ayudas de teclas: solo las primeras salidas", "Ayudas de teclas: nunca"])
         hints.selectItem(at: game.access.hintsMode); hints.setAccessibilityLabel("Ayudas de teclas"); hints.target = self; hints.action = #selector(hintsChanged(_:)); stack.addArrangedSubview(hints); hintsPopup = hints
-        stack.addArrangedSubview(heading("Ayudas y sensaciones"))
+        let palette = NSPopUpButton(frame: .zero, pullsDown: false); palette.addItems(withTitles: ["Colores: estándar", "Colores: aptos para daltonismo (azul y naranja)"])
+        palette.selectItem(at: game.access.palette); palette.setAccessibilityLabel("Paleta de colores"); palette.target = self; palette.action = #selector(paletteChanged(_:)); stack.addArrangedSubview(palette)
+        stack.addArrangedSubview(heading("Ritmo y ayudas"))
+        let speed = NSPopUpButton(frame: .zero, pullsDown: false); speed.addItems(withTitles: ["Velocidad del juego: 100 %", "Velocidad del juego: 80 %", "Velocidad del juego: 60 %"])
+        speed.selectItem(at: RideAccess.gameSpeeds.firstIndex(of: game.access.gameSpeed) ?? 0); speed.setAccessibilityLabel("Velocidad del juego")
+        speed.setAccessibilityHelp("Más tiempo para reaccionar. Los récords siguen comparándose en tiempo de juego."); speed.target = self; speed.action = #selector(speedChanged(_:)); stack.addArrangedSubview(speed)
+        stack.addArrangedSubview(check("Modo sencillo: gas y equilibrio automáticos", game.access.simpleMode, "El juego acelera y equilibra; tú frenas, saltas y haces trucos.") { [game] in game.access.simpleMode = $0; game.applyAccess() })
+        stack.addArrangedSubview(check("Ayuda automática tras caídas seguidas", game.access.dynamicAssist, "Activa el equilibrio asistido tras tres caídas cortas y lo retira al completar una buena vuelta.") { [game] in game.access.dynamicAssist = $0; game.applyAccess() })
+        stack.addArrangedSubview(check("Cámara lenta al borde de la caída", game.access.slowMotion, "Un instante de cámara lenta cuando el caballito llega al límite. Se desactiva con Reducir movimiento.") { [game] in game.access.slowMotion = $0; game.applyAccess() })
+        stack.addArrangedSubview(check("Tono de equilibrio (sube con el ángulo del caballito)", game.access.balanceTone, "Un sonido que sube de tono con el caballito y vibra cerca del límite, para jugar sin mirar.") { [game] in game.access.balanceTone = $0; game.applyAccess() })
+        stack.addArrangedSubview(check("Frases del comentarista", game.access.commentary, "Frases breves tras caídas y buenas rachas.") { [game] in game.access.commentary = $0; game.applyAccess() })
+        stack.addArrangedSubview(heading("Sensaciones"))
         stack.addArrangedSubview(check("Equilibrio asistido (corrige caballito e invertido antes de caer)", game.access.autoBalance, "Empuja el peso del piloto para no volcar.") { [game] in game.access.autoBalance = $0; game.applyAccess() })
         stack.addArrangedSubview(check("Háptica del trackpad", game.access.haptics, "Pulso al aterrizar, en el punto de equilibrio y al caer.") { [game] in game.access.haptics = $0; game.applyAccess() })
         let padName = game.feedback.controllerName.map { "Mando de juego (\($0) conectado)" } ?? "Mando de juego (ninguno conectado)"
@@ -78,7 +92,7 @@ final class AccessibilitySheet {
         let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.drawsBackground = false; scroll.borderType = .bezelBorder
         scroll.documentView = holder; scroll.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(scroll)
-        NSLayoutConstraint.activate([scroll.heightAnchor.constraint(equalToConstant: 120), scroll.widthAnchor.constraint(equalToConstant: 460)])
+        NSLayoutConstraint.activate([scroll.heightAnchor.constraint(equalToConstant: 96), scroll.widthAnchor.constraint(equalToConstant: 460)])
         let reset = NSButton(title: "Restaurar teclas", target: self, action: #selector(resetKeys)); reset.controlSize = .small
         stack.addArrangedSubview(reset)
         let ok = NSButton(title: "Listo", target: self, action: #selector(close)); ok.bezelStyle = .rounded; ok.keyEquivalent = "\r"; ok.bezelColor = .controlAccentColor
@@ -90,6 +104,9 @@ final class AccessibilitySheet {
     }
     private var sizePopup: NSPopUpButton!, hintsPopup: NSPopUpButton!
     @objc private func sizeChanged(_ s: NSPopUpButton) { game.access.textScale = RideAccess.textScales[max(0, s.indexOfSelectedItem)]; game.applyAccess() }
+    @objc private func languageChanged(_ s: NSPopUpButton) { game.prefs.set(["auto", "es", "en"][max(0, s.indexOfSelectedItem)], forKey: RideLanguage.preferenceKey) }
+    @objc private func paletteChanged(_ s: NSPopUpButton) { game.access.palette = s.indexOfSelectedItem; game.applyAccess() }
+    @objc private func speedChanged(_ s: NSPopUpButton) { game.access.gameSpeed = RideAccess.gameSpeeds[max(0, s.indexOfSelectedItem)]; game.applyAccess() }
     @objc private func hintsChanged(_ s: NSPopUpButton) { game.access.hintsMode = s.indexOfSelectedItem; game.applyAccess() }
     @objc private func capture(_ s: KeyCaptureButton) { s.title = "Pulsa una tecla…"; panel.makeFirstResponder(s) }
     private func refreshKeys() { for (a, b) in captureButtons { b.title = game.keyMap.label(a); b.idle = b.title } }

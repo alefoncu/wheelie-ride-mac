@@ -4,7 +4,7 @@ import Cocoa
 extension RideView {
     func tick() {
         let now=ProcessInfo.processInfo.systemUptime,dt=min(0.05,max(0,now-previous)); previous=now
-        advanceFrame(dt)
+        advanceFrame(dt*timeScale(real:dt))
     }
     /// The same frame loop with an explicit step, so diagnostics are independent of CPU scheduling.
     /// Interactive play continues to use the wall clock through tick().
@@ -12,6 +12,7 @@ extension RideView {
         guard step.isFinite,step>=0 else { return }
         let dt=min(0.05,step)
         if mode == .riding || mode == .crashing { animationTime += dt }
+        commentClock=max(0,commentClock-dt); celebrate=max(0,celebrate-dt)
         if mode == .riding {
             let previousFront=bike.frontWheelPosition,previousRear=bike.rearWheelPosition,previousSpeed=bike.speed,previousVertical=bike.verticalVelocity
             let inputs=effectiveInputs()
@@ -37,7 +38,7 @@ extension RideView {
             riderLean=max(-1,min(1,bike.riderShift-longitudinalAcceleration*0.025))
             let acceleration=dt>0 ? (bike.verticalVelocity-previousVertical)/dt : 0
             let airNow = !bike.frontContact && !bike.rearContact
-            let wantHandsOff=noHandsHeld && bike.speed>6 && !airNow,wantSuperman=airNow && supermanHeld && !bike.crashed
+            let wantHandsOff=(noHandsHeld || celebrate>0) && bike.speed>6 && !airNow,wantSuperman=airNow && supermanHeld && !bike.crashed
             riderHandsOff+=((wantHandsOff ? 1 : 0)-riderHandsOff)*min(1,dt*9); riderSuperman+=((wantSuperman ? 1 : 0)-riderSuperman)*min(1,dt*9)
             let targetLift=(bike.kind == .trials ? 0.4 : bike.kind == .motocross ? 0.18 : bike.kind == .bmx ? 0.14 : 0.04)+(held(.jump) ? 0.22 : 0)
             riderLiftVelocity += ((targetLift-riderLift)*55-riderLiftVelocity*12-max(-20,min(20,acceleration))*0.10)*dt
@@ -50,9 +51,9 @@ extension RideView {
                     let ground=BikePhysics.ground(Double(world),route:bike.route),kind=BikePhysics.obstacleKind(at:world)
                     let weight=kind == .barrel ? 1.2 : kind == .log ? 0.8 : 1.0
                     if sweptWheelHit(previousFront,bike.frontWheelPosition,obstacle:RideVector(Double(world),ground),radius:bike.kind.rig.wheelRadius,shape:kind) {
-                        bike.strikeObstacle(front:true,severity:min(1.5,(0.25+bike.speed/18)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacle)
+                        bike.strikeObstacle(front:true,severity:min(1.5,(0.25+bike.speed/18)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleFront); say(.obstacleHit)
                     } else if sweptWheelHit(previousRear,bike.rearWheelPosition,obstacle:RideVector(Double(world),ground),radius:bike.kind.rig.wheelRadius,shape:kind) {
-                        bike.strikeObstacle(front:false,severity:min(1.5,(0.2+bike.speed/20)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacle)
+                        bike.strikeObstacle(front:false,severity:min(1.5,(0.2+bike.speed/20)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleRear); say(.obstacleHit)
                     }
                 }
             }
@@ -74,8 +75,8 @@ extension RideView {
                     let companion=RiderRig.solve(vehicle:bike.kind.rig,lean:riderLean*0.3,lift:riderLift,passenger:true)
                     passengerRagdoll=RiderRagdoll(pose:companion,origin:bike.chassisPosition,pitch:bike.pitch,velocity:velocity,angularVelocity:spin,route:bike.route)
                 }
-                score.crash(); mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
-            } else if bike.finished { score.finishRun(); playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
+                score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>1.4),toast:false) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
+            } else if bike.finished { score.finishRun(); registerRunEnd(crashed:false,distance:bike.distance); if let line=say(.finish(newBest:Double(score.total)>bestScore),toast:false) { runNotes.append(line) }; playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
         } else if mode == .crashing {
             bike.update(dt,throttle:false,brake:false,leanBack:false,leanForward:false)
             let wheel=bike.kind.rig.wheelRadius*0.95
@@ -108,6 +109,8 @@ extension RideView {
         }
         audio.setAmbient(route:bike.route,speed:bike.speed,rain:weather.rain)
         audio.update(speed:bike.speed,throttle:held(.throttle),vehicle:bike.kind.audioProfile,active:mode == .riding,rpm:bike.transmission.rpm,load:bike.throttlePosition,shifting:bike.transmission.shiftRemaining>0,slip:max(abs(bike.frontSlip),abs(bike.rearSlip)),timbre:bike.kind.engineVoice)
+        let wheelieNow=bike.rearContact && !bike.frontContact && bike.angle>0.2
+        audio.setBalanceTone(mode == .riding && access.balanceTone && wheelieNow ? bike.angle : nil)
         updateTouchBar()
         if mode == .riding || mode == .crashing { needsDisplay=true }
     }

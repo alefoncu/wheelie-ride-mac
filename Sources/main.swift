@@ -42,10 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     var colorWells:[String:NSColorWell]=[:]
     var smokePreferences:String?
     var diagnosticMode:Bool {
-        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots"]
+        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots","--language-audit"]
         return !flags.isDisjoint(with:CommandLine.arguments)
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
+        // Language: an explicit --lang wins; diagnostics stay in Spanish (their checks read Spanish text); otherwise the saved choice or the system.
+        let args=CommandLine.arguments
+        let forced=args.firstIndex(of:"--lang").flatMap { $0+1<args.count ? args[$0+1] : nil }
+        RideLanguage.configure(preference:forced ?? (diagnosticMode ? "es" : RideLanguage.resolvedPreference()))
         NSApp.appearance=nil
         RideSpotlight.index()
         NSTouchBar.isAutomaticCustomizeTouchBarMenuItemEnabled=true
@@ -88,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let toolbar=NSToolbar(identifier:"WheelieRideNativeToolbar3"); toolbar.delegate=self; toolbar.displayMode = .iconOnly; toolbar.allowsUserCustomization=true; toolbar.autosavesConfiguration=true; window.toolbar=toolbar
         game.onStateChange = { [weak self] in self?.syncWindow() }
         buildMenu(); syncWindow(); if !restored { window.center() }; window.makeKeyAndOrderFront(nil); window.makeFirstResponder(game); NSApp.activate(ignoringOtherApps:true)
+        if CommandLine.arguments.contains("--language-audit") { languageAudit() }
         if CommandLine.arguments.contains("--smoke-test") { smokeTest() }
         if let i=CommandLine.arguments.firstIndex(of:"--snapshot"),i+1<CommandLine.arguments.count { snapshots(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--responsive"),i+1<CommandLine.arguments.count { responsiveSnapshots(to:CommandLine.arguments[i+1]) }
@@ -562,9 +567,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         app.addItem(.separator()); let quit=app.addItem(withTitle:"Salir de Wheelie Ride",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q"); quit.target=NSApp
         let partida=submenu("Partida"); add(partida,"Salir a rodar / Reiniciar",#selector(restart),"r"); add(partida,"Pausa / Continuar",#selector(pause),"p"); partida.addItem(.separator()); add(partida,"Volver al taller",#selector(garage),"g"); add(partida,"Activar / desactivar conos",#selector(toggleCones(_:)))
         let visual=submenu("Visualización"); add(visual,"Mostrar / ocultar vehículos",#selector(toggleSidebar),"s",mods:[.command,.control]); add(visual,"Mostrar / ocultar inspector",#selector(toggleInspector),"i",mods:[.command,.option]); visual.addItem(.separator()); add(visual,"Día / Noche",#selector(toggleNight),"d",mods:[.command,.shift]); add(visual,"Sonido",#selector(toggleSound),"m",mods:[.command,.shift]); visual.addItem(.separator()); add(visual,"Pantalla completa",#selector(toggleFullScreen),"f",mods:[.command,.control]); add(visual,"Personalizar Touch Bar…",#selector(touchBarPalette)); add(visual,"Accesibilidad y controles…",#selector(showAccessibility),"a",mods:[.command,.option]); add(visual,"Centro del piloto…",#selector(showPilotCenter),"j",mods:[.command,.option])
+        add(visual,"Guardar captura (modo foto)",#selector(takePhoto),"p",mods:[.command,.shift])
         let help=submenu("Ayuda"); add(help,"Controles de Wheelie Ride",#selector(showHelp),"?"); NSApp.helpMenu=help
         NSApp.mainMenu=menu
     }
+    @objc func takePhoto() { game.savePhoto() }
     @objc func customize() {
         guard window.attachedSheet == nil else { return }
         if game.mode == .garage { inspectorItem.isCollapsed=false; return }

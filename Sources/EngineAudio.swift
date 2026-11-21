@@ -63,6 +63,14 @@ final class EngineAudio {
         state.storeSFX(Int64(bitPattern: UInt64(effect.rawValue) | (sfxSerial << 8) | (level << 24)))
         startIfNeeded()
     }
+    /// Wheelie-angle cue for riding without looking: pitch climbs with the angle, a tremolo warns near the limit.
+    /// Pass nil when there is no wheelie (or the cue is off).
+    func setBalanceTone(_ angle: Double?) {
+        guard enabled, let angle, angle.isFinite else { state.storeBalance(0); return }
+        let q = Int64(max(0, min(2000, (angle * 1000).rounded())))
+        state.storeBalance(1 | (q << 8))
+        startIfNeeded()
+    }
     func impact() {
         guard enabled else { return }
         impactSerial = (impactSerial &+ 1) & 0xFFFF
@@ -133,6 +141,8 @@ private final class EngineRenderState {
     private let controls: UnsafeMutablePointer<Int64>
     private let ambientControls: UnsafeMutablePointer<Int64>
     private let sfxControls: UnsafeMutablePointer<Int64>
+    private let balanceControls: UnsafeMutablePointer<Int64>
+    private var balancePhase = 0.0, balanceFreq = 330.0, balanceGain = 0.0, tremPhase = 0.0
     private var voiceKind = [Int](repeating: 0, count: 6), voiceAge = [Double](repeating: 0, count: 6), voiceLevel = [Double](repeating: 0, count: 6)
     private var previousSFX: UInt64 = 0
     private var sfxNoiseLow = 0.0
@@ -155,6 +165,13 @@ private final class EngineRenderState {
         ambientControls.initialize(to: 0)
         sfxControls = .allocate(capacity: 1)
         sfxControls.initialize(to: 0)
+        balanceControls = .allocate(capacity: 1)
+        balanceControls.initialize(to: 0)
+    }
+
+    func storeBalance(_ value: Int64) {
+        var old = OSAtomicAdd64Barrier(0, balanceControls)
+        while !OSAtomicCompareAndSwap64Barrier(old, value, balanceControls) { old = OSAtomicAdd64Barrier(0, balanceControls) }
     }
 
     func storeSFX(_ value: Int64) {
@@ -266,6 +283,13 @@ private final class EngineRenderState {
             }
         }
         if !enabled { for i in 0..<6 { voiceKind[i] = 0 } }
+        let balanceWord = UInt64(bitPattern: OSAtomicAdd64Barrier(0, balanceControls))
+        let balanceOn = enabled && active && balanceWord & 1 != 0
+        let balanceAngle = Double((balanceWord >> 8) & 0xFFFF) / 1000
+        // 220 Hz at the ground up to 880 Hz at the limit; steady in the balance zone, tremolo above it.
+        let targetBalanceFreq = 220 + min(1.72, balanceAngle) / 1.72 * 660
+        let targetBalanceGain = balanceOn ? 0.03 : 0
+        let trembling = balanceAngle > 1.4
         let list = UnsafeMutableAudioBufferListPointer(buffers)
         let tau = Double.pi * 2
         for frame in 0..<Int(frameCount) {
@@ -299,7 +323,13 @@ private final class EngineRenderState {
                 effects += Self.effectSample(kind: voiceKind[v], t: t, level: voiceLevel[v], noise: noise, low: noiseLow)
                 if t > 1.6 { voiceKind[v] = 0 }
             }
-            let ambient=rain+wind+city+effects
+            balanceFreq += (targetBalanceFreq - balanceFreq) * 0.002
+            balanceGain += (targetBalanceGain - balanceGain) * 0.003
+            balancePhase += balanceFreq * tau / 48_000; if balancePhase >= tau { balancePhase -= tau }
+            tremPhase += 9 * tau / 48_000; if tremPhase >= tau { tremPhase -= tau }
+            let tremolo = trembling ? 0.55 + 0.45 * sin(tremPhase) : 1
+            let cue = sin(balancePhase) * balanceGain * tremolo
+            let ambient=rain+wind+city+effects+cue
             let sample = Float(motor*gain+(noise-noiseLow)*roadGain+sin(slipPhase)*slipGain+impact+ambient)
             for buffer in list {
                 guard let data = buffer.mData else { continue }
@@ -319,5 +349,7 @@ private final class EngineRenderState {
         ambientControls.deallocate()
         sfxControls.deinitialize(count: 1)
         sfxControls.deallocate()
+        balanceControls.deinitialize(count: 1)
+        balanceControls.deallocate()
     }
 }

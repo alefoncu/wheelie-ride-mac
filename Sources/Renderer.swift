@@ -66,7 +66,11 @@ final class RideRenderer {
     }
     /// Text size multiplier for the HUD (accessibility); 1 everywhere else.
     var textScale=1.0
+    /// While a language audit runs, every drawn string is collected here.
+    static var auditLog:[String]?
     func text(_ s:String,_ x:Double,_ y:Double,_ size:Double,_ color:NSColor = .white,_ weight:NSFont.Weight = .regular,center:Bool=false,mono:Bool=false) {
+        let s=RideLanguage.tr(s)
+        RideRenderer.auditLog?.append(s)
         let size=size*textScale,weight=textScale>1 && weight == .regular ? NSFont.Weight.medium : weight
         let font = mono ? NSFont.monospacedDigitSystemFont(ofSize:size,weight:weight) : NSFont.systemFont(ofSize:size,weight:weight)
         let attrs:[NSAttributedString.Key:Any] = [.font:font,.foregroundColor:color]

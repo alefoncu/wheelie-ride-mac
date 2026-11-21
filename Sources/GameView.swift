@@ -106,6 +106,11 @@ final class RideView: NSView {
     lazy var keyMap=RideKeyMap.load(prefs)
     let feedback=RideFeedback()
     var padHeld=Set<RideAction>()
+    /// Short crashes in a row, whether the automatic balance assist is on, and the remaining slow-motion time of this wheelie.
+    var crashStreak=0, assistActive=false, slowBudget=0.5, slowFactor=1.0
+    /// Seconds left of the rider's celebration (one hand up) and of commentator pacing.
+    var celebrate=0.0, commentClock=0.0, lastComment="", commentSeed=0
+    var announcedFork:Double?, nearLimitAnnounced=false
     var inBalanceZone=false, lastAnnouncedWheelie=0, announceClock=0.0, lastTutorialStep=0
     lazy var bar = TouchBarController(onHold: { [weak self] action, down in
         guard let self else { return }; if down && self.mode == .riding { self.touchHeld.insert(action) } else { self.touchHeld.remove(action) }

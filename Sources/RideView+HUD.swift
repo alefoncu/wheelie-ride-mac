@@ -25,30 +25,30 @@ extension RideView {
             art.text("Caballito",cx,27,11,NSColor.white.withAlphaComponent(0.75),.medium,center:true)
             art.text("\(Int(bike.wheelieDistance)) m",cx,45,25,.white,.semibold,center:true,mono:true)
             art.box(cx-56,83,112,2,NSColor.white.withAlphaComponent(0.25),1)
-            art.box(cx-56,83,112*min(1,bike.angle/1.72),2,bike.angle>1.4 ? .systemOrange : .white,1)
+            art.box(cx-56,83,112*min(1,bike.angle/1.72),2,bike.angle>1.4 ? access.warn : .white,1)
             if bike.angle>1.4 && access.noColorOnly { art.text("¡Límite!",cx,90,10,.white,.bold,center:true) }
         }
         if bike.isStoppie && bike.stoppieDistance>0.2 {
             art.text("Invertido",cx,27,11,NSColor.white.withAlphaComponent(0.75),.medium,center:true)
             art.text(String(format:"%.1f m",bike.stoppieDistance),cx,45,25,.white,.semibold,center:true,mono:true)
             art.box(cx-56,83,112,2,NSColor.white.withAlphaComponent(0.25),1)
-            art.box(cx-56,83,112*min(1,-bike.angle/1.1),2,bike.angle < -0.85 ? .systemOrange : .white,1)
+            art.box(cx-56,83,112*min(1,-bike.angle/1.1),2,bike.angle < -0.85 ? access.warn : .white,1)
         }
         if challengeKind != .free && challengeKind != .tutorial && challengeKind != .circuit { art.text(challenges.progressText,28,ly(117),12,.white,.medium) }
         if ghostEnabled,let ghost=challenges.ghostFrame(at:elapsed) {
             if let delta=challenges.timeDelta(elapsed:elapsed,atDistance:bike.x) {
-                art.text(String(format:"Fantasma %@%+.1f s",access.noColorOnly ? (delta<=0 ? "▼ " : "▲ ") : "",delta),(W-95),62*rs,11,delta<=0 ? NSColor.systemGreen : NSColor.systemOrange,.semibold,center:true,mono:true)
+                art.text(String(format:"Fantasma %@%+.1f s",access.noColorOnly ? (delta<=0 ? "▼ " : "▲ ") : "",delta),(W-95),62*rs,11,delta<=0 ? access.good : access.warn,.semibold,center:true,mono:true)
             } else { art.text(String(format:"Fantasma %+.0f m",ghost.x-bike.x),(W-95),62*rs,11,NSColor.white.withAlphaComponent(0.8),center:true,mono:true) }
         }
         if !rivalRuns.isEmpty {
             // Position, and the gap to the nearest rival still racing ahead (or behind when leading).
             let field=rivalRuns.count+1
-            art.text("POSICIÓN \(racePosition)/\(field)"+(access.noColorOnly && racePosition == 1 ? " ★" : ""),(W-95),76*rs,12,racePosition == 1 ? NSColor.systemGreen : .white,.bold,center:true,mono:true)
+            art.text("POSICIÓN \(racePosition)/\(field)"+(access.noColorOnly && racePosition == 1 ? " ★" : ""),(W-95),76*rs,12,racePosition == 1 ? access.good : .white,.bold,center:true,mono:true)
             let racing=rivalRuns.filter { !$0.crashed && !$0.finished }
             if let nearest=racing.min(by:{ abs($0.bike.x-bike.x)<abs($1.bike.x-bike.x) }) {
                 let gap=bike.x-nearest.bike.x
-                art.text((access.noColorOnly ? (gap>=0 ? "▲ " : "▼ ") : "")+String(format:gap>=0 ? "a %.0f m del siguiente" : "a %.0f m del de delante",abs(gap)),(W-95),91*rs,10,gap>=0 ? NSColor.systemGreen : NSColor.systemOrange,.medium,center:true,mono:true)
-            } else if rivalRuns.allSatisfy({ $0.crashed }) { art.text("Rivales caídos",(W-95),91*rs,10,NSColor.systemGreen,.medium,center:true) }
+                art.text((access.noColorOnly ? (gap>=0 ? "▲ " : "▼ ") : "")+String(format:gap>=0 ? "a %.0f m del siguiente" : "a %.0f m del de delante",abs(gap)),(W-95),91*rs,10,gap>=0 ? access.good : access.warn,.medium,center:true,mono:true)
+            } else if rivalRuns.allSatisfy({ $0.crashed }) { art.text("Rivales caídos",(W-95),91*rs,10,access.good,.medium,center:true) }
         }
         let top=(rivalRuns.isEmpty ? 94 : 120)*rs   // the score box sits below the race lines
         art.box(W-168,top,152,((score.pending>0 || !score.popups.isEmpty) ? 128 : 52)*rs,NSColor.black.withAlphaComponent(0.22),8)
@@ -74,10 +74,10 @@ extension RideView {
             art.box(cx-200,y-4,400,26,NSColor.black.withAlphaComponent(0.45*alpha),8)
             art.text("★ "+toast.text,cx,y,13,NSColor.systemYellow.withAlphaComponent(alpha),.semibold,center:true)
         }
-        if tutorialToastAge<2.5 { art.text(tutorialToast,cx,206,16,.systemGreen,.bold,center:true) }
+        if tutorialToastAge<2.5 { art.text(tutorialToast,cx,206,16,access.good,.bold,center:true) }
         if bike.tyreWear>0.08 || bike.suspensionHeat>0.3 {
-            art.text((access.noColorOnly && bike.tyreWear>0.6 ? "⚠ " : "")+String(format:"Neumáticos %d %%",Int((1-bike.tyreWear*0.3)*100)),28,sceneHeight-58,11,bike.tyreWear>0.6 ? .systemOrange : NSColor.white.withAlphaComponent(0.8),.medium,mono:true)
-            art.text(String(format:"Amortiguadores %d %%",Int((1-bike.suspensionHeat*0.35)*100)),28,sceneHeight-40,11,bike.suspensionHeat>0.6 ? .systemOrange : NSColor.white.withAlphaComponent(0.8),.medium,mono:true)
+            art.text((access.noColorOnly && bike.tyreWear>0.6 ? "⚠ " : "")+String(format:"Neumáticos %d %%",Int((1-bike.tyreWear*0.3)*100)),28,sceneHeight-58,11,bike.tyreWear>0.6 ? access.warn : NSColor.white.withAlphaComponent(0.8),.medium,mono:true)
+            art.text(String(format:"Amortiguadores %d %%",Int((1-bike.suspensionHeat*0.35)*100)),28,sceneHeight-40,11,bike.suspensionHeat>0.6 ? access.warn : NSColor.white.withAlphaComponent(0.8),.medium,mono:true)
         }
         // Forks: a warning ahead of the split, then which road the bike is on.
         if BikePhysics.forksEnabled,let f=BikePhysics.nextFork(after:bike.x) {
@@ -137,7 +137,7 @@ extension RideView {
         }
         if max(abs(bike.frontSlip),abs(bike.rearSlip))>0.25 && (bike.frontContact || bike.rearContact) {
             let message=bike.rearSlip>0.25 ? "Pérdida de tracción" : "Rueda deslizando"
-            art.text(message,cx,sceneHeight-98,11,.systemOrange,.semibold,center:true)
+            art.text(message,cx,sceneHeight-98,11,access.warn,.semibold,center:true)
         }
         if showKeyHints {
             art.text("H sin manos   G giro 360° (en el aire)   V superman (en el aire)   T + ←/→ voltereta",cx,sceneHeight-134,12,NSColor.white.withAlphaComponent(0.7),.medium,center:true)

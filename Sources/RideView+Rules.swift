@@ -7,7 +7,8 @@ extension RideView {
         passedObstacles.removeAll(); splitDeltas.removeAll(); splitText=""; splitAge=99
         report=RunReport(); reported=false; runNotes.removeAll(); riderHandsOff=0; riderSuperman=0; supermanTime=0; lastSupermanTime=0; airborneWas=false
         tutorial=RideTutorial(); tutorialToast=""; tutorialToastAge=99; lapTimes.removeAll(); lapStart=0
-        toasts.removeAll(); toastedIDs.removeAll(); toastClock=0; lastBanked=0; lastMultiplier=1
+        toasts.removeAll(); toastedIDs.removeAll(); toastClock=0; lastBanked=0; lastMultiplier=1; slowBudget=0.5; celebrate=0; commentClock=0; announcedFork=nil; nearLimitAnnounced=false
+        if assistActive { toasts.append(Toast(text:"Ayuda de equilibrio activada: se desactiva al completar una buena vuelta",age:0)) }
         weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; samples.removeAll(); sampleClock=0; contentSettled=false
     }
     /// One rival in a duel, three on the circuit (around the chosen level), each with its own vehicle and seed.
@@ -93,7 +94,8 @@ extension RideView {
             if spins>0 { report.spins+=spins; score.add(.spin,points:RideScore.spins(spins),label:spins == 1 ? "Giro 360°" : "\(spins) giros 360°") }
             if lastSupermanTime>=0.4 { report.supermans+=1; score.add(.superman,points:RideScore.superman(seconds:lastSupermanTime),label:"Superman") }
             lastSupermanTime=0
-            if flips>0 { audio.play(.flip) }
+            if flips>0 { audio.play(.flip); announce(flips == 1 ? "Voltereta" : "\(flips) volteretas") }
+            else if spins>0 { announce("Giro de 360 grados") }
             else if spins>0 { audio.play(.whoosh) }
             else if bike.lastAirTime>=0.35 { audio.play(.landing) }
             if flips>0 { report.flips+=flips; score.add(.flip,points:RideScore.flips(flips),label:flips == 1 ? "Voltereta" : "\(flips) volteretas") }
@@ -154,7 +156,10 @@ extension RideView {
         }
         splitAge+=dt
         // Banking a chain pays out with a coin sound; each rise of the multiplier ticks higher.
-        if score.banked>lastBanked { audio.play(.coin) }
+        if score.banked>lastBanked {
+            audio.play(.coin)
+            if score.banked-lastBanked>=500 { celebrate=0.9; say(.bankedBig(score.banked-lastBanked)) }
+        }
         lastBanked=score.banked
         if score.multiplier>lastMultiplier+0.01 { audio.play(.combo,intensity:min(1,(score.multiplier-1)/2)) }
         lastMultiplier=score.multiplier
