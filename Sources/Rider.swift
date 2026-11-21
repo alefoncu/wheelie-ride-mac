@@ -242,7 +242,7 @@ extension RideRenderer {
             return NSPoint(x: root.x + ux * along - uy * h * side, y: root.y + uy * along + ux * h * side)
         }
         // Far hip forward, not back: shifted back it showed behind the seat like a grey cushion.
-        let farHip = F(hip, -0.03, 0.05), farFootP = F(farFoot, 0.0, 0.012)
+        let farHip = F(hip, -0.03, 0.05), farFootP = F(farFoot, kind == .bmx ? 0.0 : -0.035, kind == .bmx ? 0.012 : 0.0)   // on pegs the far boot hides behind the near one instead of showing its heel as a loose block
         let farKneeP = farJoint(farHip, farFootP, nearRoot: hip, nearJoint: farKnee, nearEnd: farFoot)
         // The far shoulder sits towards the chest, inside the torso outline: shifted up like the hip, its cap stuck
         // out above the back behind the helmet like a hood.
