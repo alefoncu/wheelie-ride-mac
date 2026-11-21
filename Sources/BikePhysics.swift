@@ -12,7 +12,7 @@ final class BikePhysics {
     var suspensionDamping=1.0 { didSet { suspensionDamping=suspensionDamping.isFinite ? max(0.6,min(1.6,suspensionDamping)) : 1 } }
     var x:Double {
         get { chassisPosition.x }
-        set { com.x += newValue-chassisPosition.x; publish() }
+        set { teleport(to:newValue) }
     }
     private(set) var chassisPosition=RideVector.zero
     private(set) var pitch=0.0
@@ -85,10 +85,21 @@ final class BikePhysics {
              "Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes. Las monedas son la mitad."][rawValue]
         }
         var coinMultiplier: Double { [0.75, 1, 1.25, 0.5][rawValue] }
-        var crashLimits: (nose: Double, tail: Double) { [(2.05, -1.25), (1.85, -1.1), (1.7, -1.0), (2.6, -1.6)][rawValue] }
+        /// How far past the geometric tipping point (centre of mass over the contact patch) the rider can still save it, in radians.
+        /// The point itself comes from each vehicle's real geometry, see `wheelieTip` and `stoppieTip`.
+        var tipMargin: Double { [0.65, 0.42, 0.22, 1.0][rawValue] }
         var wearRate: Double { [0.5, 1, 2, 0][rawValue] }
     }
     var assist = Assist.normal
+    /// Tipping points from the real geometry: the pitch at which the centre of mass is directly above the rear (wheelie)
+    /// or front (stoppie) contact patch. Beyond them gravity, not the rider, decides: the bike loops out or goes over the bars.
+    var wheelieTip:Double { atan2(rig.centerOfMass.x,rig.centerOfMass.y+rig.wheelRadius) }
+    var stoppieTip:Double { atan2(rig.wheelbase-rig.centerOfMass.x,rig.centerOfMass.y+rig.wheelRadius) }
+    var noseLimit:Double { wheelieTip+assist.tipMargin }
+    var tailLimit:Double { -(stoppieTip+assist.tipMargin) }
+    /// 0 level ... 1 at the tipping point (more is past it), for the balance meter and the assists.
+    var wheelieBalance:Double { max(0,angle)/wheelieTip }
+    var stoppieBalance:Double { max(0,-angle)/stoppieTip }
     /// How wet the road is, 0...1: up to 25 % less grip in a downpour.
     var wetness = 0.0 { didSet { wetness = wetness.isFinite ? max(0, min(1, wetness)) : 0 } }
     /// Endless mode: no finish line; the last sector repeats until the rider crashes.
@@ -124,15 +135,41 @@ final class BikePhysics {
     private var origin:RideVector { com-rotated(rig.centerOfMass) }
     private func nominal(_ front:Bool)->RideVector { origin+rotated(front ? rig.frontAxle : rig.rearAxle) }
     private func lever(_ front:Bool)->Double { rotated((front ? rig.frontAxle : rig.rearAxle)-rig.centerOfMass).x }
+    /// Share of the fork/shock stroke the wheel can really use before it meets the bodywork (fender, tail, sump).
+    /// The rest is the bump stop's rubber: the drawn wheel never goes through a fender, even on a hard landing.
+    /// The BMX has no fenders and almost no travel, so it uses all of it.
+    var usableTravelShare:Double { kind == .bmx ? 1 : 0.45 }
+    private func usableTravel(_ front:Bool)->Double { (front ? rig.frontTravel : rig.rearTravel)*usableTravelShare }
+    /// Linear rate of the spring: a static load sags 14 % of the stroke.
     private func spring(_ front:Bool)->Double {
         let travel=front ? rig.frontTravel : rig.rearTravel
         let load=rig.sprungMass*9.81*(front ? rig.centerOfMass.x/rig.wheelbase : 1-rig.centerOfMass.x/rig.wheelbase)
-        return load/(travel*0.30)*suspensionStiffness
+        return load/(travel*0.14)*suspensionStiffness
     }
-    private func damping(_ front:Bool)->Double {
+    /// Progressive rate at the current compression: a real linkage firms up with travel, and the last part is the bump stop.
+    /// This is what keeps a wheelie's full rear load (about twice the static one) from squatting the bike onto its tyre.
+    private func progressiveRate(_ front:Bool,compression:Double)->Double {
+        let x=max(0,compression)/usableTravel(front)
+        return 1+2.5*x*x+40*max(0,x-0.85)*max(0,x-0.85)
+    }
+    /// Dampers rebound slower than they compress, so the wheel never pogos after a bump.
+    private func damping(_ front:Bool,extending:Bool)->Double {
         // Damping is integrated implicitly, so lightweight wheels remain stable
         // even with the high damping rate needed by a motorcycle's sprung mass.
-        1.2*sqrt(spring(front)*rig.sprungMass*0.5)*suspensionDamping*(1-0.35*suspensionHeat)
+        1.2*sqrt(spring(front)*rig.sprungMass*0.5)*suspensionDamping*(1-0.35*suspensionHeat)*(extending ? 1.35 : 0.8)
+    }
+    /// Move the bike along the road keeping its speed and score: it lands parallel to the ground at rest height,
+    /// so a slope or a ramp at the new place never hits a suspension that is still at the old place's attitude.
+    private func teleport(to x:Double) {
+        guard x.isFinite else { return }
+        if abs(x-chassisPosition.x)<0.05 { com.x += x-chassisPosition.x; publish(); return }
+        let sag=(rig.frontTravel+rig.rearTravel)*0.07
+        let rearGround=Self.ground(x,route:route,lane:lane),frontGround=Self.ground(x+rig.wheelbase,route:route,lane:lane)
+        pitch=atan2(frontGround-rearGround,rig.wheelbase);angularVelocity=0;bodyV=0;rearV=0;frontV=0
+        com=RideVector(x,rearGround+rig.wheelRadius-sag)+rotated(rig.centerOfMass)
+        com.x=x+rotated(rig.centerOfMass).x
+        rearY=rearGround+rig.wheelRadius;frontY=Self.ground(x+rig.wheelbase*cos(pitch),route:route,lane:lane)+rig.wheelRadius
+        publish()
     }
     /// Settle the suspension at a position on this course; useful for a respawn or a diagnostic scene.
     func reset(at position:Double=0) {
@@ -150,8 +187,11 @@ final class BikePhysics {
         crashed=false;finished=false;jumpHeld=false;jumpPending=false;jumpCooldown=0
         landingImpact=0; rearContact=true;frontContact=true
         rearWasContact=true;frontWasContact=true
-        let sag=(rig.frontTravel+rig.rearTravel)*0.15
-        com=RideVector(start+rig.centerOfMass.x,Self.ground(start,route:route,lane:lane)+rig.wheelRadius-sag+rig.centerOfMass.y)
+        let sag=(rig.frontTravel+rig.rearTravel)*0.07
+        // Start parallel to the road: both wheels already touch it, so the suspension is never asked to swallow a slope in one step.
+        let rearGround=Self.ground(start,route:route,lane:lane),frontGround=Self.ground(start+rig.wheelbase,route:route,lane:lane)
+        pitch=atan2(frontGround-rearGround,rig.wheelbase)
+        com=RideVector(start,rearGround+rig.wheelRadius-sag)+rotated(rig.centerOfMass)
         rearY=Self.ground(start,route:route,lane:lane)+rig.wheelRadius
         frontY=Self.ground(start+rig.wheelbase,route:route,lane:lane)+rig.wheelRadius
         rearV=0;frontV=0
@@ -185,7 +225,7 @@ final class BikePhysics {
         publish()
     }
     private func integrate(_ dt:Double,throttle:Bool,brake:Bool,back:Bool,forward:Bool,frontBrake:Bool=false,rearBrake:Bool=false) {
-        let oldX=origin.x
+        let oldX=origin.x,rearV0=rearV,frontV0=frontV
         let targetShift=(back ? -1.0:0)+(forward ? 1.0:0)
         riderShift += (targetShift-riderShift)*min(1,dt*14)
         jumpCooldown=max(0,jumpCooldown-dt)
@@ -306,10 +346,10 @@ final class BikePhysics {
         bodyV += ((fr+ff)/totalMass-9.81)*dt
         // Drive/brake force acts below the centre of mass. Rider weight shift
         // changes load distribution and therefore unloads/reloads the front wheel.
-        // Past ~0.55 rad the driving thrust loses its leverage over the pitch axis
+        // Past ~80 % of the tipping angle the driving thrust loses its leverage over the pitch axis
         // (the centre of mass nears the rear contact), so a power wheelie levels
         // off instead of looping; the rider still decides how far to take it.
-        let liftT=max(0,min(1,(angle-0.55)/0.4)),liftFade=1-liftT*liftT*(3-2*liftT)
+        let liftT=max(0,min(1,(angle-0.8*wheelieTip)/0.4)),liftFade=1-liftT*liftT*(3-2*liftT)
         let transfer=totalMass*(drive*0.95*liftFade-braking*0.72)*(rig.centerOfMass.y+rig.wheelRadius)
         // A deliberate front-brake + forward weight transfer loads the front
         // tyre and unloads the rear through chassis torque, never wheel offsets.
@@ -340,7 +380,9 @@ final class BikePhysics {
             let d=landing-pitch,error=atan2(sin(d),cos(d))
             airTorque=inertia*(26*error-7*angularVelocity)
         }
-        let torque=fr*lr+ff*lf+transfer+riderTorque+airTorque-angularVelocity*inertia*angularDamping
+        // A wrecked bike has nobody holding it up: past the vertical it keeps going over instead of balancing on one wheel.
+        let wreckTorque=crashed ? inertia*5*sin(pitch) : 0
+        let torque=fr*lr+ff*lf+transfer+riderTorque+airTorque+wreckTorque-angularVelocity*inertia*angularDamping
         angularVelocity += torque/inertia*dt
         pitch += angularVelocity*dt
         if abs(pitch)>Double.pi { pitch -= 2*Double.pi*(pitch/(2*Double.pi)).rounded() }
@@ -355,8 +397,14 @@ final class BikePhysics {
         let rearNow=nominal(false),frontNow=nominal(true)
         let rearFloor=Self.ground(rearNow.x,route:route,lane:lane)+rig.wheelRadius
         let frontFloor=Self.ground(frontNow.x,route:route,lane:lane)+rig.wheelRadius
-        rearContact=rearY-rearFloor<0.002 && rearV<=speed*Self.slope(rearNow.x,route:route,lane:lane)+0.08
-        frontContact=frontY-frontFloor<0.002 && frontV<=speed*Self.slope(frontNow.x,route:route,lane:lane)+0.08
+        // A tyre that was on the road stays on it through a few millimetres of rebound (hysteresis), instead of flickering in and out of contact.
+        rearContact=rearY-rearFloor<(rearWasContact ? 0.007 : 0.002) && rearV<=speed*Self.slope(rearNow.x,route:route,lane:lane)+(rearWasContact ? 0.35 : 0.08)
+        frontContact=frontY-frontFloor<(frontWasContact ? 0.007 : 0.002) && frontV<=speed*Self.slope(frontNow.x,route:route,lane:lane)+(frontWasContact ? 0.35 : 0.08)
+        // A tyre can arrive inside the 2 mm contact band without ever penetrating the road: it still landed, and the impact is its speed.
+        if !settling {
+            if rearContact && !rearWasContact { landingImpact=max(landingImpact,max(0,-rearV0)) }
+            if frontContact && !frontWasContact { landingImpact=max(landingImpact,max(0,-frontV0)) }
+        }
         if !settling {
             let rollingRear=(rearNow.x-rearWheelPosition.x)/(rig.wheelRadius*dt)
             let rollingFront=(frontNow.x-frontWheelPosition.x)/(rig.wheelRadius*dt)
@@ -375,7 +423,7 @@ final class BikePhysics {
             else { stoppieDistance=0 }
             if !crashed { distance=max(distance,origin.x);coins=Int(max(0,distance)/80) }
             // A bike may rotate freely in the air; it crashes when it touches down badly.
-            if !crashed && (rearContact || frontContact) && (angle>assist.crashLimits.nose || angle < assist.crashLimits.tail) { crashed=true;speed *= 0.35;angularVelocity *= 0.6 }
+            if !crashed && (rearContact || frontContact) && (angle>noseLimit || angle<tailLimit) { crashed=true;speed *= 0.35;angularVelocity *= 0.6 }
             if !rearContact && !frontContact {
                 airTime+=dt;airRotation+=angularVelocity*dt
                 if !crashed {
@@ -406,7 +454,7 @@ final class BikePhysics {
         let y=front ? frontY:rearY,v=front ? frontV:rearV
         let compression=y-nominal.y
         let relativeV=v-(bodyV+angularVelocity*lever)
-        let k=spring(front),c=damping(front)
+        let k=spring(front)*progressiveRate(front,compression:compression),c=damping(front,extending:relativeV<0)
         let grounded=front ? frontContact:rearContact
         let inv=1/rig.sprungMass+lever*lever/inertia+(grounded ? 0:1/rig.wheelMass)
         return (k*compression+(c+k*dt)*relativeV)/(1+(c*dt+k*dt*dt)*inv)
@@ -425,7 +473,7 @@ final class BikePhysics {
     /// the same mass/inertia Jacobian; they cannot move a wheel below the road.
     private func constrainTravel(_ front:Bool) {
         let n=nominal(front),y=front ? frontY:rearY
-        let compression=y-n.y, travel=front ? rig.frontTravel:rig.rearTravel
+        let compression=y-n.y, travel=usableTravel(front)
         let error:Double
         if compression>travel { error=compression-travel }
         else if compression<0 { error=compression }
@@ -460,8 +508,8 @@ final class BikePhysics {
         chassisPosition=origin
         let r=nominal(false),f=nominal(true)
         rearWheelPosition=RideVector(r.x,rearY);frontWheelPosition=RideVector(f.x,frontY)
-        rearCompression=max(0,min(rig.rearTravel,rearY-r.y))
-        frontCompression=max(0,min(rig.frontTravel,frontY-f.y))
+        rearCompression=max(0,min(usableTravel(false),rearY-r.y))
+        frontCompression=max(0,min(usableTravel(true),frontY-f.y))
         height=max(0,rearY-Self.ground(r.x,route:route,lane:lane)-rig.wheelRadius)
     }
     /// A cone/low obstacle kicks the struck unsprung mass; the suspension and

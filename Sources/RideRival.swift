@@ -75,6 +75,9 @@ final class RideRival {
         } else if mistakeIn <= 0 && !bike.crashed {
             lapse = 0.4 + random() * 0.5; lapseKind = Int(random() * 3) % 3
         }
+        // Even a rider in the middle of a slip catches a bike that is about to go over.
+        if bike.wheelieBalance>0.9 && !bike.frontContact { forward=true; back=false }
+        if bike.stoppieBalance>0.8 && !bike.rearContact { back=true; forward=false }
         var jump = false, trick = false
         let air = !bike.rearContact && !bike.frontContact
         if level.doesTricks && lapse <= 0 && flipRoutes.contains(bike.route) {
@@ -93,6 +96,12 @@ final class RideRival {
             }
         }
         if air && !trick { brake = false }
+        if air && !trick && !flipPlanned && bike.airTime > 0.15 {
+            // A rider in the air levels the bike with the road it is about to meet, like a person would with their weight.
+            let landing = atan(BikePhysics.slope(bike.x + max(0, bike.speed) * 0.2, route: bike.route, lane: bike.lane))
+            let error = bike.pitch - landing
+            if error > 0.2 { forward = true; back = false } else if error < -0.2 { back = true; forward = false }
+        }
         bike.update(dt, throttle: throttle, brake: brake && !air, leanBack: back, leanForward: forward, jump: jump, trick: trick)
         if !air && !jump { flipRelease = false; if bike.airTime == 0 { flipPlanned = false } }
     }

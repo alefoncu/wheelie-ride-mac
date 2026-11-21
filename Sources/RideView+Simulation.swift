@@ -75,7 +75,7 @@ extension RideView {
                     let companion=RiderRig.solve(vehicle:bike.kind.rig,lean:riderLean*0.3,lift:riderLift,passenger:true)
                     passengerRagdoll=RiderRagdoll(pose:companion,origin:bike.chassisPosition,pitch:bike.pitch,velocity:velocity,angularVelocity:spin,route:bike.route)
                 }
-                score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>1.4),toast:false) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
+                score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>0.5),toast:false) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
             } else if bike.finished { score.finishRun(); registerRunEnd(crashed:false,distance:bike.distance); if let line=say(.finish(newBest:Double(score.total)>bestScore),toast:false) { runNotes.append(line) }; playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
         } else if mode == .crashing {
             bike.update(dt,throttle:false,brake:false,leanBack:false,leanForward:false)
@@ -110,7 +110,7 @@ extension RideView {
         audio.setAmbient(route:bike.route,speed:bike.speed,rain:weather.rain)
         audio.update(speed:bike.speed,throttle:held(.throttle),vehicle:bike.kind.audioProfile,active:mode == .riding,rpm:bike.transmission.rpm,load:bike.throttlePosition,shifting:bike.transmission.shiftRemaining>0,slip:max(abs(bike.frontSlip),abs(bike.rearSlip)),timbre:bike.kind.engineVoice)
         let wheelieNow=bike.rearContact && !bike.frontContact && bike.angle>0.2
-        audio.setBalanceTone(mode == .riding && access.balanceTone && wheelieNow ? bike.angle : nil)
+        audio.setBalanceTone(mode == .riding && access.balanceTone && wheelieNow ? bike.wheelieBalance*1.4 : nil)
         updateTouchBar()
         if mode == .riding || mode == .crashing { needsDisplay=true }
     }

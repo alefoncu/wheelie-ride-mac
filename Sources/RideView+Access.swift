@@ -8,20 +8,20 @@ extension RideView {
         var throttle=held(.throttle),back=held(.leanBack),forward=held(.leanForward)
         if (difficulty == .relaxed || access.simpleMode) && !held(.brake) { throttle=true }
         if access.autoBalance || access.simpleMode || assistActive || difficulty == .relaxed {
-            if bike.rearContact && !bike.frontContact && bike.angle>1.4 { forward=true; back=false }
-            else if bike.isStoppie && bike.angle < -0.85 { back=true; forward=false }
+            if bike.rearContact && !bike.frontContact && bike.wheelieBalance>1.0 { forward=true; back=false }
+            else if bike.isStoppie && bike.stoppieBalance>0.85 { back=true; forward=false }
         }
         return (throttle,back,forward)
     }
     /// Game-time scale for this frame: the player's speed setting times a brief slow motion at the tipping point of a wheelie.
     func timeScale(real dt:Double)->Double {
         var factor=access.gameSpeed
-        let tipping=mode == .riding && bike.rearContact && !bike.frontContact && bike.angle>1.5 && !bike.crashed
+        let tipping=mode == .riding && bike.rearContact && !bike.frontContact && bike.wheelieBalance>1.08 && !bike.crashed
         if access.slowMotion && !access.reduceMotion && tipping && slowBudget>0 {
             slowBudget-=dt; slowFactor=0.35
         } else {
             slowFactor=1
-            if !(bike.rearContact && !bike.frontContact && bike.angle>1.2) { slowBudget=0.5 }
+            if !(bike.rearContact && !bike.frontContact && bike.wheelieBalance>0.9) { slowBudget=0.5 }
         }
         factor*=slowFactor
         return factor
@@ -48,10 +48,10 @@ extension RideView {
     func announceLanding() { if bike.landingImpact>4 { announce("Aterrizaje fuerte") } else if bike.landingImpact>1.5 { announce("Aterrizaje") } }
     func updateFeedback(_ dt:Double) {
         let wheelie=bike.rearContact && !bike.frontContact && bike.angle>0.2
-        let zone=wheelie && bike.angle>1.05 && bike.angle<1.4
+        let zone=wheelie && bike.wheelieBalance>0.75 && bike.wheelieBalance<=1.0
         if zone && !inBalanceZone { feedback.play(.balance); announce("Zona de equilibrio") }
         inBalanceZone=zone
-        let limit=wheelie && bike.angle>1.4
+        let limit=wheelie && bike.wheelieBalance>1.0
         if limit && !nearLimitAnnounced { announce("Cerca del límite, baja el peso") }
         nearLimitAnnounced=limit
         if let fork=BikePhysics.fork(containing:bike.x+90),announcedFork != fork.end { announcedFork=fork.end; announce("Bifurcación en 90 metros. Pulsa C para el camino alto.") }

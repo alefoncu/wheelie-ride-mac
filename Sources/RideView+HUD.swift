@@ -116,9 +116,9 @@ extension RideView {
             if limitText && access.noColorOnly { art.text("¡Límite!", cx, margin + h + 6, 10, .white, .bold, center: true) }
         }
         if bike.rearContact && !bike.frontContact && bike.wheelieDistance > 0.2 {
-            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / 1.72, warning: bike.angle > 1.4, limitText: bike.angle > 1.4)
+            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / bike.noseLimit, warning: bike.wheelieBalance > 1.0, limitText: bike.wheelieBalance > 1.0)
         } else if bike.isStoppie && bike.stoppieDistance > 0.2 {
-            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / 1.1, warning: bike.angle < -0.85, limitText: false)
+            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / -bike.tailLimit, warning: bike.stoppieBalance > 0.85, limitText: false)
         }
 
         // MARK: Centre: guidance, in a stack of capsules below the meter

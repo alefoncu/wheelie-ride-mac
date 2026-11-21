@@ -26,6 +26,7 @@ final class RiderRagdoll {
     private let route:Int
     /// The fork road the rider fell on (0 ground, 1 elevated).
     var lane=0
+    private var age=0.0
     private static let step=1.0/240.0
 
     init(pose:RiderPose,origin:RideVector,pitch:Double,velocity:RideVector,angularVelocity:Double,route:Int) {
@@ -104,10 +105,18 @@ final class RiderRagdoll {
 
     private func integrate(_ h:Double) {
         let previous=particles.map(\.position)
+        age+=h
+        // Once the body has lost its speed the muscles go limp: limbs drop under extra weight and a faint asymmetry
+        // topples any pose that only stands by perfect balance (a leg held straight up over the hip for seconds).
+        let hipSpeed=Self.length(particles[0].velocity),limp=max(0,min(1,1-hipSpeed/9))*min(1,age/0.35)
         var incoming=[RideVector](); incoming.reserveCapacity(particles.count)
         for i in particles.indices {
             particles[i].velocity *= exp(-0.32*h)
             particles[i].velocity.y -= 9.81*h
+            if i>=3 && limp>0 {
+                particles[i].velocity.y -= 14.0*limp*h
+                particles[i].velocity.x += 0.9*limp*h*sin(Double(i)*1.93+age*2.3)
+            }
             incoming.append(particles[i].velocity)
             particles[i].position += particles[i].velocity*h
         }
@@ -157,7 +166,7 @@ final class RiderRagdoll {
                 // Remove inward contact velocity and apply a small impact bounce.
                 v += normal*(max(bounce,correctedNormal)-correctedNormal)
                 var parallel=Self.dot(v,tangent)
-                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.52 : 0.9)*9.81*h   // slides while fast, grips when nearly stopped
+                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.7 : 0.95)*9.81*h   // slides while fast, grips when nearly stopped
                 parallel=parallel>0 ? max(0,parallel-friction) : min(0,parallel+friction)
                 v=normal*Self.dot(v,normal)+tangent*parallel
             }

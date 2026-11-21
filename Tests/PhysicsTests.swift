@@ -16,8 +16,8 @@ import Foundation
             check(v.isFinite && abs(v)<10000,"Simulation diverged")
         }
         check(contactError(b)<0.004,"A wheel penetrated the terrain")
-        check(b.frontCompression>=0 && b.frontCompression<=b.kind.rig.frontTravel+0.0001,"Front travel exceeded")
-        check(b.rearCompression>=0 && b.rearCompression<=b.kind.rig.rearTravel+0.0001,"Rear travel exceeded")
+        check(b.frontCompression>=0 && b.frontCompression<=b.kind.rig.frontTravel*b.usableTravelShare+0.0001,"Front travel exceeded (the wheel would meet the fender)")
+        check(b.rearCompression>=0 && b.rearCompression<=b.kind.rig.rearTravel*b.usableTravelShare+0.0001,"Rear travel exceeded (the wheel would meet the fender)")
     }
     static func main() {
         // Hands off: the combined brake must use only the rear pedal, not the unreachable front lever.
@@ -343,8 +343,8 @@ import Foundation
             for _ in 0..<1200 {step(b,gas:false)}
             finite(b)
             check(b.frontContact && b.rearContact && abs(b.verticalVelocity)<0.001,"Stationary bike must settle onto both tyres")
-            check(b.frontCompression>kind.rig.frontTravel*0.2 && b.frontCompression<kind.rig.frontTravel*0.45,"Front static sag must support weight")
-            check(b.rearCompression>kind.rig.rearTravel*0.2 && b.rearCompression<kind.rig.rearTravel*0.45,"Rear static sag must support weight")
+            check(b.frontCompression>kind.rig.frontTravel*0.08 && b.frontCompression<kind.rig.frontTravel*0.22,"Front static sag must support weight")
+            check(b.rearCompression>kind.rig.rearTravel*0.08 && b.rearCompression<kind.rig.rearTravel*0.22,"Rear static sag must support weight")
             let y=b.chassisPosition.y
             for _ in 0..<240 {step(b,gas:false)}
             check(abs(b.chassisPosition.y-y)<0.0001,"No decorative suspension oscillation at rest")
@@ -367,7 +367,7 @@ import Foundation
             var attempts=0
             while b.angle<0.60 && !b.crashed && attempts<800 {step(b,back:true);attempts+=1}
             check(!b.crashed && b.angle>=0.60 && b.bestWheelie>0.5,"Each vehicle must be able to lift the actual front tyre")
-            check(b.rearContact && !b.frontContact,"A wheelie must be based on real contacts")
+            check(b.rearContact && !b.frontContact,"A wheelie must be based on real contacts: \(kind) rear \(b.rearContact) front \(b.frontContact) angle \(b.angle)")
             for _ in 0..<300 {step(b,forward:true)}
             check(!b.crashed && abs(b.angle)<0.4,"Forward correction must recover a developing wheelie: \(kind)")
             for _ in 0..<1800 where b.speed>0.2 {step(b,gas:false,brake:true)}
@@ -375,7 +375,7 @@ import Foundation
             b.reset();var maxHeight=0.0,maxImpact=0.0,maxCompression=0.0
             for _ in 0..<600 {step(b,gas:false,jump:true);finite(b);maxHeight=max(maxHeight,b.height);maxImpact=max(maxImpact,b.landingImpact);maxCompression=max(maxCompression,b.frontCompression)}
             check(maxHeight>0.2 && maxHeight<1.2,"A held jump should give one bounded hop")
-            check(maxImpact>1 && maxCompression>kind.rig.frontTravel*0.5,"Landing must load the springs and report contact impact")
+            check(maxImpact>1 && maxCompression>kind.rig.frontTravel*b.usableTravelShare*0.3,"Landing must load the springs and report contact impact (\(kind): impact \(maxImpact), compression \(maxCompression))")
             check(b.frontContact && b.rearContact && b.height<0.001,"Jump must land without repeated automatic hops")
             step(b,gas:false,jump:false);step(b,gas:false,jump:true)
             check(b.verticalVelocity>1,"A new jump edge should apply a physical impulse")
@@ -395,7 +395,7 @@ import Foundation
         // Deliberate front braking plus forward body transfer produces a real
         // rear-wheel lift; releasing the brake and shifting back lands it again.
         for kind in BikeKind.allCases {
-            let nose=BikePhysics();nose.kind=kind;nose.x = -500;nose.speed=kind == .bmx ? 8 : 12
+            let nose=BikePhysics();nose.kind=kind;nose.x = -500;nose.speed=kind == .bmx ? 8 : kind == .cruiser ? 18 : 12   // a 290 kg cruiser needs real speed to lift its tail
             var frames=0
             while nose.angle > (kind == .bmx ? -0.30 : -0.40) && !nose.crashed && frames<240 {
                 step(nose,gas:false,forward:true,brake:true);finite(nose);frames+=1

@@ -206,6 +206,7 @@ import Foundation
                 }
                 if level == .easy { total += 1 }
                 if r.finished { sum += t; count += 1; finished[level, default: 0] += 1 }
+                else if ProcessInfo.processInfo.environment["RIVAL_DEBUG"] != nil { print("rival \(level) \(kind) route \(route): crashed=\(r.crashed) x=\(r.bike.x) angle=\(r.bike.angle) t=\(t)") }
             } }
             avg[level] = sum / Double(max(1, count))
         }
@@ -221,7 +222,7 @@ import Foundation
                 r.update(1 / 120); t += 1 / 120
                 if r.bike.landingSerial != serial { serial = r.bike.landingSerial; dirtFlips += r.bike.lastFlips }
             }
-            dirtRuns += 1; if r.finished { dirtFinished += 1 }
+            dirtRuns += 1; if r.finished { dirtFinished += 1 } else if ProcessInfo.processInfo.environment["RIVAL_DEBUG"] != nil { print("dirt \(kind) route \(route) seed \(seed): crashed=\(r.crashed) x=\(r.bike.x) angle=\(r.bike.angle) air=\(r.bike.airTime) rot=\(r.bike.airRotation) speed=\(r.bike.speed)") }
         } } }
         check(dirtFlips > 5 && Double(dirtFinished) >= Double(dirtRuns) * 0.9, "Expert on dirt: \(dirtFlips) flips, \(dirtFinished)/\(dirtRuns) finished")
         let air = RideRival(level: .expert, kind: .sport, route: 0, hazards: false, seed: 1)
