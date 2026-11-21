@@ -1,4 +1,4 @@
-# Wheelie Ride 6.51 · macOS
+# Wheelie Ride 6.52 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.51)
+## Esta versión (6.52)
+
+**6.52 · barra lateral de vehículos rediseñada:** título grande, cada vehículo sobre una pastilla del color de su pintura con miniatura de más resolución, nombre en seminegrita, candado con símbolo del sistema (en lugar del emoji) para los bloqueados y selección nativa. Lo anterior de 6.51:
 
 **6.51 · rediseño completo al estilo de las apps de Apple.** Icono nuevo (una sola idea: la moto en caballito como glifo blanco sobre una placa cálida con curva continua), HUD de placas de cristal con cifras SF Rounded y teclas con relieve, taller convertido en sala de exposición (luz del color de cada moto, ficha de especificaciones con cifras grandes y unidad, récords en placas), inspector con títulos en minúscula y botón **Rodar** grande, y pausa/resultados con jerarquía tipográfica (resumen primero, logros después) y sin el HUD detrás. La guía está en `docs/ESTILO.md`.
 

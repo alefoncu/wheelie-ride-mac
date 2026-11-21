@@ -12,7 +12,7 @@ enum RideStringsEN {
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
         ("acelerar", "accelerate"), ("levantar", "lift"), ("frenos", "brakes"), ("saltar", "jump"), ("marchas", "gears"), ("invertido", "stoppie"),
-        ("frenar delante", "front brake"), ("frenar detrás", "rear brake"), ("camino", "road"), ("sin manos", "no hands"), ("giro 360°", "360° spin"), ("superman", "superman"), ("voltereta", "flip"), ("Espacio", "Space"),
+        ("frenar delante", "front brake"), ("frenar detrás", "rear brake"), ("camino", "road"), ("sin manos", "no hands"), ("giro 360°", "360° spin"), ("superman", "superman"), ("voltereta", "flip"), ("Espacio", "Space"), ("Bloqueado", "Locked"),
     ]
 
     static let interface: [(String, String)] = [

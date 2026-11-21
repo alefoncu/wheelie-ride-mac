@@ -19,7 +19,7 @@ enum GarageThumbnails {
         case .electric: return NSColor(hex: 0x35D07F)
         }
     }
-    static func image(for kind: BikeKind, size: NSSize = NSSize(width: 70, height: 42)) -> NSImage {
+    static func image(for kind: BikeKind, size: NSSize = NSSize(width: 152, height: 92)) -> NSImage {
         if let cached = cache[kind] { return cached }
         let paintColor = paint(kind)
         let image = NSImage(size: size, flipped: true) { rect in

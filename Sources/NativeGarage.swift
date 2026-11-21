@@ -24,8 +24,8 @@ final class GarageSidebarController: NSViewController, NSTableViewDataSource, NS
         background.state = .followsWindowActiveState
         view = background
         let heading = NSTextField(labelWithString: "Vehículos")
-        heading.font = .systemFont(ofSize: 13, weight: .semibold)
-        heading.textColor = .secondaryLabelColor
+        heading.font = .systemFont(ofSize: 24, weight: .bold)
+        heading.textColor = .labelColor
         let scroll = NSScrollView()
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -35,7 +35,7 @@ final class GarageSidebarController: NSViewController, NSTableViewDataSource, NS
         table.headerView = nil
         table.backgroundColor = .clear
         table.style = .sourceList
-        table.rowHeight = 60
+        table.rowHeight = 64
         table.intercellSpacing = NSSize(width: 0, height: 3)
         table.allowsEmptySelection = false
         table.allowsMultipleSelection = false
@@ -91,7 +91,8 @@ final class GarageSidebarController: NSViewController, NSTableViewDataSource, NS
         let cell = (tableView.makeView(withIdentifier: identifier, owner: self) as? GarageVehicleCell) ?? GarageVehicleCell()
         cell.identifier = identifier
         let kind = BikeKind.allCases[row]
-        cell.configure(title: kind.title, subtitle: lockText(kind).map { "🔒 " + $0 } ?? kind.subtitle, image: GarageThumbnails.image(for: kind))
+        let lock = lockText(kind)
+        cell.configure(title: kind.title, subtitle: lock ?? kind.subtitle, image: GarageThumbnails.image(for: kind), tint: GarageThumbnails.paint(kind), locked: lock != nil)
         return cell
     }
     func tableViewSelectionDidChange(_ notification: Notification) {
@@ -105,43 +106,59 @@ final class GarageSidebarController: NSViewController, NSTableViewDataSource, NS
 
 private final class GarageVehicleCell: NSTableCellView {
     private let subtitle = NSTextField(labelWithString: "")
+    private let tile = NSView()
+    private var tint = NSColor.systemGray
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         let title = NSTextField(labelWithString: "")
-        title.font = .systemFont(ofSize: 13, weight: .medium)
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.lineBreakMode = .byTruncatingTail
         subtitle.font = .systemFont(ofSize: 11)
         subtitle.lineBreakMode = .byTruncatingTail
+        tile.wantsLayer = true; tile.layer?.cornerRadius = 11; tile.layer?.cornerCurve = .continuous
         let icon = NSImageView()
         icon.imageScaling = .scaleProportionallyDown
         imageView = icon; textField = title
-        for child in [icon, title, subtitle] { child.translatesAutoresizingMaskIntoConstraints = false; addSubview(child) }
+        for child in [tile, icon, title, subtitle] { child.translatesAutoresizingMaskIntoConstraints = false; addSubview(child) }
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            icon.centerYAnchor.constraint(equalTo: centerYAnchor),
-            icon.widthAnchor.constraint(equalToConstant: 70), icon.heightAnchor.constraint(equalToConstant: 42),
-            title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10),
-            title.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -9),
+            tile.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            tile.centerYAnchor.constraint(equalTo: centerYAnchor),
+            tile.widthAnchor.constraint(equalToConstant: 68), tile.heightAnchor.constraint(equalToConstant: 46),
+            icon.centerXAnchor.constraint(equalTo: tile.centerXAnchor), icon.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 60), icon.heightAnchor.constraint(equalToConstant: 38),
+            title.leadingAnchor.constraint(equalTo: tile.trailingAnchor, constant: 10),
+            title.bottomAnchor.constraint(equalTo: centerYAnchor, constant: -1),
+            title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             subtitle.leadingAnchor.constraint(equalTo: title.leadingAnchor),
-            subtitle.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 3),
+            subtitle.topAnchor.constraint(equalTo: centerYAnchor, constant: 2),
             subtitle.trailingAnchor.constraint(equalTo: title.trailingAnchor)
         ])
         updateColors()
     }
     required init?(coder: NSCoder) { nil }
-    func configure(title: String, subtitle: String, image: NSImage) {
+    /// `locked` shows a padlock symbol (instead of an emoji) in front of the price text.
+    func configure(title: String, subtitle text: String, image: NSImage, tint: NSColor, locked: Bool) {
         textField?.stringValue = title
-        self.subtitle.stringValue = subtitle
+        self.tint = tint
+        if locked {
+            let attachment = NSTextAttachment()
+            attachment.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
+            let line = NSMutableAttributedString(attachment: attachment)
+            line.append(NSAttributedString(string: "  " + RideLanguage.tr(text)))
+            line.addAttribute(.font, value: NSFont.systemFont(ofSize: 11), range: NSRange(location: 0, length: line.length))
+            subtitle.attributedStringValue = line
+        } else { subtitle.stringValue = text }
         imageView?.image = image
-        setAccessibilityLabel("\(title), \(subtitle)")
+        imageView?.alphaValue = locked ? 0.55 : 1
+        setAccessibilityLabel("\(title), \(locked ? RideLanguage.tr("Bloqueado") + ", " : "")\(text)")
+        updateColors()
     }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { updateColors() } }
     private func updateColors() {
         let selected = backgroundStyle == .emphasized
         textField?.textColor = selected ? .alternateSelectedControlTextColor : .labelColor
-        subtitle.textColor = selected ? NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.78) : .secondaryLabelColor
-        imageView?.contentTintColor = selected ? .alternateSelectedControlTextColor : .secondaryLabelColor
+        subtitle.textColor = selected ? NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.8) : .secondaryLabelColor
+        tile.layer?.backgroundColor = (selected ? NSColor.white.withAlphaComponent(0.22) : tint.withAlphaComponent(0.16)).cgColor
     }
 }
 
