@@ -35,7 +35,13 @@ extension RideView {
             // A small inertial response complements deliberate weight transfer;
             // IK keeps grips/pegs fixed while the torso absorbs acceleration.
             let longitudinalAcceleration=dt>0 ? (bike.speed-previousSpeed)/dt : 0
-            riderLean=max(-1,min(1,bike.riderShift-longitudinalAcceleration*0.025))
+            // The body follows the bike: it arches back as the front wheel climbs, is thrown forward under braking and over the bars in a
+            // stoppie, and settles smoothly instead of snapping to the input.
+            let wheelieLean = bike.isWheelie ? -0.55*min(1.2,bike.wheelieBalance) : 0
+            let stoppieLean = bike.isStoppie ? 0.6*min(1.2,bike.stoppieBalance) : 0
+            let brakeLean = bike.frontBrakePressure*min(1,bike.speed/12)*0.35
+            let leanTarget=max(-1,min(1,bike.riderShift-longitudinalAcceleration*0.03+wheelieLean+stoppieLean+brakeLean))
+            riderLean += (leanTarget-riderLean)*min(1,dt*9)
             let acceleration=dt>0 ? (bike.verticalVelocity-previousVertical)/dt : 0
             let airNow = !bike.frontContact && !bike.rearContact
             let wantHandsOff=(noHandsHeld || celebrate>0) && bike.speed>6 && !airNow,wantSuperman=airNow && supermanHeld && !bike.crashed
@@ -61,6 +67,22 @@ extension RideView {
             updateFeedback(dt)
             dustClock += dt
             if dustClock>0.06 && bike.speed>2 && bike.rearContact { emitDust(count:abs(bike.rearSlip)>0.2 ? 4 : bike.route==0 ? 1 : 2); dustClock=0 }
+            // Wheelspin or a locked front wheel leaves a dark mark and a puff of tyre smoke.
+            let rearSkid=bike.rearContact && bike.rearSlip>0.3 && bike.speed>0.5,frontSkid=bike.frontContact && bike.frontSlip < -0.3
+            if rearSkid || frontSkid {
+                let wheelX=frontSkid && !rearSkid ? bike.frontWheelPosition.x : bike.rearWheelPosition.x
+                if let last=lastSkidX,abs(wheelX-last)<2 { skids.append(Skid(x0:last,x1:wheelX,life:14)) }
+                lastSkidX=wheelX
+                smokeClock+=dt
+                if smokeClock>0.05 && dust.count<(access.reduceMotion ? 12 : 120) {
+                    smokeClock=0
+                    let tyre=frontSkid && !rearSkid ? bike.frontWheelPosition : bike.rearWheelPosition,life=Double.random(in:0.5...1.1)
+                    dust.append(Dust(x:tyre.x,y:max(0,tyre.y-bike.kind.rig.wheelRadius-BikePhysics.ground(tyre.x,route:bike.route)),vx:Double.random(in:-1.4 ... -0.3),vy:Double.random(in:0.3...1.1),life:life,maxLife:life,smoke:true))
+                }
+            } else { lastSkidX=nil }
+            for i in skids.indices { skids[i].life-=dt }
+            skids.removeAll { $0.life<=0 || $0.x1<bike.x-40 }
+            if skids.count>600 { skids.removeFirst(skids.count-600) }
             if !bike.crashed {
                 let follow=1-exp(-dt/0.22)
                 riderVelocity += (RideVector(bike.speed,bike.verticalVelocity)-riderVelocity)*follow
@@ -78,6 +100,9 @@ extension RideView {
                 score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>0.5),toast:false) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
             } else if bike.finished { score.finishRun(); registerRunEnd(crashed:false,distance:bike.distance); if let line=say(.finish(newBest:Double(score.total)>bestScore),toast:false) { runNotes.append(line) }; playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
         } else if mode == .crashing {
+            // The first instant of the fall plays in slow motion (unless reduced motion is on), then eases back to real time.
+            let slow=access.reduceMotion ? 1 : min(1,0.3+crashTime*1.2)
+            let dt=dt*slow
             bike.update(dt,throttle:false,brake:false,leanBack:false,leanForward:false)
             let wheel=bike.kind.rig.wheelRadius*0.95
             var solid:[(centre:RideVector,radius:Double)]=[(bike.rearWheelPosition,wheel),(bike.frontWheelPosition,wheel),(bike.chassisPosition,0.28)]
@@ -100,7 +125,7 @@ extension RideView {
                 crashCamShift += (max(-20,min(30,target))-crashCamShift)*min(1,dt*6)
             }
             updateCamera(dt)
-            crashTime += dt
+            crashTime += dt/slow
             if crashTime>2.6 { mode = .result; syncState() }
         }
         if mode == .riding || mode == .crashing {

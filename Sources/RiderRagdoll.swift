@@ -26,7 +26,7 @@ final class RiderRagdoll {
     private let route:Int
     /// The fork road the rider fell on (0 ground, 1 elevated).
     var lane=0
-    private var age=0.0,touching=false
+    private var age=0.0,touching=false,rolled=false
     private static let step=1.0/240.0
 
     init(pose:RiderPose,origin:RideVector,pitch:Double,velocity:RideVector,angularVelocity:Double,route:Int) {
@@ -185,6 +185,12 @@ final class RiderRagdoll {
                 let tangent=RideVector(normal.y,-normal.x)
                 let originalNormal=Self.dot(incoming[i],normal)
                 let correctedNormal=Self.dot(v,normal)
+                // A head or shoulder striking the ground at speed throws the legs over it: the rider rolls instead of sliding straight.
+                if (i == 2 || i == 1) && originalNormal < -3 && !rolled {
+                    rolled=true
+                    let kick=min(4.0,-originalNormal*0.45),forward=particles[0].velocity.x>=0 ? 1.0 : -1.0
+                    for leg in [0,5,6,7,8] { particles[leg].velocity += RideVector(forward*kick*0.5,kick) }
+                }
                 let bounce=originalNormal < -1.5 ? min(6.0,-originalNormal*0.40) : 0
                 // Remove inward contact velocity and apply a small impact bounce.
                 v += normal*(max(bounce,correctedNormal)-correctedNormal)

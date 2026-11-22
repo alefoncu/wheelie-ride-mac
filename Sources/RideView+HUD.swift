@@ -107,18 +107,21 @@ extension RideView {
 
         // MARK: Top centre: the balance meter (wheelie or stoppie)
         let meterW = 200.0
-        func balanceMeter(title: String, value: String, fraction: Double, warning: Bool, limitText: Bool) {
+        func balanceMeter(title: String, value: String, fraction: Double, warning: Bool, limitText: Bool, zone: ClosedRange<Double>? = nil, inZone: Bool = false) {
             let h = 66 + (rs - 1) * 30
             art.glass(cx - meterW / 2, margin, meterW, h, 18, strong: strong)
             art.text(title, cx, margin + 9, 11, dim, .medium, center: true)
             art.text(value, cx, margin + 9 + 14 * rs, 25, .white, .semibold, center: true, mono: true)
-            art.meter(cx - meterW / 2 + pad, margin + h - 14, meterW - 2 * pad, fraction, warning ? access.warn : .white, height: 4)
+            let barX = cx - meterW / 2 + pad, barW = meterW - 2 * pad
+            // The mastery zone: stay inside it and the trick pays extra.
+            if let zone { art.box(barX + barW * zone.lowerBound, margin + h - 17, barW * (zone.upperBound - zone.lowerBound), 10, NSColor.systemGreen.withAlphaComponent(inZone ? 0.85 : 0.45), 3) }
+            art.meter(barX, margin + h - 14, barW, fraction, warning ? access.warn : .white, height: 4)
             if limitText && access.noColorOnly { art.text("¡Límite!", cx, margin + h + 6, 10, .white, .bold, center: true) }
         }
         if bike.isWheelie && bike.wheelieDistance > 0.2 {
-            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / bike.noseLimit, warning: bike.wheelieBalance > 1.0, limitText: bike.wheelieBalance > 1.0)
+            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / bike.noseLimit, warning: bike.wheelieBalance > 1.0, limitText: bike.wheelieBalance > 1.0, zone: (0.8 * bike.wheelieTip / bike.noseLimit)...(bike.wheelieTip / bike.noseLimit), inZone: bike.inMasteryZone)
         } else if bike.isStoppie && bike.stoppieDistance > 0.2 {
-            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / -bike.tailLimit, warning: bike.stoppieBalance > 0.85, limitText: false)
+            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / -bike.tailLimit, warning: bike.stoppieBalance > 0.85, limitText: false, zone: (0.6 * bike.stoppieTip / -bike.tailLimit)...(0.95 * bike.stoppieTip / -bike.tailLimit), inZone: bike.inMasteryZone)
         }
 
         // MARK: Centre: guidance, in a stack of capsules below the meter

@@ -66,6 +66,8 @@ struct RideScore {
     static func stoppie(metres: Double) -> Double { max(0, metres) * 30 }
     static func jump(airTime: Double, height: Double) -> Double { airTime >= 0.35 ? airTime * 80 + max(0, height) * 120 : 0 }
     static func flips(_ count: Int) -> Double { Double(max(0, count)) * 400 }
+    /// Extra points per second for holding a wheelie or stoppie in its mastery zone.
+    static func mastery(seconds: Double) -> Double { seconds.isFinite ? max(0, seconds) * 45 : 0 }
     static let coneDodge = 30.0
     static let overtake = 80.0
     static func noHands(seconds: Double) -> Double { max(0, seconds) * 40 }

@@ -82,6 +82,7 @@ extension RideView {
         if wheelie>lastWheelie { report.wheelieMetres+=wheelie-lastWheelie }
         if stoppie>lastStoppie { report.stoppieMetres+=stoppie-lastStoppie }
         lastWheelie=wheelie; lastStoppie=stoppie
+        if bike.inMasteryZone { score.accrue(bike.isWheelie ? .wheelie : .stoppie,points:RideScore.mastery(seconds:dt)) }
         if noHandsHeld && bike.speed>6 && (bike.rearContact || bike.frontContact) {
             report.noHandsSeconds+=dt; score.accrue(.noHands,points:RideScore.noHands(seconds:dt))
         }

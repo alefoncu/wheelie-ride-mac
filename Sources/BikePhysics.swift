@@ -100,6 +100,12 @@ final class BikePhysics {
     var noseLimit:Double { wheelieTip+assist.tipMargin }
     var tailLimit:Double { -(stoppieTip+assist.tipMargin) }
     /// 0 level ... 1 at the tipping point (more is past it), for the balance meter and the assists.
+    /// Holding a wheelie close to its balance point (80-100 % of it) or a stoppie in its steady band is the skilled way to do them, and pays extra.
+    var inMasteryZone:Bool {
+        if isWheelie && !crashed { return wheelieBalance>=0.8 && wheelieBalance<=1.0 }
+        if isStoppie { return stoppieBalance>=0.6 && stoppieBalance<=0.95 }
+        return false
+    }
     var wheelieBalance:Double { max(0,angle)/wheelieTip }
     var stoppieBalance:Double { max(0,-angle)/stoppieTip }
     /// How wet the road is, 0...1: up to 25 % less grip in a downpour.

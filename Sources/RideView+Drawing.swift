@@ -151,10 +151,16 @@ extension RideView {
             }
         } }
         drawSecrets(ppm:ppm,camY:camY)
+        for k in skids {
+            let ax=art.focusX+(k.x0-camX)*ppm,bx=art.focusX+(k.x1-camX)*ppm
+            if bx < -20 || ax>sceneWidth+20 { continue }
+            let ay=art.ground(k.x0,at:camX,cameraY:camY,route:bike.route,lane:bike.lane)+2,by=art.ground(k.x1,at:camX,cameraY:camY,route:bike.route,lane:bike.lane)+2
+            art.line(ax,ay,bx,by,3,NSColor.black.withAlphaComponent(0.32*min(1,k.life/4)))
+        }
         for p in dust {
             let x=art.focusX+(p.x-camX)*ppm,y=art.ground(p.x,at:camX,cameraY:camY,route:bike.route)-p.y*ppm
             let size=2+(1-p.life/p.maxLife)*10
-            art.ellipse(x-size,y-size,size*2,size,NSColor(hex:bike.route==0 ? 0xCFD0C7 : bike.route==3 ? 0xFFFFFF : bike.route==4 ? 0xB8C0C8 : 0xD6BD91,alpha:(p.life/p.maxLife)*0.17))
+            art.ellipse(x-size,y-size,size*2,size,p.smoke ? NSColor(hex:0x3A3A3C,alpha:(p.life/p.maxLife)*0.32) : NSColor(hex:bike.route==0 ? 0xCFD0C7 : bike.route==3 ? 0xFFFFFF : bike.route==4 ? 0xB8C0C8 : 0xD6BD91,alpha:(p.life/p.maxLife)*0.17))
         }
         RideProfile.section("rival") { for (index,run) in rivalRuns.enumerated() { let r=run.bike
             if !rivalIsVisible(r) { continue }
@@ -208,6 +214,16 @@ extension RideView {
             if let companion=passengerRagdoll { art.drawRider(companion.displayPose,units:ppm,kind:bike.kind,passenger:true,detached:true) }
             if let ragdoll { art.drawRider(ragdoll.displayPose,units:ppm,kind:bike.kind,detached:true) }
             NSGraphicsContext.restoreGraphicsState()
+        }
+        // Wind streaks make speed readable: nothing below about 65 km/h, a rushing sky above 150.
+        if !access.reduceMotion && bike.speed>18 {
+            let strength=min(1,(bike.speed-18)/34),count=6+Int(strength*14)
+            for k in 0..<count {
+                let r1=art.hash(Double(k)*7.31+1),r2=art.hash(Double(k)*3.17+9)
+                let y=sceneHeight*(0.10+0.48*r1),length=50+bike.speed*(3+3*r2)
+                let travel=sceneWidth+length+200,x=sceneWidth+100-((animationTime*(900+bike.speed*40*(0.6+r2))+r1*5000).truncatingRemainder(dividingBy:travel))
+                art.line(x,y,x+length,y,1+r2*1.2,NSColor.white.withAlphaComponent(0.08+0.2*strength*(0.4+0.6*r1)))
+            }
         }
         RideProfile.section("lluvia") { art.weather(intensity:weather.rain,time:animationTime) }
     }

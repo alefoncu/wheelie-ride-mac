@@ -446,6 +446,31 @@ import Foundation
             check(!b.crashed && held>90,"A stoppie at 72 km/h must be holdable for over three quarters of a second: \(kind) held \(held) frames, crashed \(b.crashed)")
             check(b.angle > b.tailLimit+0.2,"A held stoppie settles well short of the point of flipping: \(kind) angle \(b.angle)")
         }
+        // Regression of feel: things that only showed up when measured, kept as fixed limits.
+        do {
+            for kind in [BikeKind.sport,.commuter,.motocross] {
+                // Hard braking from 86 km/h on flat road stops in a sensible distance and the front tyre keeps contact (no wheel hop).
+                let b=BikePhysics();b.kind=kind;b.route=0;b.x=300;b.speed=24
+                for _ in 0..<6 {step(b,gas:false)}
+                let start=b.x;var frames=0,flicks=0,wasFront=true
+                while b.speed>0.2 && frames<4000 {step(b,gas:false,brake:true);frames+=1;if b.frontContact != wasFront {flicks+=1;wasFront=b.frontContact}}
+                check(b.x-start<56,"Braking distance from 86 km/h must stay realistic: \(kind) \(b.x-start) m")
+                check(flicks<=14,"The front tyre must not hop under braking: \(kind) lost contact \(flicks) times")
+                // A wheelie never goes past the point of no return without falling, and the squat stays inside the usable stroke.
+                let w=BikePhysics();w.kind=kind;w.reset()
+                var worst = -1.0; var squat = 0.0
+                for i in 0..<900 where !w.crashed {step(w,back:i>200,forward:false);worst=max(worst,w.angle-w.noseLimit);squat=max(squat,w.rearCompression/(w.kind.rig.rearTravel*w.usableTravelShare))}
+                check(worst<0.2,"A wheelie must fall once past the tipping margin, not keep rotating: \(kind) \(worst)")
+                check(squat<=1.0001,"Rear squat stays inside the usable stroke: \(kind) \(squat)")
+            }
+            // Mastery zone: not at rest, yes when a wheelie is held near its balance point.
+            let m=BikePhysics();m.kind = .sport;m.reset()
+            check(!m.inMasteryZone,"No mastery zone at rest")
+            for _ in 0..<240 {step(m)}
+            var inZone=false
+            for _ in 0..<900 where !m.crashed {step(m,back:m.wheelieBalance<0.9,forward:m.wheelieBalance>0.97);if m.inMasteryZone {inZone=true}}
+            check(inZone,"Holding a wheelie near its balance point must reach the mastery zone")
+        }
         // Actuator response must take time; tyre forces must respect each axle's
         // finite grip rather than applying a speed subtraction on button press.
         for kind in BikeKind.allCases {
