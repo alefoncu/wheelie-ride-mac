@@ -338,7 +338,9 @@ final class BikePhysics {
         // Include downhill gravity before limiting brake force, so a stopped
         // vehicle stays held when the available tyre grip supports it.
         let braking=min(availableBraking,max(0,speed/dt+freeAcceleration))
-        let horizontalAcceleration=freeAcceleration-braking
+        // A wreck scrapes along the road: plastic and metal on the ground slow it at about half a g, whatever the brakes do.
+        let wreckDrag=(crashed && height<0.5) ? 6.5 : 0
+        let horizontalAcceleration=freeAcceleration-braking-min(wreckDrag,speed/dt)
         if !settling {
             // Uphill with no drive and too little brake force, the bike rolls
             // backwards instead of sticking to the slope. Any brake holds it.
@@ -437,7 +439,7 @@ final class BikePhysics {
             else { stoppieDistance=0 }
             if !crashed { distance=max(distance,origin.x);coins=Int(max(0,distance)/80) }
             // A bike may rotate freely in the air; it crashes when it touches down badly.
-            if !crashed && (rearContact || frontContact) && (angle>noseLimit || angle<tailLimit) { crashed=true;speed *= 0.35;angularVelocity *= 0.6 }
+            if !crashed && (rearContact || frontContact) && (angle>noseLimit || angle<tailLimit) { crashed=true;speed *= 0.85;angularVelocity *= 0.6 }
             if !rearContact && !frontContact {
                 airTime+=dt;airRotation+=angularVelocity*dt
                 if !crashed {
@@ -449,7 +451,7 @@ final class BikePhysics {
                 airPeak=max(airPeak,rearY-Self.ground(rearNow.x,route:route,lane:lane)-rig.wheelRadius)
             } else if airTime>0 {
                 let turns=(spinYaw/(2*Double.pi)).rounded(),misalignment=abs(spinYaw-turns*2*Double.pi)
-                if !crashed && misalignment>1.1 { crashed=true;speed *= 0.35;angularVelocity *= 0.6 }
+                if !crashed && misalignment>1.1 { crashed=true;speed *= 0.85;angularVelocity *= 0.6 }
                 if !crashed && airTime>=0.25 {
                     lastSpins=Int(abs(turns))
                     lastAirTime=airTime;lastAirHeight=airPeak

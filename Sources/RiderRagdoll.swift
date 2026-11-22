@@ -67,6 +67,16 @@ final class RiderRagdoll {
         }
     }
 
+    /// Velocity the rider leaves the bike with. Nose up, the bike goes out from under them and they fall off the back; nose down,
+    /// they are thrown over the bars. Either way they separate from the bike instead of staying pinned to the wreck.
+    static func ejectionVelocity(forwardSpeed v:Double,vertical vy:Double,angle:Double)->RideVector {
+        let fv=v.isFinite ? max(0,v) : 0,vv=vy.isFinite ? vy : 0
+        let direction=angle>0 ? -1.0 : 1.0
+        let strength=abs(angle)>0.5 ? 1.0 : 0.45
+        let relative=min(5,1.5+0.12*fv)*strength
+        return RideVector(max(0,min(38,fv+direction*relative)),max(-6,min(4,vv))+1.2*strength)
+    }
+
     var pose:RiderPose {
         let p=particles.map(\.position)
         return RiderPose(hip:p[0],shoulder:p[1],neck:p[1]+(p[2]-p[1])*0.275,head:p[2],
@@ -179,7 +189,7 @@ final class RiderRagdoll {
                 // Remove inward contact velocity and apply a small impact bounce.
                 v += normal*(max(bounce,correctedNormal)-correctedNormal)
                 var parallel=Self.dot(v,tangent)
-                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.58 : 0.95)*9.81*h   // slides while fast, grips when nearly stopped
+                let friction=(abs(Self.dot(v,tangent))>1.6 ? 0.45 : 0.95)*9.81*h   // slides while fast, grips when nearly stopped
                 parallel=parallel>0 ? max(0,parallel-friction) : min(0,parallel+friction)
                 v=normal*Self.dot(v,normal)+tangent*parallel
             }

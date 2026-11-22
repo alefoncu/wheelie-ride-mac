@@ -68,7 +68,7 @@ extension RideView {
             if bike.crashed {
                 let pose=RiderRig.solve(vehicle:bike.kind.rig,lean:riderLean,lift:riderLift,pedalPhase:pedalPhase,cycling:bike.kind == .bmx)
                 // The rider leaves with what they were carrying (never less than the bike's own speed), and only a part of the bike's spin.
-                let velocity=RideVector(max(0,min(38,max(riderVelocity.x,previousSpeed*0.7))),max(-6,min(4,riderVelocity.y)))
+                let velocity=RiderRagdoll.ejectionVelocity(forwardSpeed:max(riderVelocity.x,previousSpeed*0.85),vertical:riderVelocity.y,angle:bike.angle)
                 let spin=max(-7,min(7,bike.angularVelocity*0.8))
                 ragdoll=RiderRagdoll(pose:pose,origin:bike.chassisPosition,pitch:bike.pitch,velocity:velocity,angularVelocity:spin,route:bike.route)
                 if art.passenger && bike.kind.supportsPassenger {
@@ -101,7 +101,7 @@ extension RideView {
             }
             updateCamera(dt)
             crashTime += dt
-            if crashTime>1.8 { mode = .result; syncState() }
+            if crashTime>2.6 { mode = .result; syncState() }
         }
         if mode == .riding || mode == .crashing {
             for i in dust.indices { dust[i].x += dust[i].vx*dt; dust[i].y += dust[i].vy*dt; dust[i].vy -= 2*dt; dust[i].life -= dt }

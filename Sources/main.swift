@@ -998,7 +998,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.start(); game.keys=[126,123]
         for _ in 0..<1200 where game.mode == .riding { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .crashing && game.ragdoll != nil, "A real over-rotation must detach the rider")
-        for _ in 0..<150 { game.advanceFrame(1/60) }
+        for _ in 0..<210 { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .result && game.ragdoll != nil, "Crash dynamics must reach the result state")
         checkBar(.result); game.garage(); checkBar(.garage)
         // ---- Accessibility, controls, feedback, content and system links (6.34) ----
@@ -1021,7 +1021,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(game.secretsFound.contains("s.0.0"),"Secrets persist")
         game.bike.route=0; game.bike.kind = .sport; game.challengeKind = .free; game.start()
         for _ in 0..<5400 where game.mode == .riding { game.keys=[126]; game.advanceFrame(1/60) }
-        for _ in 0..<150 where game.mode == .crashing { game.advanceFrame(1/60) }
+        for _ in 0..<210 where game.mode == .crashing { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .result && game.samples.count>8,"A finished run records chart samples")
         diagnosticCheck(!game.chartView.isHidden && game.chartView.samples.count == game.samples.count && !RideRunChart.summary(game.samples).isEmpty,"The result panel shows the chart")
         diagnosticCheck(game.score.total == 0 || !RideLeaderboard.load(game.prefs,route:0).isEmpty,"A scored run enters the leaderboard")

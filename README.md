@@ -1,4 +1,4 @@
-# Wheelie Ride 6.60 · macOS
+# Wheelie Ride 6.61 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.60)
+## Esta versión (6.61)
+
+**6.61 · la caída, rehecha.** Antes, al caer, la moto perdía el 65 % de su velocidad de golpe y el piloto salía casi parado contra ella: los dos quedaban amontonados y quietos en medio segundo. Ahora el piloto sale despedido según cómo caes: con el morro arriba (un caballito que se pasa) se cae por detrás mientras la moto da la vuelta y sigue por delante; con el morro abajo sale por encima del manillar. La moto siniestrada conserva casi toda su velocidad y la pierde rozando con el suelo (medio g), y el piloto se desliza con su propio rozamiento (unos 7 m a ~50 km/h) en vez de frenar de golpe. La escena de la caída dura 2,6 s en lugar de 1,8 para verla entera. Nueva herramienta de desarrollo: `WheelieRide --physicsshots <carpeta> --crashclose` dibuja tres caídas de cerca con la física real. Lo de 6.60:
 
 **6.60 · invertido sostenible, caballito que cuenta en el aire y caída más viva.** *Invertido:* antes, con freno y peso delante, la moto pasaba de levantar la rueda trasera a caer de cabeza en unos 0,7 s, sin margen de reacción. Ahora el par de vuelco se atenúa al acercarse al punto de vuelco, como cuando un piloto dosifica el freno: se puede sostener un invertido estable (unos 30°) y dura hasta que la moto se detiene (de ~0,7 s a 8 m/s a más de 3 s a 100 km/h); solo se cae si lo fuerzas más allá del punto de vuelco. *Caballito:* sigue contando mientras la rueda delantera no toque el suelo, aunque saltes con el morro arriba y la trasera se separe del asfalto (no cuenta si haces una voltereta completa). *Suspensión:* la horquilla y el amortiguador cuelgan por debajo de su posición de reposo, como los reales, de modo que la rueda sigue el suelo cuando el chasis cabecea y ya no «bota» al frenar; el tope de fondo de carrera amortigua en vez de rebotar los aterrizajes duros. *Piloto en la caída:* en el aire patalea y los brazos buscan el suelo, rebota más al impactar y se afloja al quedarse sin velocidad. Lo de 6.59:
 
