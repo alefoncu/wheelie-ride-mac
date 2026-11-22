@@ -61,10 +61,14 @@ if [[ "${1:-}" == "--install" ]]; then
   if [[ -e "$INSTALL" ]]; then
     ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INSTALL/Contents/Info.plist")
     [[ "$ID" == "com.scratch.wheelieride.mac" ]] || { echo 'La app existente no es Wheelie Ride.' >&2; exit 1; }
-    BACKUP="$PWD/build/Backups/Wheelie Ride-$(date +%Y%m%d-%H%M%S).app"
-    mv "$INSTALL" "$BACKUP"
+    # The backup is a zip: any folder that looks like an app gets registered by macOS (Launchpad, Spotlight, icons), one entry per copy.
+    BACKUP="$PWD/build/Backups/Wheelie Ride-$(date +%Y%m%d-%H%M%S).zip"
+    ditto -c -k --keepParent "$INSTALL" "$BACKUP"
+    unzip -tq "$BACKUP" >/dev/null || { echo 'No se pudo verificar la copia de seguridad; no se instala.' >&2; rm -f "$BACKUP"; exit 1; }
+    rm -rf "$INSTALL"
     echo "Versión anterior conservada en $BACKUP"
   fi
   mv "$STAGE" "$INSTALL"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$INSTALL" >/dev/null 2>&1 || true   # fresh registration, so the Dock and Finder show the current icon
   open "$INSTALL"
 fi

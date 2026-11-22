@@ -18,7 +18,7 @@ Se salta la instalación solo si el commit no toca la app (solo README, document
    ./build.sh --install
    ```
 
-   El script compila para la arquitectura del Mac, firma, **guarda la versión anterior en `build/Backups/`**, instala en `~/Applications/Wheelie Ride.app` y la abre. No toca las preferencias ni los récords.
+   El script compila para la arquitectura del Mac, firma, **guarda la versión anterior en `build/Backups/` (como `.zip`, para que macOS no la registre como app)**, instala en `~/Applications/Wheelie Ride.app` y la abre. No toca las preferencias ni los récords.
 5. Confirmar: `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ~/Applications/Wheelie\ Ride.app/Contents/Info.plist` debe dar la versión del commit, y `pgrep -x WheelieRide` debe mostrar que está abierta.
 6. Decir al usuario en el resumen final que la app quedó instalada (versión y ruta de la copia de seguridad), o por qué no se pudo.
 
@@ -28,7 +28,7 @@ Cada cambio visible de la app sube la versión en `build.sh` (`CFBundleShortVers
 
 ### Si algo sale mal
 
-- **La instalación falla o la app no abre:** restaurar la copia más reciente de `build/Backups/` (mover `Wheelie Ride-<fecha>.app` a `~/Applications/Wheelie Ride.app`) y avisar al usuario.
+- **La instalación falla o la app no abre:** restaurar la copia más reciente de `build/Backups/` (descomprimir `Wheelie Ride-<fecha>.zip` con `ditto -x -k` en `~/Applications`) y avisar al usuario.
 - **El icono antiguo sigue en el Dock o Finder:** es la caché de iconos de macOS; `killall Dock` la refresca.
 - `build/` está en `.gitignore`: las copias de seguridad no se versionan y pueden borrarse a mano cuando ocupen demasiado.
 
