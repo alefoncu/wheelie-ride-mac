@@ -1,4 +1,4 @@
-# Wheelie Ride 6.61 · macOS
+# Wheelie Ride 6.62 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.61)
+## Esta versión (6.62)
+
+**6.62 · invertido más marcado.** Con freno y peso delante la rueda trasera subía despacio y se quedaba en unos 30°; ahora sube con más decisión y se sostiene en unos 40-45° (la moto de calle llega a ~45°, la BMX a ~45° también pero con una palanca más suave para que no se pase), siempre por debajo del punto de vuelco, y dura hasta que la moto se detiene. Solo con freno (sin peso delante) sigue sin levantar la trasera, para que una frenada normal no cuente como invertido. Lo de 6.61:
 
 **6.61 · la caída, rehecha.** Antes, al caer, la moto perdía el 65 % de su velocidad de golpe y el piloto salía casi parado contra ella: los dos quedaban amontonados y quietos en medio segundo. Ahora el piloto sale despedido según cómo caes: con el morro arriba (un caballito que se pasa) se cae por detrás mientras la moto da la vuelta y sigue por delante; con el morro abajo sale por encima del manillar. La moto siniestrada conserva casi toda su velocidad y la pierde rozando con el suelo (medio g), y el piloto se desliza con su propio rozamiento (unos 7 m a ~50 km/h) en vez de frenar de golpe. La escena de la caída dura 2,6 s en lugar de 1,8 para verla entera. Nueva herramienta de desarrollo: `WheelieRide --physicsshots <carpeta> --crashclose` dibuja tres caídas de cerca con la física real. Lo de 6.60:
 

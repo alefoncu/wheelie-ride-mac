@@ -364,12 +364,12 @@ final class BikePhysics {
         // A stoppie is held by dosing the front brake: once the tail is well up the lever is eased, so braking alone settles
         // at a steady angle and the stoppie ends when the speed runs out. Only leaning further forward takes it over the bars.
         let stoppieEase:Double
-        if !rearContact && frontContact && angle<0 { let u=max(0,min(1,(stoppieBalance-0.3)/0.45)); stoppieEase=1-u*u*(3-2*u) } else { stoppieEase=1 }
+        if !rearContact && frontContact && angle<0 { let u=max(0,min(1,(stoppieBalance-0.4)/0.4)); stoppieEase=1-u*u*(3-2*u) } else { stoppieEase=1 }
         let transfer=totalMass*(drive*0.95*liftFade-braking*0.72*stoppieEase)*(rig.centerOfMass.y+rig.wheelRadius)
         // A deliberate front-brake + forward weight transfer loads the front
         // tyre and unloads the rear through chassis torque, never wheel offsets.
         let stoppieIntent=forward && (brake || frontBrake) && frontContact && speed>1.0 && angle<0.12
-        let forwardLever=stoppieIntent ? 0.65 : 0.22+0.58*max(0,min(1,angle/0.35))
+        let forwardLever=stoppieIntent ? (kind == .bmx ? 0.5 : 0.8) : 0.22+0.58*max(0,min(1,angle/0.35))
         let shiftLever=riderShift>0 ? forwardLever : (kind == .commuter || kind == .bmx ? 0.40 : 0.37)
         let riderTorque = -riderShift*totalMass*9.81*shiftLever*(riderShift>0 ? stoppieEase : 1)
         // Trick flips: with T held in the air the rider's weight shift becomes a
