@@ -44,13 +44,13 @@ extension RideRenderer {
     /// A keyboard key in front of its label. Returns the total width drawn.
     @discardableResult
     func keycap(_ key: String, _ label: String, x: Double, y: Double, draw: Bool = true) -> Double {
-        let kw = max(22, textWidth(key, 11, .semibold) + 14), kh = 21.0
-        let lw = textWidth(label, 12, .medium)
+        let kw = max(22, textWidth(key, 13, .semibold) + 14), kh = 21.0 * max(1, textScale)
+        let lw = textWidth(label, 13, .medium)
         if draw {
             box(x, y + 1.5, kw, kh, NSColor(white: 0, alpha: 0.38), 6)
             box(x, y, kw, kh, NSColor(white: 0.93, alpha: 0.96), 6)
-            text(key, x + kw / 2, y + 3.5, 11, NSColor(white: 0.12, alpha: 1), .semibold, center: true)
-            text(label, x + kw + 7, y + 3, 12, NSColor.white.withAlphaComponent(0.9), .medium)
+            text(key, x + kw / 2, y + 2.5, 13, NSColor(white: 0.12, alpha: 1), .semibold, center: true)
+            text(label, x + kw + 7, y + 2.5, 13, NSColor.white.withAlphaComponent(0.9), .medium)
         }
         return kw + 7 + lw
     }

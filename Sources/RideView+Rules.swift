@@ -16,9 +16,9 @@ extension RideView {
         passedObstacles.removeAll(); splitDeltas.removeAll(); splitText=""; splitAge=99
         report=RunReport(); reported=false; runNotes.removeAll(); riderHandsOff=0; riderSuperman=0; supermanTime=0; lastSupermanTime=0; airborneWas=false
         tutorial=RideTutorial(); tutorialToast=""; tutorialToastAge=99; lapTimes.removeAll(); lapStart=0
-        toasts.removeAll(); toastedIDs.removeAll(); toastClock=0; lastBanked=0; lastMultiplier=1; slowBudget=0.5; celebrate=0; commentClock=0; announcedFork=nil; nearLimitAnnounced=false
-        if assistActive { toasts.append(Toast(text:"Ayuda de equilibrio activada: se desactiva al completar una buena vuelta",age:0)) }
-        weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; samples.removeAll(); sampleClock=0; contentSettled=false
+        toasts.removeAll(); lastBanked=0; lastMultiplier=1; slowBudget=0.5; celebrate=0; announcedFork=nil; nearLimitAnnounced=false
+        if assistActive { toasts.append(Toast(text:"Ayuda de equilibrio",age:0)) }
+        weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; contentSettled=false
     }
     /// One rival in a duel, three on the circuit (around the chosen level), each with its own vehicle and seed.
     func startRival() {
@@ -54,33 +54,15 @@ extension RideView {
         for event in overtakeTracker.update(player:bike.distance,rivals:rivalEntries) {
             if event.playerPassed {
                 score.add(.overtake,points:RideScore.overtake,label:"Adelantamiento")
-                toasts.append(Toast(text:"Adelantas al rival \(event.rival+1) · vas \(racePosition)º",age:0)); audio.play(.combo,intensity:0.6)
-            } else { toasts.append(Toast(text:"El rival \(event.rival+1) te adelanta · vas \(racePosition)º",age:0)) }
+                toasts.append(Toast(text:"Adelantas · \(racePosition)º",age:0)); audio.play(.combo,intensity:0.6)
+            } else { toasts.append(Toast(text:"Te adelantan · \(racePosition)º",age:0)) }
             if toasts.count>3 { toasts.removeFirst(toasts.count-3) }
         }
     }
-    /// The run as it stands now, for previewing rewards before it ends.
-    var liveReport:RunReport {
-        var r=report
-        r.distance=bike.distance; r.score=score.total; r.bestCombo=max(r.bestCombo,score.bestChain); r.endless=bike.endless
-        r.finished=bike.finished; r.crashed=bike.crashed
-        return r
-    }
-    /// Pop a toast the moment an achievement or mission is within reach. Coins are paid when the run ends.
+    /// Short in-ride messages fade out; achievements and missions wait for the results screen.
     func updateToasts(_ dt:Double) {
         for i in toasts.indices { toasts[i].age+=dt }
         toasts.removeAll { $0.age>4 }
-        toastClock+=dt
-        guard toastClock>=0.4,mode == .riding else { return }
-        toastClock=0
-        let live=liveReport
-        for a in stats.preview(live) where !toastedIDs.contains("a."+a.id) {
-            toastedIDs.insert("a."+a.id); toasts.append(Toast(text:"Logro: \(a.title)"+(a.reward>0 ? " (+\(a.reward))" : ""),age:0)); audio.play(.chime)
-        }
-        for m in missions.preview(live) where !toastedIDs.contains("m."+m.title) {
-            toastedIDs.insert("m."+m.title); toasts.append(Toast(text:"Misión cumplida: \(m.title) (+\(m.reward))",age:0)); audio.play(.chime)
-        }
-        if toasts.count>3 { toasts.removeFirst(toasts.count-3) }
     }
     func updateScoring(_ dt:Double) {
         defer { updateToasts(dt) }
@@ -136,7 +118,7 @@ extension RideView {
                 let time=elapsed-lapStart; lapStart=elapsed; lapTimes.append(time)
                 let delta=challenges.timeDelta(elapsed:elapsed,atDistance:Double(lap)*BikePhysics.circuitLength)
                 splitDeltas.append(delta)
-                splitText=String(format:"Vuelta %d · %d:%04.1f",lap,Int(time)/60,time.truncatingRemainder(dividingBy:60))+(delta.map { String(format:" · %+.1f s vs fantasma",$0) } ?? "")
+                splitText=String(format:"Vuelta %d · %d:%04.1f",lap,Int(time)/60,time.truncatingRemainder(dividingBy:60))+(delta.map { String(format:" · %+.1f s",$0) } ?? "")
                 splitAge=0
             }
         } else {
@@ -146,7 +128,7 @@ extension RideView {
             if zoneIndex>lastStage {
                 lastStage=zoneIndex
                 let level=1+Int(bike.x/600)
-                splitText=(zoneIndex%2 == 0 ? "Nivel \(level) · " : "")+"Zona: \(BikePhysics.zone(zoneIndex).title)"
+                splitText=zoneIndex%2 == 0 ? "Nivel \(level)" : ""
                 splitAge=0
             }
         } else {
@@ -155,7 +137,7 @@ extension RideView {
             lastStage=stage
             let delta=challenges.timeDelta(elapsed:elapsed,atDistance:Double(stage)*BikePhysics.finish/4)
             splitDeltas.append(delta)
-            splitText=delta.map { String(format:"Tramo %d · %+.1f s vs fantasma",stage,$0) } ?? "Tramo \(stage) completado"
+            splitText=delta.map { String(format:"%+.1f s",$0) } ?? ""
             splitAge=0
         }
         }
@@ -163,14 +145,14 @@ extension RideView {
         // Forks: remember that the elevated road was taken, and pay it out when the roads join again.
         if let f=BikePhysics.fork(containing:bike.x) { forkEnd=f.end; if bike.lane == 1 { forkHigh=true } }
         else if let end=forkEnd,bike.x>end {
-            if forkHigh { score.add(.jump,points:150,label:"Camino alto completado"); splitText="Camino alto completado · +150"; splitAge=0 }
+            if forkHigh { score.add(.jump,points:150,label:"Camino alto completado"); splitText="Camino alto · +150"; splitAge=0 }
             forkEnd=nil; forkHigh=false
         }
         splitAge+=dt
         // Banking a chain pays out with a coin sound; each rise of the multiplier ticks higher.
         if score.banked>lastBanked {
             audio.play(.coin)
-            if score.banked-lastBanked>=500 { celebrate=0.9; say(.bankedBig(score.banked-lastBanked)) }
+            if score.banked-lastBanked>=500 { celebrate=0.9 }
         }
         lastBanked=score.banked
         if score.multiplier>lastMultiplier+0.01 { audio.play(.combo,intensity:min(1,(score.multiplier-1)/2)) }

@@ -109,7 +109,7 @@ final class AccessibilitySheet {
         more.addArrangedSubview(check("Ayuda automática tras caídas seguidas", game.access.dynamicAssist, "Activa el equilibrio asistido tras tres caídas cortas y lo retira al completar una buena vuelta. No actúa en Experto.") { [game] in game.access.dynamicAssist = $0; game.applyAccess() })
         more.addArrangedSubview(check("Cámara lenta al borde de la caída", game.access.slowMotion, "Un instante de cámara lenta cuando el caballito llega al límite. Se desactiva con Reducir movimiento.") { [game] in game.access.slowMotion = $0; game.applyAccess() })
         more.addArrangedSubview(check("Tono de equilibrio (sube con el ángulo del caballito)", game.access.balanceTone, "Un sonido que sube de tono con el caballito y vibra cerca del límite, para jugar sin mirar.") { [game] in game.access.balanceTone = $0; game.applyAccess() })
-        more.addArrangedSubview(check("Frases del comentarista", game.access.commentary, "Frases breves tras caídas y buenas rachas.") { [game] in game.access.commentary = $0; game.applyAccess() })
+        more.addArrangedSubview(check("Frases del comentarista", game.access.commentary, "Una frase breve en el resultado.") { [game] in game.access.commentary = $0; game.applyAccess() })
         more.addArrangedSubview(heading("Sensaciones"))
         more.addArrangedSubview(check("Háptica del trackpad", game.access.haptics, "Pulso al aterrizar, en el punto de equilibrio y al caer.") { [game] in game.access.haptics = $0; game.applyAccess() })
         let padName = game.feedback.controllerName.map { "Mando de juego (\($0) conectado)" } ?? "Mando de juego (ninguno conectado)"

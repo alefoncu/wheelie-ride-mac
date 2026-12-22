@@ -77,7 +77,7 @@ final class RideView: NSView {
     var report=RunReport(), reported=false, runNotes:[String]=[]
     var riderHandsOff=0.0, riderSuperman=0.0
     struct Toast { let text:String; var age:Double }
-    var toasts:[Toast]=[], toastedIDs=Set<String>(), toastClock=0.0
+    var toasts:[Toast]=[]
     var lastBanked=0, lastMultiplier=1.0
     var supermanTime=0.0, lastSupermanTime=0.0, airborneWas=false
     var noHandsHeld:Bool { held(.noHands) }
@@ -128,7 +128,7 @@ final class RideView: NSView {
     /// Short crashes in a row, whether the automatic balance assist is on, and the remaining slow-motion time of this wheelie.
     var crashStreak=0, assistActive=false, slowBudget=0.5, slowFactor=1.0
     /// Seconds left of the rider's celebration (one hand up) and of commentator pacing.
-    var celebrate=0.0, commentClock=0.0, lastComment="", commentSeed=0
+    var celebrate=0.0, lastComment="", commentSeed=0
     var announcedFork:Double?, nearLimitAnnounced=false
     var inBalanceZone=false, lastAnnouncedWheelie=0, announceClock=0.0, lastTutorialStep=0
     lazy var bar = TouchBarController(onHold: { [weak self] action, down in
@@ -136,8 +136,12 @@ final class RideView: NSView {
     }, onCommand: { [weak self] command in
         switch command { case .pause: self?.pause(); case .restart: self?.start(); case .garage: self?.garage(); case .shiftUp:self?.shift(up:true);case .shiftDown:self?.shift(up:false) }
     })
-    var stateOverlay:NSView!, statePanel:NSView!, chartView:RideRunChart!
-    var samples:[RunSample]=[], sampleClock=0.0, contentSettled=false
+    var stateOverlay:NSView!, statePanel:NSView!, homeButton:NSButton!
+    var stateEyebrow:NSTextField!, stateSubtitle:NSTextField!, stateTip:NSTextField!, unlockBar:RideUnlockBar!
+    var panelCentred:NSLayoutConstraint!, panelTrailing:NSLayoutConstraint!, homeWide:NSLayoutConstraint!
+    /// What the results screen needs to remember about the run: the record to beat and why it ended.
+    var runStartBest=0.0, crashTip="", lastObstacleHit = -10.0
+    var contentSettled=false
     var stateTitle:NSTextField!, stateDetail:NSTextField!, continueButton:NSButton!, retryButton:NSButton!
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -242,7 +246,7 @@ final class RideView: NSView {
     func start() { guard window?.attachedSheet == nil else { return }
         // Restarting or retrying inside the lesson keeps the step the player had reached.
         let lesson = mode != .garage && challengeKind == .tutorial && !tutorial.finished ? tutorial : nil
-        NSColorPanel.shared.orderOut(nil); preserveRun(); fallBackToOwned(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); if var lesson { lesson.restartStep(); tutorial=lesson }; runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
+        NSColorPanel.shared.orderOut(nil); preserveRun(); fallBackToOwned(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); if var lesson { lesson.restartStep(); tutorial=lesson }; runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); runStartBest=best; crashTip=""; lastObstacleHit = -10; startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
     func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func pause() {
         guard window?.attachedSheet == nil, mode == .riding || mode == .paused else { return }
@@ -275,7 +279,7 @@ final class RideView: NSView {
     func toggleLane() {
         guard BikePhysics.forksEnabled else { return }
         bike.lanePreference = 1-bike.lanePreference
-        splitText = bike.lanePreference == 1 ? "Camino alto elegido · rampas y saltos" : "Camino normal elegido · obstáculos"; splitAge=0
+        splitText = bike.lanePreference == 1 ? "Camino alto" : "Camino normal"; splitAge=0
         audio.play(.coin)
     }
     override func keyUp(with event:NSEvent) { if event.keyCode == 15 { restartHold=nil; needsDisplay=true }; keys.remove(event.keyCode) }

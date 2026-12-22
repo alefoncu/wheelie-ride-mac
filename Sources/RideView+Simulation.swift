@@ -12,7 +12,7 @@ extension RideView {
         guard step.isFinite,step>=0 else { return }
         let dt=min(0.05,step)
         if mode == .riding || mode == .crashing { animationTime += dt }
-        commentClock=max(0,commentClock-dt); celebrate=max(0,celebrate-dt)
+        celebrate=max(0,celebrate-dt)
         if mode == .riding, let held=restartHold {
             restartHold=held+dt
             if held+dt>=Self.restartHoldTime { start(); return }
@@ -20,16 +20,11 @@ extension RideView {
         if mode == .riding {
             let previousFront=bike.frontWheelPosition,previousRear=bike.rearWheelPosition,previousSpeed=bike.speed,previousVertical=bike.verticalVelocity
             let inputs=effectiveInputs()
+            let wasAirborne = !bike.frontContact && !bike.rearContact
             bike.update(dt,throttle:inputs.throttle,brake:held(.brake),leanBack:inputs.back,leanForward:inputs.forward,jump:held(.jump),frontBrake:held(.frontBrake),rearBrake:held(.rearBrake),trick:held(.stunt),spin:spinHeld,noHands:noHandsHeld)
             elapsed += dt
             updateWeather()
             checkSecrets()
-            sampleClock+=dt
-            if sampleClock>=0.25 && samples.count<2400 {
-                sampleClock=0
-                let air = !bike.frontContact && !bike.rearContact
-                samples.append(RunSample(distance:bike.distance,speed:bike.speed,trick: air ? 3 : bike.isStoppie ? 2 : (bike.isWheelie && bike.angle>0.2) ? 1 : 0))
-            }
             updateRival(dt)
             updateScoring(dt)
             challenges.update(frame:ghostSnapshot(),distance:bike.distance,wheelie:bike.wheelieDistance,
@@ -60,9 +55,9 @@ extension RideView {
                     let ground=BikePhysics.ground(Double(world),route:bike.route),kind=BikePhysics.obstacleKind(at:world)
                     let weight=kind == .barrel ? 1.2 : kind == .log ? 0.8 : 1.0
                     if sweptWheelHit(previousFront,bike.frontWheelPosition,obstacle:RideVector(Double(world),ground),radius:bike.kind.rig.wheelRadius,shape:kind) {
-                        bike.strikeObstacle(front:true,severity:min(1.5,(0.25+bike.speed/18)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleFront); say(.obstacleHit)
+                        bike.strikeObstacle(front:true,severity:min(1.5,(0.25+bike.speed/18)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleFront); lastObstacleHit=elapsed
                     } else if sweptWheelHit(previousRear,bike.rearWheelPosition,obstacle:RideVector(Double(world),ground),radius:bike.kind.rig.wheelRadius,shape:kind) {
-                        bike.strikeObstacle(front:false,severity:min(1.5,(0.2+bike.speed/20)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleRear); say(.obstacleHit)
+                        bike.strikeObstacle(front:false,severity:min(1.5,(0.2+bike.speed/20)*weight)); knockedCones.insert(world); audio.impact(); emitDust(count:5); feedback.play(.obstacleRear); lastObstacleHit=elapsed
                     }
                 }
             }
@@ -85,8 +80,8 @@ extension RideView {
                     let companion=RiderRig.solve(vehicle:bike.kind.rig,lean:riderLean*0.3,lift:riderLift,passenger:true)
                     passengerRagdoll=RiderRagdoll(pose:companion,origin:bike.chassisPosition,pitch:bike.pitch,velocity:velocity,angularVelocity:spin,route:bike.route)
                 }
-                score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>0.5),toast:false) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
-            } else if bike.finished { score.finishRun(); registerRunEnd(crashed:false,distance:bike.distance); if let line=say(.finish(newBest:Double(score.total)>bestScore),toast:false) { runNotes.append(line) }; playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
+                crashTip=tipForCrash(landing:wasAirborne); score.crash(); registerRunEnd(crashed:true,distance:bike.distance); if let line=say(.crash(distance:bike.distance,wasWheelie:bike.angle>0.5)) { runNotes.append(line) }; mode = .crashing; crashTime=0; clearInput(); audio.impact(); emitDust(count:16); feedback.play(.crash); announce("Caída. \(Int(bike.distance)) metros."); saveRun(); syncState()
+            } else if bike.finished { score.finishRun(); registerRunEnd(crashed:false,distance:bike.distance); if let line=say(.finish(newBest:Double(score.total)>bestScore)) { runNotes.append(line) }; playerFinishTime=elapsed; racePosition=RideRace.position(player:playerEntry,rivals:rivalEntries); challenges.raceWon = !rivalRuns.isEmpty && racePosition<=(challengeKind == .circuit ? 2 : 1); mode = .result; clearInput(); feedback.play(.finish); announce("Ruta completada. \(score.total) puntos."); saveRun(); syncState() }
         } else if mode == .crashing {
             // The first instant of the fall plays in slow motion (unless reduced motion is on), then eases back to real time.
             let slow=access.reduceMotion ? 1 : min(1,0.3+crashTime*1.2)

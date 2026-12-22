@@ -19,7 +19,7 @@ extension RideView {
             found.insert(s.id); secretsFound=found
             awardCoins(15); feedback.play(.secret); audio.play(.chime)
             let line="Secreto \(found.count)/\(RideSecrets.all().count) (+15): "+s.note
-            toasts.append(Toast(text:line,age:0)); announce(line)
+            toasts.append(Toast(text:"Secreto +15",age:0)); runNotes.append(line); announce(line)
         }
     }
     /// Stars that are still hidden are drawn as a soft glowing star above the road.

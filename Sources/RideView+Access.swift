@@ -31,14 +31,12 @@ extension RideView {
         if crashed && distance<250 { crashStreak+=1 } else if distance>=600 || !crashed { crashStreak=0; assistActive=false }
         if access.dynamicAssist && difficulty != .realistic && crashStreak>=3 && !assistActive { assistActive=true; runNotes.append("Ayuda de equilibrio activada") }
     }
-    /// Puts a commentator line on screen (at most one every few seconds) and returns it; nil when it is off.
-    @discardableResult func say(_ event:RideCommentary.Event,toast:Bool=true,force:Bool=false)->String? {
+    /// A commentator line for the results screen; nil when it is off. Nothing interrupts the ride.
+    func say(_ event:RideCommentary.Event)->String? {
         guard access.commentary else { return nil }
-        if toast && !force && commentClock>0 { return nil }
         commentSeed+=1
         let text=RideCommentary.line(for:event,seed:commentSeed &+ stats.totals.runs,avoiding:lastComment)
         lastComment=text
-        if toast { commentClock=6; toasts.append(Toast(text:text,age:0)); if toasts.count>3 { toasts.removeFirst(toasts.count-3) } }
         return text
     }
     func announce(_ text:String) {
@@ -92,7 +90,7 @@ extension RideView {
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
             try data.write(to:url)
         } catch { announce("No se pudo guardar la captura"); NSSound.beep(); return nil }
-        toasts.append(Toast(text:"Captura guardada en Imágenes",age:0)); if toasts.count>3 { toasts.removeFirst(toasts.count-3) }
+        toasts.append(Toast(text:"Captura guardada",age:0)); if toasts.count>3 { toasts.removeFirst(toasts.count-3) }
         announce("Captura guardada"); audio.play(.chime); needsDisplay=true
         return url
     }

@@ -873,15 +873,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             diagnosticCheck(r.median<baseline*4,"\(r.name) costs median \(r.median) ms against \(baseline) ms for the plain valley")
         }
         game.garage(); game.challengeKind = .free; game.bike.route=originalRoute
-        // In-run reward toasts: a flip would unlock "Primera voltereta" and the game announces it once.
+        // Achievements and missions stay out of the ride: they are listed on the results screen.
         if !game.stats.earned.contains("first-flip") {
             game.challengeKind = .free; game.bike.route=0; game.start(); game.report.flips=1
             for _ in 0..<80 { game.keys=[126]; game.advanceFrame(1/60) }
-            diagnosticCheck(game.toasts.contains { $0.text.contains("Primera voltereta") },"An achievement within reach is announced during the run")
-            let count=game.toasts.count
-            for _ in 0..<80 { game.keys=[126]; game.advanceFrame(1/60) }
-            diagnosticCheck(game.toasts.filter { $0.text.contains("Primera voltereta") }.count <= 1 && game.toasts.count <= max(count,1)+1,"A toast is not repeated")
-            diagnosticCheck(!game.stats.earned.contains("first-flip"),"Toasts do not pay out: rewards are given when the run ends")
+            diagnosticCheck(!game.toasts.contains { $0.text.contains("Primera voltereta") },"Nothing interrupts the ride to announce an achievement")
+            diagnosticCheck(!game.stats.earned.contains("first-flip"),"Rewards are given when the run ends")
             game.garage()
         }
         // Dynamic weather: a storm on the Sierra soaks the road and shows its label; with it off the road stays dry.
@@ -951,7 +948,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(game.mode == .result && game.bike.finished,"The run must reach the finish line")
         diagnosticCheck(game.progress.wallet>walletBefore && game.lastReward == game.progress.wallet-walletBefore,"Coins are paid exactly once")
         diagnosticCheck(game.stats.totals.runs == runsBefore+1 && game.stats.totals.finishes>=1 && game.stats.earned.contains("first-finish"),"Stats and achievements record the run")
-        diagnosticCheck(game.stateDetail.stringValue.contains("puntos") && game.stateDetail.stringValue.contains("monedas"),"The result screen reports score and coins")
+        diagnosticCheck(game.stateDetail.stringValue.contains("monedas") && game.stateTitle.stringValue.hasSuffix(" m") && game.retryButton.title.contains("Otra vez"),"The result screen leads with metres, reports coins and offers another go")
         game.saveRun(); diagnosticCheck(game.stats.totals.runs == runsBefore+1,"Saving again must not double count")
         diagnosticCheck(inspector.statsText.contains("Primera meta") && inspector.statsText.contains("LOGROS"),"Stats sheet text")
         game.garage()
@@ -1004,6 +1001,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(game.mode == .crashing && game.ragdoll != nil, "A real over-rotation must detach the rider")
         for _ in 0..<210 { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .result && game.ragdoll != nil, "Crash dynamics must reach the result state")
+        diagnosticCheck(!game.stateTip.isHidden && game.stateTip.stringValue.contains("antes"),"A wheelie that goes over gives one tip")
         checkBar(.result); game.garage(); checkBar(.garage)
         func press(_ code:UInt16,up:Bool=false) {
             game.window?.makeFirstResponder(game)
@@ -1049,8 +1047,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.bike.route=0; game.bike.kind = .sport; game.challengeKind = .free; game.start()
         for _ in 0..<5400 where game.mode == .riding { game.keys=[126]; game.advanceFrame(1/60) }
         for _ in 0..<210 where game.mode == .crashing { game.advanceFrame(1/60) }
-        diagnosticCheck(game.mode == .result && game.samples.count>8,"A finished run records chart samples")
-        diagnosticCheck(!game.chartView.isHidden && game.chartView.samples.count == game.samples.count && !RideRunChart.summary(game.samples).isEmpty,"The result panel shows the chart")
+        diagnosticCheck(game.mode == .result,"A long run reaches the result")
+        diagnosticCheck(game.nextVehicle == nil && game.unlockBar.isHidden,"With everything unlocked there is no unlock bar")
         diagnosticCheck(game.score.total == 0 || !RideLeaderboard.load(game.prefs,route:0).isEmpty,"A scored run enters the leaderboard")
         game.garage()
         showAccessibility(); diagnosticCheck(accessSheet != nil && window.attachedSheet != nil,"Accessibility sheet opens")
@@ -1064,7 +1062,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.startPuzzle(RidePuzzle.all[0])
         diagnosticCheck(game.mode == .riding && game.bike.kind == .trials && game.challengeKind == .wheelie && abs(game.bike.suspensionStiffness-1.3)<0.01,"A workshop puzzle sets up the garage and starts")
         game.garage(); game.bike.kind=originalKind; game.bike.route=originalRoute
-        game.bar.releaseAll(); print("App smoke: garage UI flow (wallet, locks, purchases, challenges, rival, ABS), race, tutorial, endless, tricks, full run rewards, acceleration, pause/resume, focus loss, settings sheet guards, Touch Bar contexts, native pause-button focus, detached crash dynamics, accessibility options, key remapping, controller input, relaxed mode, chart, leaderboard, pilot centre, links, Dock menu and workshop puzzles passed.")
+        game.bar.releaseAll(); print("App smoke: garage UI flow (wallet, locks, purchases, challenges, rival, ABS), race, tutorial, endless, tricks, full run rewards, acceleration, pause/resume, focus loss, settings sheet guards, Touch Bar contexts, native pause-button focus, detached crash dynamics, accessibility options, key remapping, controller input, relaxed mode, leaderboard, pilot centre, links, Dock menu and workshop puzzles passed.")
         NSApp.terminate(nil)
     }
 }

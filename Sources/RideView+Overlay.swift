@@ -15,50 +15,112 @@ extension RideView {
             NSLayoutConstraint.activate([inner.leadingAnchor.constraint(equalTo:effect.leadingAnchor),inner.trailingAnchor.constraint(equalTo:effect.trailingAnchor),inner.topAnchor.constraint(equalTo:effect.topAnchor),inner.bottomAnchor.constraint(equalTo:effect.bottomAnchor)])
         }
         statePanel.translatesAutoresizingMaskIntoConstraints=false; dim.addSubview(statePanel)
-        chartView=RideRunChart(); chartView.isHidden=true
-        stateTitle=NSTextField(labelWithString:""); stateTitle.font = .systemFont(ofSize:30,weight:.bold); stateTitle.alignment = .center
-        stateDetail=NSTextField(wrappingLabelWithString:""); stateDetail.font = .systemFont(ofSize:14,weight:.regular); stateDetail.textColor = .secondaryLabelColor; stateDetail.alignment = .center
+        func label(_ size:Double,_ weight:NSFont.Weight,_ color:NSColor) -> NSTextField {
+            let field=NSTextField(wrappingLabelWithString:""); field.font = .systemFont(ofSize:size,weight:weight); field.textColor=color; field.alignment = .center; field.isSelectable=false; return field
+        }
+        stateEyebrow=label(13,.semibold,.secondaryLabelColor); stateTitle=label(30,.bold,.labelColor); stateSubtitle=label(15,.medium,.secondaryLabelColor)
+        stateTip=label(17,.semibold,.labelColor); stateDetail=label(13,.regular,.secondaryLabelColor); unlockBar=RideUnlockBar()
         continueButton=NSButton(title:"Continuar",target:self,action:#selector(resumeAction)); continueButton.bezelStyle = .rounded; continueButton.controlSize = .large; if #available(macOS 26.0,*) { continueButton.controlSize = .extraLarge }; continueButton.keyEquivalent="\r"; continueButton.bezelColor = .controlAccentColor
-        retryButton=NSButton(title:"Reiniciar ruta",target:self,action:#selector(retryAction)); retryButton.bezelStyle = .rounded; retryButton.controlSize = .large
-        let home=NSButton(title:"Volver al taller",target:self,action:#selector(garageAction)); home.bezelStyle = .rounded; home.controlSize = .large
-        let stack=NSStackView(views:[stateTitle,stateDetail,chartView,continueButton,retryButton,home]); stack.orientation = .vertical; stack.spacing=20; stack.alignment = .centerX; inner.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints=false
-        NSLayoutConstraint.activate([statePanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor),statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:380),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:34),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-34),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:34),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-30),chartView.widthAnchor.constraint(equalTo:stack.widthAnchor),chartView.heightAnchor.constraint(equalToConstant:84),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),home.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor)])
+        retryButton=NSButton(title:"Reiniciar ruta",target:self,action:#selector(retryAction)); retryButton.bezelStyle = .rounded; retryButton.controlSize = .large; if #available(macOS 26.0,*) { retryButton.controlSize = .extraLarge }
+        homeButton=NSButton(title:"Volver al taller",target:self,action:#selector(garageAction)); homeButton.bezelStyle = .rounded
+        let stack=NSStackView(views:[stateEyebrow,stateTitle,stateSubtitle,stateTip,stateDetail,continueButton,retryButton,unlockBar,homeButton]); stack.orientation = .vertical; stack.spacing=12; stack.alignment = .centerX; inner.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints=false
+        stack.setCustomSpacing(2,after:stateEyebrow); stack.setCustomSpacing(0,after:stateTitle); stack.setCustomSpacing(20,after:stateSubtitle); stack.setCustomSpacing(18,after:stateDetail)
+        panelCentred=statePanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor)
+        panelTrailing=statePanel.trailingAnchor.constraint(equalTo:dim.trailingAnchor,constant:-32)
+        homeWide=homeButton.widthAnchor.constraint(equalTo:stack.widthAnchor)
+        NSLayoutConstraint.activate([panelCentred,statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:360),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:30),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-30),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:28),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-24),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),unlockBar.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor),stateTip.widthAnchor.constraint(equalTo:stack.widthAnchor),stateSubtitle.widthAnchor.constraint(equalTo:stack.widthAnchor)])
         dim.isHidden=true
     }
     @objc func resumeAction() { pause(); window?.makeFirstResponder(self) }
     @objc func retryAction() { start() }
     @objc func garageAction() { garage() }
+    /// The one thing to change next time, from the way the run ended.
+    func tipForCrash(landing:Bool)->String {
+        func key(_ action:RideAction)->String { keyMap.codes(action).last.map(RideKeyMap.name(for:)) ?? "" }
+        if elapsed-lastObstacleHit<1.5 { return "Salta antes del obstáculo (\(key(.jump)))" }
+        if landing { return "Nivela la moto antes de aterrizar" }
+        if bike.angle>0.5 { return "Suelta \(key(.leanBack)) un poco antes" }
+        if bike.angle < -0.4 { return "Suelta el freno un poco antes" }
+        return "Entra con menos velocidad"
+    }
+    /// The cheapest vehicle still locked: what the coins of this run were for.
+    var nextVehicle:BikeKind? {
+        BikeKind.allCases.filter { !progress.isUnlocked(.vehicle($0)) }.min { RideUnlock.vehicle($0).cost<RideUnlock.vehicle($1).cost }
+    }
     func updateStateOverlay() {
         stateOverlay.isHidden = mode != .paused && mode != .result
+        let result = mode == .result
         continueButton.isHidden = mode != .paused
-        stateTitle.stringValue = mode == .paused ? "En pausa" : bike.finished ? "Ruta completada" : "Otra vuelta"
-        stateDetail.stringValue = mode == .paused ? "Tu ruta sigue aquí." : "\(Int(bike.distance)) m de recorrido\n\(Int(bike.bestWheelie)) m de caballito · \(String(format:"%.1f",bike.bestStoppie)) m de invertido"
-        if mode == .result {
-            stateDetail.stringValue += "\n\(score.total) puntos (récord \(Int(bestScore))) · +\(lastReward) monedas"
-            if score.lostToCrash>0 { stateDetail.stringValue += "\nPerdiste \(score.lostToCrash) puntos de una cadena al caerte" }
-            let splits=splitDeltas.enumerated().compactMap { i,d in d.map { String(format:"T%d %+.1f s",i+1,$0) } }
-            if !splits.isEmpty { stateDetail.stringValue += "\nTramos vs fantasma: "+splits.joined(separator:" · ") }
-            if !runNotes.isEmpty { stateDetail.stringValue += "\n"+runNotes.joined(separator:"\n") }
-            if !rivalRuns.isEmpty {
-                let field=rivalRuns.count+1
-                stateDetail.stringValue += bike.finished ? "\nPosición \(racePosition)/\(field)" : "\nTe caíste en la posición \(racePosition)/\(field)"
-                if challengeKind == .race { stateDetail.stringValue += challenges.completed ? " · ¡Ganaste a tu rival!" : " · el rival ha ganado o te has caído" }
-                else if challengeKind == .circuit { stateDetail.stringValue += challenges.completed ? " · ¡podio!" : "" }
-            }
+        panelCentred.isActive=false; panelTrailing.isActive=false
+        (result ? panelTrailing : panelCentred)?.isActive=true           // on the right, so the fall stays in sight
+        for view in [stateEyebrow,stateSubtitle,stateTip,unlockBar] as [NSView] { view.isHidden=true }
+        retryButton.title = result ? "Otra vez  ↵" : "Reiniciar ruta"
+        retryButton.keyEquivalent = result ? "\r" : ""
+        retryButton.bezelColor = result ? NSColor(hex:0xFFB020) : nil
+        if result { retryButton.attributedTitle=NSAttributedString(string:RideLanguage.tr("Otra vez  ↵"),attributes:[.font:NSFont.systemFont(ofSize:16,weight:.bold),.foregroundColor:NSColor(white:0.1,alpha:1),.paragraphStyle:{ let p=NSMutableParagraphStyle(); p.alignment = .center; return p }()]) }
+        homeButton.title = result ? "Taller" : "Volver al taller"
+        homeButton.controlSize = result ? .small : .large
+        homeWide.isActive = !result
+        guard result else {
+            stateTitle.font = .systemFont(ofSize:30,weight:.bold); stateTitle.stringValue="En pausa"
+            stateDetail.stringValue="Tu ruta sigue aquí."; stateDetail.isHidden=false
+            return
         }
-        if mode == .result && challengeKind != .free && challengeKind != .race && challengeKind != .circuit && challengeKind != .tutorial && challengeKind != .endless { stateDetail.stringValue += "\n"+challenges.progressText }
-        // Typographic hierarchy: the run summary first, then the notes (achievements, missions) smaller and quieter.
-        let lines=stateDetail.stringValue.components(separatedBy:"\n"),headlineCount=mode == .result ? 3 : lines.count
-        let styled=NSMutableAttributedString()
-        for (i,line) in lines.enumerated() {
-            let paragraph=NSMutableParagraphStyle(); paragraph.alignment = .center; paragraph.paragraphSpacing = i<headlineCount ? 4 : 2
-            let headline=i<headlineCount
-            styled.append(NSAttributedString(string:RideLanguage.tr(line)+(i<lines.count-1 ? "\n" : ""),attributes:[.font:NSFont.systemFont(ofSize:headline ? 15 : 12,weight:headline ? .medium : .regular),.foregroundColor:headline ? NSColor.labelColor : NSColor.secondaryLabelColor,.paragraphStyle:paragraph]))
+        // The big figure: the wheelie, or the ground covered when there was none.
+        let wheelie=bike.bestWheelie, metres=wheelie>=1 ? wheelie : bike.distance
+        let rounded=NSFont.systemFont(ofSize:72,weight:.bold).fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor:$0,size:72) }
+        stateTitle.font=rounded ?? .systemFont(ofSize:72,weight:.bold); stateTitle.stringValue="\(Int(metres)) m"
+        stateEyebrow.stringValue="Ruta completada"; stateEyebrow.isHidden = !bike.finished
+        stateSubtitle.isHidden=false; stateSubtitle.textColor = .secondaryLabelColor
+        if wheelie<1 { stateSubtitle.stringValue="recorridos" }
+        else if wheelie>runStartBest && runStartBest>=1 { stateSubtitle.stringValue="¡Nuevo récord de caballito!"; stateSubtitle.textColor = .systemYellow }
+        else if Int(runStartBest)>Int(wheelie) { stateSubtitle.stringValue="de caballito · a \(Int(runStartBest)-Int(wheelie)) m de tu récord" }
+        else { stateSubtitle.stringValue="de caballito" }
+        if !bike.finished && !crashTip.isEmpty { stateTip.stringValue=crashTip; stateTip.isHidden=false }
+        // A few quiet lines; anything that is zero is left out.
+        var lines:[String]=[]
+        var tally:[String]=[]
+        if score.total>0 { tally.append("\(score.total) puntos") }
+        if lastReward>0 { tally.append("+\(lastReward) monedas") }
+        if !tally.isEmpty { lines.append(tally.joined(separator:" · ")) }
+        if !rivalRuns.isEmpty {
+            var line=bike.finished ? "Posición \(racePosition)/\(rivalRuns.count+1)" : "Te caíste en la posición \(racePosition)/\(rivalRuns.count+1)"
+            if challengeKind == .race && challenges.completed { line+=" · ¡Ganaste a tu rival!" }
+            else if challengeKind == .circuit && challenges.completed { line+=" · ¡podio!" }
+            lines.append(line)
         }
-        stateDetail.attributedStringValue=styled
-        chartView.isHidden = !(mode == .result && samples.count>8); if !chartView.isHidden { chartView.samples=samples }
-        retryButton.title = mode == .paused ? "Reiniciar ruta" : "Volver a salir"
-        retryButton.keyEquivalent = mode == .result ? "\r" : ""
+        if challengeKind != .free && challengeKind != .race && challengeKind != .circuit && challengeKind != .tutorial && challengeKind != .endless { lines.append(challenges.progressText) }
+        let rewards=["Logro","Misión","Premio","Reto","Tutorial"]
+        let notes=runNotes.filter { n in rewards.contains { n.hasPrefix($0) } }+runNotes.filter { n in !rewards.contains { n.hasPrefix($0) } }
+        lines+=notes.prefix(3)
+        stateDetail.stringValue=lines.joined(separator:"\n"); stateDetail.isHidden=lines.isEmpty
+        if let next=nextVehicle {
+            unlockBar.show(name:next.title,wallet:progress.wallet,cost:RideUnlock.vehicle(next).cost); unlockBar.isHidden=false
+        }
+    }
+}
+
+/// How close the next vehicle is: its name, the coins still missing and a bar.
+final class RideUnlockBar:NSView {
+    private let label=NSTextField(labelWithString:"")
+    private var fraction=0.0
+    override init(frame:NSRect) {
+        super.init(frame:frame)
+        label.font = .systemFont(ofSize:13,weight:.medium); label.alignment = .center; label.textColor = .labelColor
+        label.translatesAutoresizingMaskIntoConstraints=false; addSubview(label)
+        NSLayoutConstraint.activate([label.topAnchor.constraint(equalTo:topAnchor),label.leadingAnchor.constraint(equalTo:leadingAnchor),label.trailingAnchor.constraint(equalTo:trailingAnchor),heightAnchor.constraint(equalToConstant:30)])
+    }
+    required init?(coder:NSCoder) { nil }
+    var text:String { label.stringValue }
+    func show(name:String,wallet:Int,cost:Int) {
+        fraction=max(0,min(1,Double(wallet)/Double(max(1,cost))))
+        label.stringValue = wallet>=cost ? "\(name) · ya puedes comprarla" : "\(name) · te faltan \(cost-wallet) monedas"
+        needsDisplay=true
+    }
+    override func draw(_ dirtyRect:NSRect) {
+        let track=NSRect(x:0,y:2,width:bounds.width,height:6)
+        NSColor.labelColor.withAlphaComponent(0.18).setFill(); NSBezierPath(roundedRect:track,xRadius:3,yRadius:3).fill()
+        NSColor(hex:0xFFB020).setFill(); NSBezierPath(roundedRect:NSRect(x:0,y:2,width:max(6,track.width*fraction),height:6),xRadius:3,yRadius:3).fill()
     }
 }
 

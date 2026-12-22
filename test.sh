@@ -26,7 +26,7 @@ xcrun swiftc -target "$(uname -m)-apple-macos13.0" Sources/TouchBarController.sw
 build/InputTests
 xcrun swiftc -O Sources/VehicleRig.swift Sources/Transmission.swift Sources/BikePhysics.swift Sources/RideChallenges.swift Sources/RideStats.swift Sources/RideMissions.swift Sources/RideContent.swift Tests/ContentTests.swift -o build/ContentTests
 build/ContentTests
-xcrun swiftc -target "$(uname -m)-apple-macos13.0" Sources/RideDaylight.swift Sources/RideRunChart.swift Tests/DaylightTests.swift -o build/DaylightTests
+xcrun swiftc -target "$(uname -m)-apple-macos13.0" Sources/RideDaylight.swift Tests/DaylightTests.swift -o build/DaylightTests
 build/DaylightTests
 xcrun swiftc -O -parse-as-library Sources/RideCommentary.swift Tests/CommentaryTests.swift -o build/CommentaryTests
 build/CommentaryTests
