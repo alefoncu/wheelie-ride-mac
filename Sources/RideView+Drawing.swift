@@ -74,14 +74,31 @@ extension RideView {
         let w=bounds.width,h=bounds.height,geo=art.geometry(bike.kind),kind=bike.kind
         let accent=GarageThumbnails.paint(kind),top=NSColor(hex:0x20232C),bottom=NSColor(hex:0x0B0C10)
         NSGradient(colors:[top,NSColor(hex:0x13151B),bottom],atLocations:[0,0.5,1],colorSpace:.deviceRGB)?.draw(in:bounds,angle:90)
-        let floor=h*0.70,z=max(0.8,min(3.0,min((w-120)/(geo.front+80),(floor-170)/175)))
+        let columns = w > 1020 ? 4 : 2
+        let lastStatRow = (4 - 1) / columns
+        let artworkTop = 122.0 + Double(lastStatRow) * 88 + 72
+        let recordsTop = h - 98
+        let floor = min(recordsTop - 18, max(h * 0.70, artworkTop + 0.82 * (recordsTop - artworkTop)))
+        let rig = kind.rig
+        let rider = RiderRig.solve(vehicle: rig, lean: 0, cycling: kind == .bmx)
+        let headY: Double
+        if art.passenger && kind.supportsPassenger {
+            let passenger = RiderRig.solve(vehicle: rig, lean: 0, passenger: true)
+            headY = max(rider.head.y, passenger.head.y)
+        } else {
+            headY = rider.head.y
+        }
+        let silhouetteHeight = (headY + rig.wheelRadius + 0.23) * rig.drawingUnitsPerMetre
+        let silhouetteWidth = geo.front + 2 * geo.radius + 36
+        let z = max(0, min(3, (w - 72) / silhouetteWidth, (floor - artworkTop) / silhouetteHeight, floor / silhouetteHeight))
         // Light pooled behind the vehicle, tinted by its paint.
         let spot=NSPoint(x:w/2,y:floor-z*78)
         NSGradient(colors:[accent.withAlphaComponent(0.34),accent.withAlphaComponent(0.10),accent.withAlphaComponent(0)],atLocations:[0,0.45,1],colorSpace:.deviceRGB)?.draw(fromCenter:spot,radius:0,toCenter:spot,radius:max(w,h)*0.62,options:[])
-        let rig=kind.rig,ppm=z*rig.drawingUnitsPerMetre,c=cos(bike.pitch),s=sin(bike.pitch)
+        let ppm=z*rig.drawingUnitsPerMetre,c=cos(bike.pitch),s=sin(bike.pitch)
         func local(_ wheel:RideVector)->RideVector { let d=wheel-bike.chassisPosition;return RideVector(c*d.x+s*d.y,-s*d.x+c*d.y) }
         let midpoint=(bike.rearWheelPosition.x+bike.frontWheelPosition.x)*0.5
         func drawBike() {
+            guard z > 0 else { return }
             art.wheelBlur=0
             art.motorcycle(x:w/2+(bike.chassisPosition.x-midpoint)*ppm,y:floor-bike.chassisPosition.y*ppm,scale:z,angle:bike.pitch,kind:kind,rotation:0,time:0,rearWheelLocal:local(bike.rearWheelPosition),frontWheelLocal:local(bike.frontWheelPosition),frontCompression:bike.frontCompression,rearCompression:bike.rearCompression)
         }
@@ -94,7 +111,7 @@ extension RideView {
         let fade=NSColor(hex:0x101217)
         NSGradient(colors:[fade.withAlphaComponent(0.72),fade.withAlphaComponent(1)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor,width:w,height:min(110,h-floor)),angle:90)
         NSGradient(colors:[fade,bottom],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor+110,width:w,height:max(0,h-floor-110)),angle:90)
-        art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.55)
+        if z > 0 { art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.55) }
         drawBike()
         // Title and subtitle.
         let white=NSColor.white
@@ -106,8 +123,8 @@ extension RideView {
             ("VELOCIDAD",kmh/300,"\(Int(kmh.rounded())) km/h"),
             ("ACELERACIÓN",kind.engineAcceleration/7.0,String(format:"%.1f m/s²",kind.engineAcceleration)),
             ("SUSPENSIÓN",(rigData.frontTravel+rigData.rearTravel)/0.57,kind == .bmx ? "rígida" : "\(Int(rigData.frontTravel*1000)) / \(Int(rigData.rearTravel*1000)) mm"),
-            ("AGILIDAD",1-(rigData.sprungMass-82)/(290-82),"\(Int(rigData.sprungMass)) kg")]
-        let columns = w>1020 ? 4 : 2, colW = min(206.0,(w-72)/Double(columns))
+            ("MASA SUSPENDIDA",rigData.sprungMass/290,"\(Int(rigData.sprungMass)) kg")]
+        let colW = min(206.0,(w-72)/Double(columns))
         for (i,stat) in stats.enumerated() {
             let x=36+Double(i%columns)*colW,y=122+Double(i/columns)*88
             var number=stat.2,unit=""
@@ -124,9 +141,9 @@ extension RideView {
         art.text(coins,w-cw-28+34,32,13,white,.semibold,mono:true)
         for (i,item) in [("MEJOR CABALLITO",best),("RÉCORD DE RUTA",record)].enumerated() {
             let x=i == 0 ? 28.0 : w-28-176
-            art.glass(x,h-98,176,70,18)
-            art.text(item.0,x+16,h-88,10,white.withAlphaComponent(0.55),.semibold)
-            art.text("\(Int(item.1)) m",x+16,h-70,26,white,.semibold,mono:true)
+            art.glass(x,recordsTop,176,70,18)
+            art.text(item.0,x+16,recordsTop+10,10,white.withAlphaComponent(0.55),.semibold)
+            art.text("\(Int(item.1)) m",x+16,recordsTop+28,26,white,.semibold,mono:true)
         }
     }
     /// World-space bounds of a rival, including its rider. Use the viewport, which changes with
@@ -153,12 +170,14 @@ extension RideView {
         drawSecrets(ppm:ppm,camY:camY)
         for k in skids {
             let ax=art.focusX+(k.x0-camX)*ppm,bx=art.focusX+(k.x1-camX)*ppm
-            if bx < -20 || ax>sceneWidth+20 { continue }
-            let ay=art.ground(k.x0,at:camX,cameraY:camY,route:bike.route,lane:bike.lane)+2,by=art.ground(k.x1,at:camX,cameraY:camY,route:bike.route,lane:bike.lane)+2
+            if max(ax, bx) < -20 || min(ax, bx) > sceneWidth + 20 { continue }
+            let ay = art.ground(k.x0, at: camX, cameraY: camY, route: bike.route, lane: k.lane) + 2
+            let by = art.ground(k.x1, at: camX, cameraY: camY, route: bike.route, lane: k.lane) + 2
             art.line(ax,ay,bx,by,3,NSColor.black.withAlphaComponent(0.32*min(1,k.life/4)))
         }
         for p in dust {
-            let x=art.focusX+(p.x-camX)*ppm,y=art.ground(p.x,at:camX,cameraY:camY,route:bike.route)-p.y*ppm
+            let x = art.focusX + (p.x - camX) * ppm
+            let y = art.groundY + camY - p.y * ppm
             let size=2+(1-p.life/p.maxLife)*10
             art.ellipse(x-size,y-size,size*2,size,p.smoke ? NSColor(hex:0x3A3A3C,alpha:(p.life/p.maxLife)*0.32) : NSColor(hex:bike.route==0 ? 0xCFD0C7 : bike.route==3 ? 0xFFFFFF : bike.route==4 ? 0xB8C0C8 : 0xD6BD91,alpha:(p.life/p.maxLife)*0.17))
         }
@@ -220,8 +239,11 @@ extension RideView {
             let strength=min(1,(bike.speed-18)/34),count=6+Int(strength*14)
             for k in 0..<count {
                 let r1=art.hash(Double(k)*7.31+1),r2=art.hash(Double(k)*3.17+9)
-                let y=sceneHeight*(0.10+0.48*r1),length=50+bike.speed*(3+3*r2)
-                let travel=sceneWidth+length+200,x=sceneWidth+100-((animationTime*(900+bike.speed*40*(0.6+r2))+r1*5000).truncatingRemainder(dividingBy:travel))
+                let y = sceneHeight * (0.10 + 0.48 * r1)
+                let length = min(550, 50 + bike.speed * (3 + 3 * r2))
+                let travel = sceneWidth + 650
+                let phase = animationTime * 900 + windDistance * 40 * (0.6 + r2) + r1 * 5000
+                let x = sceneWidth + 50 - phase.truncatingRemainder(dividingBy: travel)
                 art.line(x,y,x+length,y,1+r2*1.2,NSColor.white.withAlphaComponent(0.08+0.2*strength*(0.4+0.6*r1)))
             }
         }

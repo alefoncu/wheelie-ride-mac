@@ -109,20 +109,130 @@ final class RideRenderer {
         img.unlockFocus(); return img
     }
     func hash(_ n:Double)->Double { let v=sin(n*12.9898)*43758.5453; return v-floor(v) }
-    /// One repeating strip of city buildings for a parallax layer (windows lit per building), baked once by the backdrop.
-    func cityStrip(layer:Int,count:Int,width:Double,night:Bool) {
+    /// Alpine ridges and foothills tile without a seam: the shape is periodic, and
+    /// details stay inside their tile. Nearer strips have more defined rock and pines.
+    func snowStrip(depth: Int, width: Double, height: Double) {
+        let base = [234.0, 286, 340, 399][depth]
+        let relief = [86.0, 65, 47, 28][depth]
+        let ridgeColor = NSColor(hex: [0xABC0D0, 0x9CB3C4, 0x8FA8B7, 0x9AAFB9][depth])
+        let footColor = NSColor(hex: [0xC5D5DE, 0xBDCEDA, 0xB1C4CC, 0xC3D1D6][depth])
+        let snow = NSColor(hex: 0xF3F7F8, alpha: [0.67, 0.61, 0.49, 0.43][depth])
+        let rock = NSColor(hex: [0x8FA8BC, 0x7895AA, 0x748F9F, 0x849DAA][depth], alpha: 0.35)
+        func ridge(_ x: Double) -> Double {
+            let phase = x / width * 2 * Double.pi
+            let long = sin(phase * 2 + Double(depth) * 0.9)
+            let shoulder = cos(phase * 5 - Double(depth))
+            let peaks = abs(sin(phase * 7 + 0.65)) - 0.5
+            let crags = abs(cos(phase * 16 + Double(depth))) - 0.5
+            return base - relief * (long * 0.56 + shoulder * 0.28 + peaks * 0.42 + crags * 0.13)
+        }
+
+        let outline = NSBezierPath()
+        outline.move(to: NSPoint(x: 0, y: ridge(0)))
+        for x in stride(from: 8.0, to: width, by: 8) { outline.line(to: NSPoint(x: x, y: ridge(x))) }
+        outline.line(to: NSPoint(x: width, y: ridge(width)))
+        outline.line(to: NSPoint(x: width, y: height))
+        outline.line(to: NSPoint(x: 0, y: height))
+        outline.close()
+
+        NSGraphicsContext.saveGraphicsState()
+        outline.addClip()
+        gradient(NSRect(x: 0, y: base - relief * 2, width: width, height: height - base + relief * 2),
+            ridgeColor, footColor)
+        let spacing = depth == 3 ? 42.0 : 53.0
+        for mark in stride(from: 32.0, to: width - 74, by: spacing) {
+            let seed = mark + Double(depth) * 600
+            let x = mark + hash(seed) * 21
+            let crest = ridge(x)
+            let run = 16 + hash(seed + 7) * 45
+            let drop = 15 + hash(seed + 11) * relief * 0.66
+            // Lit snowfields alternate with angled rock gullies following the ridgeline.
+            poly([(x - 18, ridge(x - 18)), (x, crest), (x + run, crest + drop),
+                  (x + 8, crest + drop * 0.53), (x - 7, crest + drop * 0.74)], snow)
+            poly([(x + 2, crest + 2), (x + 15, crest + 7), (x + run * 0.78, crest + drop * 1.27),
+                  (x + run * 0.31, crest + drop * 0.67)], rock)
+        }
+        NSGraphicsContext.restoreGraphicsState()
+
+        guard depth >= 2 else { return }
+        let pine = NSColor(hex: depth == 2 ? 0x768F9C : 0x637F8B, alpha: depth == 2 ? 0.67 : 0.72)
+        let pineSnow = NSColor(hex: 0xE2EEF0, alpha: 0.62)
+        for mark in stride(from: 19.0, to: width - 27, by: depth == 2 ? 17 : 22) {
+            let seed = mark + Double(depth) * 145
+            let grove = sin(mark / width * 10 * Double.pi + Double(depth))
+            guard hash(seed + 11) < 0.42 + 0.28 * grove else { continue }
+            let x = mark + hash(seed + 37) * 13
+            let size = (depth == 2 ? 7.0 : 13.0) + hash(seed + 71) * (depth == 2 ? 10 : 22)
+            let bottom = ridge(x) + 8 + hash(seed + 3) * (depth == 2 ? 25 : 40)
+            let top = bottom - size
+            poly([(x, top), (x + size * 0.15, top + size * 0.43), (x + size * 0.10, top + size * 0.42),
+                  (x + size * 0.24, top + size * 0.70), (x + size * 0.16, top + size * 0.66),
+                  (x + size * 0.30, bottom), (x - size * 0.29, bottom), (x - size * 0.16, top + size * 0.66),
+                  (x - size * 0.23, top + size * 0.70), (x - size * 0.11, top + size * 0.41)], pine)
+            if depth == 3 {
+                line(x - size * 0.16, top + size * 0.67, x + size * 0.07, top + size * 0.58, 1, pineSnow)
+            }
+        }
+    }
+
+    /// Setback towers, apartment facades and warehouse roofs, baked per parallax layer.
+    func cityStrip(layer: Int, count: Int, width: Double, night: Bool) {
+        let facades = night ? [0x454D63, 0x343D55, 0x283248] : [0x7B8594, 0x687484, 0x576677]
+        let facade = NSColor(hex: facades[layer])
+        let shadow = NSColor(hex: 0x111B2B, alpha: night ? 0.31 : 0.27)
+        let trim = NSColor(hex: night ? 0x8D9BAE : 0xD2D5D6, alpha: 0.23)
+        let glass = NSColor(hex: night ? 0x91BED1 : 0xBCCED3, alpha: night ? 0.32 : 0.34)
+        let unlit = NSColor(hex: 0x182735, alpha: night ? 0.33 : 0.20)
+        let lamp = NSColor(hex: 0xF0BB79, alpha: night ? 0.77 : 0.42)
         for n in 0..<count {
-            let h=hash(Double(n*7+layer*31)),x=Double(n)*width
-            let height=130+h*210+Double(layer)*18,bw=width*(0.7+h*0.25),top=560-height+Double(layer)*34
-            box(x,top,bw,620-top,NSColor(hex:[0x1F2636,0x2A3245,0x39425A][layer]))
-            var wy=top+10
-            while wy<540 {
-                var wx=x+7
-                while wx<x+bw-10 {
-                    if hash(Double(n)*3.1+wx*0.07+wy*0.11)>0.55 { box(wx,wy,6,8,NSColor(hex:0xFFD58A,alpha:night ? 0.85 : 0.5)) }
-                    wx+=14
+            let seed = Double(n + layer * count)
+            let irregularity = hash(seed * 7 + 3)
+            let type = Int(hash(seed * 13 + 17) * 4)
+            let span = width * (0.68 + irregularity * 0.18)
+            let inset = 3 + hash(seed * 3 + 7) * (width - span - 6)
+            let x = Double(n) * width + inset
+            let elevation = Double(layer) * 35
+            let top = 540 - irregularity * 192 - (type == 0 ? 71 : 0) + elevation
+            let bottom = 620.0
+            let side = span * 0.19
+
+            box(x, top, span, bottom - top, facade)
+            box(x + span - side, top, side, bottom - top, shadow)
+            box(x, top, span, 2, trim)
+
+            if type == 0 {
+                let inset = span * 0.17
+                box(x + inset, top - 24, span - 2 * inset, 24, facade)
+                box(x + span - inset - side, top - 24, side, 24, shadow)
+                line(x + span * 0.46, top - 24, x + span * 0.46, top - 44, 1.5, facade)
+                box(x + 7, top + 12, span * 0.20, bottom - top - 12, glass)
+            } else if type == 1 {
+                let inset = span * 0.19
+                box(x + inset, top - 12, span * 0.44, 12, facade)
+                box(x + inset, top - 12, span * 0.44, 2, trim)
+            } else if type == 2 {
+                poly([(x, top), (x + span * 0.27, top - 22), (x + span * 0.79, top - 22), (x + span, top)], facade)
+                line(x + span * 0.27, top - 22, x + span * 0.79, top - 22, 2, trim)
+            } else {
+                for offset in [span * 0.26, span * 0.61] {
+                    box(x + offset, top - 12, 9, 12, facade)
+                    box(x + offset, top - 12, 9, 1.5, trim)
                 }
-                wy+=18
+            }
+
+            let bay = type == 2 ? 18.0 : 13.0
+            let floor = type == 1 ? 15.0 : 19.0
+            for row in 0..<Int(max(0, 547 - top) / floor) {
+                let y = top + 8 + Double(row) * floor
+                let first = type == 0 ? span * 0.35 : 6
+                for col in 0..<Int(max(0, span - side - first) / bay) {
+                    let wx = x + first + Double(col) * bay
+                    let light = hash(seed * 31 + Double(row * 11 + col) * 0.81)
+                    let color = light > 0.76 ? lamp : light > 0.40 ? glass : unlit
+                    box(wx, y, type == 2 ? 11 : 6, type == 0 ? 10 : 6, color)
+                    if layer == 2 && light > 0.76 { box(wx, y + 6, 7, 1, trim) }
+                }
+                if type == 1 && row.isMultiple(of: 2) { box(x + 1, y + 9, span - side - 2, 1, trim) }
             }
         }
     }

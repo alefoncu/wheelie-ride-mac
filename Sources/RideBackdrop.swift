@@ -11,8 +11,21 @@ final class RideBackdrop {
     private let art: RideRenderer
     private var photoTiles: [CALayer] = []
     private var photoNormal: CGImage?, photoMirrored: CGImage?
-    private var strips: [(layers: [CALayer], width: Double, factor: Double)] = []
-    private var mountains: [(layer: CALayer, period: Double, factor: Double)] = []
+    private struct ScrollingStrip {
+        let left: CALayer
+        let right: CALayer
+        let width: Double
+        let factor: Double
+
+        var layers: [CALayer] { [left, right] }
+    }
+
+    private var strips: [ScrollingStrip] = []
+    private var stripImages: [CGImage] = []
+    private var stripImageRoute = -1
+    private var stripImageNight = false
+    private var stripImageScale: CGFloat = 0
+    private static let stripHeight = 620.0
     private var fogLayer: CALayer?
     static let tileWidth = 1880.0
     /// Width after which the photograph repeats. The last `tileWidth - photoPeriod` points are blended into the first ones, so the loop has no seam and no mirror image.
@@ -37,8 +50,8 @@ final class RideBackdrop {
     static let noActions: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "frame": NSNull(), "hidden": NSNull(), "opacity": NSNull(), "transform": NSNull()]
 
     /// Render a drawing made with the renderer's y-down helpers into a bitmap, at the screen's pixel density.
-    private func bake(width: Double, height h: Double, _ draw: () -> Void) -> CGImage? {
-        let scale = max(1, backing), pw = Int((width * Double(scale)).rounded(.up)), ph = Int((h * Double(scale)).rounded(.up))
+    private func bake(width: Double, height h: Double, scale: CGFloat, _ draw: () -> Void) -> CGImage? {
+        let pw = Int((width * Double(scale)).rounded(.up)), ph = Int((h * Double(scale)).rounded(.up))
         guard pw > 0, ph > 0, pw < 20_000, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
@@ -87,7 +100,7 @@ final class RideBackdrop {
         guard route != self.route || night != self.night || h != self.height || width != self.width || backing != self.backing else { return }
         self.route = route; self.night = night; self.height = h; self.width = width; self.backing = backing
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        root.sublayers = nil; photoTiles = []; strips = []; mountains = []; fogLayer = nil
+        root.sublayers = nil; photoTiles = []; strips = []; fogLayer = nil
         root.bounds = CGRect(x: 0, y: 0, width: width, height: h)
         // Ground colour under the photograph, fading in below its bottom edge. The road normally covers it; it only shows when the camera
         // is high above the road (the raised lane of a fork), where it replaces what used to be a bare orange band over a black void.
@@ -119,7 +132,7 @@ final class RideBackdrop {
             photoMirrored = photoNormal
         } else {
             // Without the bundled photograph (tests, bare binary) fall back to a plain sky and hills.
-            photoNormal = bake(width: w, height: 590) { art.gradient(NSRect(x: 0, y: 0, width: w, height: 590), NSColor(hex: 0xADD0E4), NSColor(hex: 0xD6DBB8)) }
+            photoNormal = bake(width: w, height: 590, scale: max(1, backing)) { art.gradient(NSRect(x: 0, y: 0, width: w, height: 590), NSColor(hex: 0xADD0E4), NSColor(hex: 0xD6DBB8)) }
             photoMirrored = photoNormal
         }
         for _ in 0..<3 {
@@ -130,39 +143,57 @@ final class RideBackdrop {
     }
 
     private func buildSnow() {
-        root.addSublayer(gradientLayer(frame(0, 0, width, 560), top: NSColor(hex: 0xBFD3E2), bottom: NSColor(hex: 0xF0F4F6)))
-        let colors = [0xDDE7EE, 0xC6D4E0, 0xAEC1D2, 0x8FA6BB]
-        for layerIndex in 0..<4 {
-            let period = Double(150 + layerIndex * 40), span = Double.pi * period      // |sin| repeats every pi * period
-            let layer = CAShapeLayer(), width = 1320 + span
-            layer.anchorPoint = .zero; layer.bounds = CGRect(x: 0, y: 0, width: width, height: height); layer.actions = Self.noActions
-            let path = CGMutablePath(); path.move(to: CGPoint(x: 0, y: up(600, 0)))
-            for x in stride(from: 0.0, through: width, by: 14) {
-                let y = 215 + Double(layerIndex) * 58 - abs(sin((x - 20) / period)) * 92 * (1 - Double(layerIndex) * 0.18) + cos((x - 20) / 57) * 9
-                path.addLine(to: CGPoint(x: x, y: up(y, 0)))
-            }
-            path.addLine(to: CGPoint(x: width, y: up(600, 0))); path.closeSubpath()
-            layer.path = path; layer.fillColor = NSColor(hex: colors[layerIndex]).cgColor
-            mountains.append((layer, period, 0.05 * Double(layerIndex + 1))); root.addSublayer(layer)
+        root.addSublayer(gradientLayer(frame(0, 0, width, Self.stripHeight),
+            top: NSColor(hex: 0x91ABBE), bottom: NSColor(hex: 0xE8EFF2)))
+        root.addSublayer(gradientLayer(frame(0, 126, width, 154),
+            top: .clear, bottom: NSColor(hex: 0xEDF3F6, alpha: 0.58)))
+        buildStrips(widths: [1920, 2160, 2400, 2160], factors: [0.035, 0.062, 0.12, 0.19]) { index, width in
+            art.snowStrip(depth: index, width: width, height: Self.stripHeight)
         }
     }
 
     private func buildCity() {
-        let night = self.night
-        root.addSublayer(gradientLayer(frame(0, 0, width, 560), top: NSColor(hex: night ? 0x10172A : 0x39425A), bottom: NSColor(hex: night ? 0x2B3550 : 0x7B8498)))
+        root.addSublayer(gradientLayer(frame(0, 0, width, Self.stripHeight),
+            top: NSColor(hex: night ? 0x10172A : 0x47566E), bottom: NSColor(hex: night ? 0x44465D : 0xA6A6A9)))
+        root.addSublayer(gradientLayer(frame(0, 150, width, 280),
+            top: .clear, bottom: NSColor(hex: night ? 0x8B776E : 0xB3A8A0, alpha: 0.28)))
         let count = 24
-        for layerIndex in 0..<3 {
-            let width = 95.0 + Double(layerIndex) * 15, stripWidth = Double(count) * width
-            let image = bake(width: stripWidth, height: 620) { art.cityStrip(layer: layerIndex, count: count, width: width, night: night) }
-            var layers: [CALayer] = []
-            for _ in 0..<2 {
-                let l = CALayer(); l.anchorPoint = .zero; l.bounds = CGRect(x: 0, y: 0, width: stripWidth, height: 620)
-                l.contents = image; l.contentsGravity = .resize; l.actions = Self.noActions
-                layers.append(l); root.addSublayer(l)
-            }
-            strips.append((layers, stripWidth, 0.03 + Double(layerIndex) * 0.025))
+        let buildingWidths = [95.0, 110.0, 125.0]
+        buildStrips(widths: buildingWidths.map { $0 * Double(count) }, factors: [0.035, 0.07, 0.115]) { index, _ in
+            art.cityStrip(layer: index, count: count, width: buildingWidths[index], night: night)
         }
-        root.addSublayer(colorLayer(frame(0, 0, width, 600), NSColor(hex: 0x0B1626, alpha: night ? 0.35 : 0.18)))
+    }
+
+    /// Backdrop art stays in bitmaps while the window changes size. It sits behind the
+    /// action, so cap its sampling density even on a Retina display.
+    private func buildStrips(widths: [Double], factors: [Double], draw: (Int, Double) -> Void) {
+        let scale = max(1, min(1.5, backing))
+        if route != stripImageRoute || (route == 4 && night != stripImageNight) || scale != stripImageScale {
+            stripImageRoute = route
+            stripImageNight = night
+            stripImageScale = scale
+            stripImages = []
+            for (index, span) in widths.enumerated() {
+                guard let image = bake(width: span, height: Self.stripHeight, scale: scale, { draw(index, span) }) else {
+                    stripImages = []
+                    break
+                }
+                stripImages.append(image)
+            }
+        }
+        for (index, image) in stripImages.enumerated() {
+            let span = widths[index]
+            func tile() -> CALayer {
+                let layer = CALayer()
+                layer.anchorPoint = .zero
+                layer.bounds = CGRect(x: 0, y: 0, width: span, height: Self.stripHeight)
+                layer.contents = image
+                layer.actions = Self.noActions
+                root.addSublayer(layer)
+                return layer
+            }
+            strips.append(ScrollingStrip(left: tile(), right: tile(), width: span, factor: factors[index]))
+        }
     }
 
     /// Tints, the night sky and the haze: static, so they cost nothing per frame.
@@ -172,7 +203,7 @@ final class RideBackdrop {
             root.addSublayer(gradientLayer(frame(0, 0, width, 320), top: NSColor(hex: 0x5C4165, alpha: 0.22), bottom: .clear))
         }
         if night {
-            root.addSublayer(colorLayer(frame(0, 0, width, 600), NSColor(hex: 0x101F3F, alpha: 0.66)))
+            root.addSublayer(colorLayer(frame(0, 0, width, 600), NSColor(hex: 0x101F3F, alpha: route == 4 ? 0.30 : route == 3 ? 0.52 : 0.66)))
             // The moon sits clear of the corner plates of the HUD, with a soft halo.
             let moonX = min(980.0, width * 0.62), moonY = 92.0
             let halo = CAGradientLayer(); halo.type = .radial; halo.frame = frame(moonX - 130, moonY - 130, 260, 260); halo.actions = Self.noActions
@@ -190,7 +221,12 @@ final class RideBackdrop {
             }
             stars.path = starPath; stars.fillColor = NSColor.white.withAlphaComponent(0.58).cgColor; root.addSublayer(stars)
         }
-        let haze = NSColor(hex: night ? 0x324A47 : 0xC1B58A, alpha: 0.25)
+        let hazeColor = switch route {
+        case 3: night ? 0x72869C : 0xC5DBE3
+        case 4: night ? 0x536077 : 0x9AA8B4
+        default: night ? 0x324A47 : 0xC1B58A
+        }
+        let haze = NSColor(hex: hazeColor, alpha: route == 3 || route == 4 ? 0.16 : 0.25)
         root.addSublayer(gradientLayer(frame(0, 270, width, 290), top: .clear, bottom: haze))
     }
 
@@ -206,16 +242,13 @@ final class RideBackdrop {
         guard camera.isFinite, height > 0 else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         switch route {
-        case 3:
-            for m in mountains {
-                let span = Double.pi * m.period, off = camera * m.factor
-                m.layer.position = CGPoint(x: -20 - off.truncatingRemainder(dividingBy: span), y: 0)
-            }
-        case 4:
-            for s in strips {
-                var x0 = -(camera * s.factor).truncatingRemainder(dividingBy: s.width)
-                if x0 > 0 { x0 -= s.width }
-                s.layers[0].position = CGPoint(x: x0, y: up(0, 620)); s.layers[1].position = CGPoint(x: x0 + s.width, y: up(0, 620))
+        case 3, 4:
+            let y = up(0, Self.stripHeight)
+            for strip in strips {
+                var x = -(camera * strip.factor).truncatingRemainder(dividingBy: strip.width)
+                if x > 0 { x -= strip.width }
+                strip.left.position = CGPoint(x: x, y: y)
+                strip.right.position = CGPoint(x: x + strip.width, y: y)
             }
         default:
             let w = Self.photoPeriod, scroll = camera * 0.045, first = Int(floor(scroll / w))
@@ -228,14 +261,16 @@ final class RideBackdrop {
         CATransaction.commit()
     }
 
-    /// Horizontal extents of the scrolling pieces (photo tiles or city strips), for coverage tests.
+    /// Horizontal extents of the scrolling pieces, for coverage tests.
     var scrollingSpans: [ClosedRange<Double>] {
-        let layers: [CALayer] = route == 4 ? strips.flatMap(\.layers) : photoTiles
+        let layers = route == 4 ? strips.flatMap(\.layers) : photoTiles
         return layers.map { Double($0.position.x)...Double($0.position.x + $0.bounds.width) }
     }
-    var mountainSpans: [ClosedRange<Double>] { mountains.map { Double($0.layer.position.x)...Double($0.layer.position.x + $0.layer.bounds.width) } }
+    var mountainSpans: [ClosedRange<Double>] { stripSpans.flatMap { $0 } }
     var stripSpans: [[ClosedRange<Double>]] {
-        strips.map { s in s.layers.map { Double($0.position.x)...Double($0.position.x + $0.bounds.width) } }
+        strips.map { strip in
+            strip.layers.map { Double($0.position.x)...Double($0.position.x + $0.bounds.width) }
+        }
     }
 }
 

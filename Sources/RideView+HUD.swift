@@ -107,62 +107,50 @@ extension RideView {
 
         // MARK: Top centre: the balance meter (wheelie or stoppie)
         let meterW = 200.0
-        func balanceMeter(title: String, value: String, fraction: Double, warning: Bool, limitText: Bool, zone: ClosedRange<Double>? = nil, inZone: Bool = false) {
-            let h = 66 + (rs - 1) * 30
-            art.glass(cx - meterW / 2, margin, meterW, h, 18, strong: strong)
-            art.text(title, cx, margin + 9, 11, dim, .medium, center: true)
+        let showsWheelie = bike.isWheelie && bike.wheelieDistance > 0.2
+        let showsStoppie = bike.isStoppie && bike.stoppieDistance > 0.2
+        let meterHeight = 66 + (rs - 1) * 30
+        func balanceMeter(title: String, value: String, fraction: Double, warning: Bool, zone: ClosedRange<Double>) {
+            let inZone = bike.inMasteryZone
+            let status = inZone ? " · ◆ Maestría" : warning ? " · ⚠ ¡Límite!" : ""
+            art.glass(cx - meterW / 2, margin, meterW, meterHeight, 18, strong: true)
+            art.text(title + status, cx, margin + 9, 11, status.isEmpty ? dim : .white, .semibold, center: true)
             art.text(value, cx, margin + 9 + 14 * rs, 25, .white, .semibold, center: true, mono: true)
-            let barX = cx - meterW / 2 + pad, barW = meterW - 2 * pad
-            // The mastery zone: stay inside it and the trick pays extra.
-            if let zone { art.box(barX + barW * zone.lowerBound, margin + h - 17, barW * (zone.upperBound - zone.lowerBound), 10, NSColor.systemGreen.withAlphaComponent(inZone ? 0.85 : 0.45), 3) }
-            art.meter(barX, margin + h - 14, barW, fraction, warning ? access.warn : .white, height: 4)
-            if limitText && access.noColorOnly { art.text("¡Límite!", cx, margin + h + 6, 10, .white, .bold, center: true) }
+            let barX = cx - meterW / 2 + pad, barW = meterW - 2 * pad, barY = margin + meterHeight - 14
+            let zoneStart = barX + barW * zone.lowerBound, zoneEnd = barX + barW * zone.upperBound
+            art.box(zoneStart, barY - 3, zoneEnd - zoneStart, 10, access.good.withAlphaComponent(inZone ? 0.95 : 0.55), 3)
+            art.meter(barX, barY, barW, fraction, warning && !inZone ? access.warn : .white, height: 4)
+            for x in [zoneStart, zoneEnd] {
+                art.box(x - 0.75, barY - 3, 1.5, 10, .white, 0.75)
+            }
         }
-        if bike.isWheelie && bike.wheelieDistance > 0.2 {
-            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / bike.noseLimit, warning: bike.wheelieBalance > 1.0, limitText: bike.wheelieBalance > 1.0, zone: (0.8 * bike.wheelieTip / bike.noseLimit)...(bike.wheelieTip / bike.noseLimit), inZone: bike.inMasteryZone)
-        } else if bike.isStoppie && bike.stoppieDistance > 0.2 {
-            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / -bike.tailLimit, warning: bike.stoppieBalance > 0.85, limitText: false, zone: (0.6 * bike.stoppieTip / -bike.tailLimit)...(0.95 * bike.stoppieTip / -bike.tailLimit), inZone: bike.inMasteryZone)
+        if showsWheelie {
+            balanceMeter(title: "Caballito", value: "\(Int(bike.wheelieDistance)) m", fraction: bike.angle / bike.noseLimit,
+                         warning: bike.wheelieBalance > 1.0, zone: (0.8 * bike.wheelieTip / bike.noseLimit)...(bike.wheelieTip / bike.noseLimit))
+        } else if showsStoppie {
+            balanceMeter(title: "Invertido", value: String(format: "%.1f m", bike.stoppieDistance), fraction: -bike.angle / -bike.tailLimit,
+                         warning: bike.stoppieBalance > 0.95, zone: (0.6 * bike.stoppieTip / -bike.tailLimit)...(0.95 * bike.stoppieTip / -bike.tailLimit))
         }
 
-        // MARK: Centre: guidance, in a stack of capsules below the meter
-        var cy = margin + 76 + (rs - 1) * 30
-        let quarter = finish / 4, toNext = Double(stage + 1) * quarter - bike.x
+        // The lesson stays visible while a single contextual message takes the remaining space.
+        var cy = showsWheelie || showsStoppie ? margin + meterHeight + 8 : margin
+        let middleWidth = W - 2 * (max(leftW, rightW) + margin + 8)
+        let belowSidePlates = max(left.top + left.height, right.top + right.height) + 8
         if challengeKind == .tutorial {
-            let w = max(300, min(560, W - 2 * (max(leftW, rightW) + margin) - 24)), h = tutorial.finished ? 50 + (rs - 1) * 20 : 70 + (rs - 1) * 30
-            art.glass(cx - w / 2, cy, w, h, 18, strong: strong)
-            art.text(tutorial.finished ? tutorial.title : "Tutorial \(tutorial.stepNumber)/\(RideTutorial.stepCount) · \(tutorial.title)", cx, cy + 10, 14, .systemYellow, .semibold, center: true)
-            art.text(tutorial.instruction, cx, cy + 10 + 22 * rs, 12, .white, .medium, center: true)
+            let title = tutorial.finished ? tutorial.title : "Tutorial \(tutorial.stepNumber)/\(RideTutorial.stepCount) · \(tutorial.title)"
+            let instruction = tutorial.instruction
+            let w = max(300, max(art.textWidth(title, 14, .semibold), art.textWidth(instruction, 12, .medium)) + 32)
+            let h = tutorial.finished ? 50 + (rs - 1) * 20 : 70 + (rs - 1) * 30
+            if w > middleWidth { cy = max(cy, belowSidePlates) }
+            art.glass(cx - w / 2, cy, w, h, 18, strong: true)
+            art.text(title, cx, cy + 10, 14, .systemYellow, .semibold, center: true)
+            art.text(instruction, cx, cy + 10 + 22 * rs, 12, .white, .medium, center: true)
             if !tutorial.finished { art.meter(cx - w / 2 + 20, cy + h - 16, w - 40, tutorial.progress, .systemYellow, height: 3) }
             cy += h + 8
         }
-        if !(BikePhysics.circuit || bike.endless) {
-            if stage < 3 && toNext < 65 {
-                cy += art.pill("Próximo tramo: \(BikePhysics.stageTitle(at: Double(stage + 1) * quarter)) · \(max(0, Int(toNext))) m", cx: cx, y: cy, strong: strong) + 6
-            } else if stage > 0 && bike.x - Double(stage) * quarter < 35 {
-                cy += art.pill(stage == 3 ? "Anticipa los cambios de pendiente y dosifica el gas" : "Terreno más irregular · controla los aterrizajes", cx: cx, y: cy, color: NSColor.white.withAlphaComponent(0.9), weight: .medium, strong: strong) + 6
-            }
-        }
-        if obstaclesOn, let next = BikePhysics.window(obstacleList, from: bike.x, to: bike.x + max(10, bike.speed * 0.7) + 2).first(where: { Double($0) > bike.x && !knockedCones.contains($0) }), Double(next) - bike.x < max(10, bike.speed * 0.7) {
-            let name = BikePhysics.obstacleKind(at: next) == .cone ? "Cono" : BikePhysics.obstacleKind(at: next) == .barrel ? "Barril" : "Tronco"
-            cy += art.pill("\(name) a \(max(1, Int(Double(next) - bike.x))) m", cx: cx, y: cy, color: access.warn, strong: strong) + 6
-        }
-        if BikePhysics.forksEnabled, let f = BikePhysics.nextFork(after: bike.x) {
-            var message: String?
-            if bike.x < f.start && f.start - bike.x < 260 {
-                message = "BIFURCACIÓN en \(max(1, Int(f.start - bike.x))) m · C cambia de camino · elegido: " + (bike.lanePreference == 1 ? "ALTO (rampas)" : "NORMAL (obstáculos)")
-            } else if bike.x >= f.start && bike.x <= f.end {
-                message = bike.lane == 1 ? "CAMINO ALTO · rampas · +150 al completarlo" : "CAMINO NORMAL · obstáculos"
-            }
-            if let message { cy += art.pill(message, cx: cx, y: cy, color: bike.lane == 1 && bike.x >= f.start ? NSColor.systemYellow : .white, strong: strong) + 6 }
-        }
-        if ghostEnabled, BikePhysics.forksEnabled, let ghost = challenges.ghostFrame(at: elapsed), let ghostLane = ghost.lane, BikePhysics.fork(containing: ghost.x) != nil {
-            cy += art.pill("FANTASMA · CAMINO " + (ghostLane == 1 ? "ALTO" : "NORMAL"), cx: cx, y: cy, size: 11, color: NSColor.white.withAlphaComponent(0.85), weight: .medium, strong: strong) + 6
-        }
-        if splitAge < 4 { cy += art.pill(splitText, cx: cx, y: cy, size: 13, strong: strong) + 6 }
-        if tutorialToastAge < 2.5 { cy += art.pill(tutorialToast, cx: cx, y: cy, size: 14, color: access.good, weight: .bold, strong: strong) + 6 }
-        for toast in toasts {
-            let alpha = max(0, min(1, (4 - toast.age) / 1.2))
-            cy += art.pill("★ " + toast.text, cx: cx, y: cy, size: 13, color: .systemYellow, strong: strong, alpha: alpha) + 6
+        if let notice = contextualNotice(stage: stage, finish: finish) {
+            if art.textWidth(notice.text, 13, .semibold) + 26 > middleWidth { cy = max(cy, belowSidePlates) }
+            art.pill(notice.text, cx: cx, y: cy, size: 13, color: notice.color, strong: strong || notice.urgent)
         }
 
         // MARK: Bottom left: wear
@@ -174,9 +162,61 @@ extension RideView {
         }
     }
 
+    private func contextualNotice(stage: Int, finish: Double) -> (text: String, color: NSColor, urgent: Bool)? {
+        let lookahead = max(10, bike.speed * 0.7)
+        if obstaclesOn, let next = BikePhysics.window(obstacleList, from: bike.x, to: bike.x + lookahead).first(where: {
+            Double($0) > bike.x && !knockedCones.contains($0) && obstacleApplies(at: $0)
+        }) {
+            let name: String
+            switch BikePhysics.obstacleKind(at: next) {
+            case .cone: name = "Cono"
+            case .barrel: name = "Barril"
+            case .log: name = "Tronco"
+            }
+            return ("⚠ \(name) a \(max(1, Int(Double(next) - bike.x))) m", .white, true)
+        }
+        if max(abs(bike.frontSlip), abs(bike.rearSlip)) > 0.25 && (bike.frontContact || bike.rearContact) {
+            let text = bike.rearSlip > 0.25 ? "Pérdida de tracción" : "Rueda deslizando"
+            return ("⚠ " + text, .white, true)
+        }
+
+        let fork = BikePhysics.forksEnabled ? BikePhysics.nextFork(after: bike.x) : nil
+        if let fork, bike.x < fork.start && fork.start - bike.x < 260 {
+            let road = bike.lanePreference == 1 ? "ALTO (rampas)" : "NORMAL (obstáculos)"
+            return ("BIFURCACIÓN en \(max(1, Int(fork.start - bike.x))) m · C cambia de camino · elegido: " + road, .white, true)
+        }
+        if tutorialToastAge < 2.5 { return (tutorialToast, access.good, true) }
+        if splitAge < 4 { return (splitText, .white, false) }
+        if let toast = toasts.last { return ("★ " + toast.text, .systemYellow, false) }
+
+        if !(BikePhysics.circuit || bike.endless) {
+            let quarter = finish / 4, toNext = Double(stage + 1) * quarter - bike.x
+            if stage < 3 && toNext < 65 {
+                let next = BikePhysics.stageTitle(at: Double(stage + 1) * quarter)
+                return ("Próximo tramo: \(next) · \(max(0, Int(toNext))) m", .white, false)
+            }
+            if stage > 0 && bike.x - Double(stage) * quarter < 35 {
+                let text = stage == 3 ? "Anticipa los cambios de pendiente y dosifica el gas" : "Terreno más irregular · controla los aterrizajes"
+                return (text, .white, false)
+            }
+        }
+        if let fork, bike.x >= fork.start && bike.x <= fork.end {
+            let text = bike.lane == 1 ? "CAMINO ALTO · rampas · +150 al completarlo" : "CAMINO NORMAL · obstáculos"
+            return (text, .white, false)
+        }
+        if ghostEnabled, let ghost = challenges.ghostFrame(at: elapsed), let lane = ghost.lane, BikePhysics.fork(containing: ghost.x) != nil {
+            return ("FANTASMA · CAMINO " + (lane == 1 ? "ALTO" : "NORMAL"), .white, false)
+        }
+        return nil
+    }
+
     /// Key hints: always, only on the first rides (the default), or never.
     var showKeyHints: Bool {
-        switch access.hintsMode { case 0: return elapsed < 7; case 1: return elapsed < 7 && stats.totals.runs < 3; default: return false }
+        switch access.hintsMode {
+        case 0: return true
+        case 1: return elapsed < 7 && stats.totals.runs < 3
+        default: return false
+        }
     }
 
     func drawControls() {
@@ -193,17 +233,26 @@ extension RideView {
             let gear = bike.transmission.gear == 0 ? "CVT" : "\(bike.transmission.automatic ? "A" : "M")\(bike.transmission.gear)"
             art.text("\(gear) · \(Int(bike.transmission.rpm)) rpm", cx, top + 10 + 42 * rs + 16 * rs, 11, NSColor.white.withAlphaComponent(0.85), .medium, center: true, mono: true)
         }
-        var floor = top - 10
-        if max(abs(bike.frontSlip), abs(bike.rearSlip)) > 0.25 && (bike.frontContact || bike.rearContact) {
-            let h = art.pill(bike.rearSlip > 0.25 ? "Pérdida de tracción" : "Rueda deslizando", cx: cx, y: floor - (11 * rs + 14), size: 11, color: access.warn, strong: strong)
-            floor -= h + 8
-        }
         guard showKeyHints else { return }
-        let k = keyMap
-        let basics: [(String, String)] = k.isCustom
-            ? [(k.label(.throttle), "acelerar"), (k.label(.leanBack), "levantar"), (k.label(.leanForward), "peso delante"), (k.label(.brake), "frenos"), (k.label(.jump), "saltar")]
-            : [("↑", "acelerar"), ("←", "levantar"), ("→", "peso delante"), ("↓", "frenos"), ("Espacio", "saltar")]
-        let extras: [(String, String)] = [("Z", "frenar delante"), ("X", "frenar detrás"), ("Q F", "marchas"), ("E", "invertido"), ("C", "camino"), ("H", "sin manos"), ("G", "giro 360°"), ("V", "superman"), ("T + ←→", "voltereta")]
+        let floor = top - 10
+        func key(_ action: RideAction) -> String? {
+            keyMap.codes(action).last.map(RideKeyMap.name(for:))
+        }
+        func hints(_ actions: [(RideAction, String)]) -> [(String, String)] {
+            actions.compactMap { action, label in key(action).map { ($0, label) } }
+        }
+
+        let basics = hints([(.throttle, "acelerar"), (.leanBack, "levantar"), (.leanForward, "peso delante"),
+                            (.brake, "frenos"), (.jump, "saltar")])
+        var extras = hints([(.frontBrake, "frenar delante"), (.rearBrake, "frenar detrás")])
+        if hasGear && !bike.transmission.automatic && bike.transmission.gear != 0 { extras.append(("Q F", "marchas")) }
+        extras += hints([(.stoppie, "invertido")])
+        if BikePhysics.forksEnabled { extras.append(("C", "camino")) }
+        extras += hints([(.noHands, "sin manos"), (.spin, "giro 360°"), (.superman, "superman")])
+        let directions = [.leanBack, .leanForward].compactMap(key)
+        if let stunt = key(.stunt), !directions.isEmpty {
+            extras.append((stunt + " + " + directions.joined(separator: "/"), "voltereta"))
+        }
         var rows: [[(String, String)]] = []
         let maxWidth = W - 64
         for group in [basics, extras] {

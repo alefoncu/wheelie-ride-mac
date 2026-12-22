@@ -83,6 +83,9 @@ final class RideView: NSView {
     lazy var circuitList=BikePhysics.circuitObstaclePositions(laps:3)
     var lapTimes:[Double]=[], lapStart=0.0
     var obstacleList:[Int] { BikePhysics.circuit ? circuitList : BikePhysics.procedural ? BikePhysics.proceduralObstacles : BikePhysics.obstaclePositions }
+    func obstacleApplies(at position: Int) -> Bool {
+        !knockedCones.contains(position) && (bike.lane == 0 || BikePhysics.fork(containing: Double(position)) == nil)
+    }
     /// The route length that applies to the selected challenge: only rodar libre and carrera use the longer routes.
     var activeRouteLength:Double { challengeKind == .free || challengeKind == .race ? BikePhysics.routeLengths[lengthIndex] : 1200 }
     /// Selects the terrain generator for the run about to start (classic, long procedural, or endless).
@@ -98,11 +101,19 @@ final class RideView: NSView {
     }
     func resetCourse() { BikePhysics.procedural=false; BikePhysics.endlessCourse=false; BikePhysics.routeLength=1200 }
     lazy var challenges=RideChallengeSession(preferences:prefs)
-    struct Dust { var x:Double; var y:Double; var vx:Double; var vy:Double; var life:Double; var maxLife:Double; var smoke=false }
+    struct Dust {
+        var x: Double, y: Double, vx: Double, vy: Double, life: Double
+        let maxLife: Double, lane: Int
+        var smoke = false
+    }
     var dust: [Dust] = [], dustClock = 0.0
-    /// Tyre marks left on the road by wheelspin and locked brakes: world x from-to, and how long they stay.
-    struct Skid { var x0:Double; var x1:Double; var life:Double }
-    var skids:[Skid]=[], lastSkidX:Double?=nil, smokeClock=0.0
+    struct Skid {
+        let x0: Double, x1: Double, lane: Int
+        var life = 14.0
+    }
+    var skids: [Skid] = []
+    var frontSkidX: Double?, rearSkidX: Double?, skidLane = 0
+    var smokeClock = 0.0, windDistance = 0.0
     var onStateChange: (() -> Void)?
     /// Accessibility, assists, remappable keys and haptics/controller feedback.
     lazy var access=RideAccess.load(prefs)
@@ -192,8 +203,8 @@ final class RideView: NSView {
     @objc func deactivate() { clearInput(); if mode == .riding { mode = .paused }; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func start() { guard window?.attachedSheet == nil else { return }
         guard cosmeticItems.allSatisfy({ progress.isUnlocked($0) }),progress.isUnlocked(.vehicle(bike.kind)),progress.isUnlocked(.route(bike.route)) else { audio.play(.denied); NSSound.beep(); return }
-        NSColorPanel.shared.orderOut(nil); preserveRun(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; knockedCones.removeAll(); dust.removeAll(); skids.removeAll(); lastSkidX=nil; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
-    func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; knockedCones.removeAll(); dust.removeAll(); skids.removeAll(); lastSkidX=nil; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
+        NSColorPanel.shared.orderOut(nil); preserveRun(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
+    func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func pause() {
         guard window?.attachedSheet == nil, mode == .riding || mode == .paused else { return }
         clearInput(); mode = mode == .riding ? .paused : .riding; previous=ProcessInfo.processInfo.systemUptime

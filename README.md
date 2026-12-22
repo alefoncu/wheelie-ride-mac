@@ -1,4 +1,4 @@
-# Wheelie Ride 6.63 · macOS
+# Wheelie Ride 6.64 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.63)
+## Esta versión (6.64)
+
+**6.64 · lectura de la pista y del equilibrio.** Los avisos de obstáculos respetan el camino elegido. Las marcas de neumático se quedan en el carril donde se hicieron, el humo nace en el punto de contacto y las rayas de viento avanzan suavemente al acelerar o frenar. Las ayudas usan las teclas actuales y respetan la opción «Siempre». El medidor de equilibrio indica la zona de maestría con una marca además del color, y los avisos de la ruta se muestran por prioridad. El taller reserva espacio para la moto en ventanas estrechas. Nieve y Ciudad tienen más detalle y profundidad en sus fondos.
 
 **6.63 · el juego se siente más vivo.** *Piloto:* su cuerpo sigue a la moto: se arquea hacia atrás según sube la rueda delantera, sale proyectado hacia delante al frenar y en el invertido, y se acomoda con suavidad en vez de saltar a la posición de la tecla. *Caída:* el primer instante se ve a cámara lenta (si no tienes «reducir movimiento»), y un golpe fuerte con la cabeza o el hombro lanza las piernas por encima y hace rodar al piloto en vez de deslizarse recto. *Velocidad:* a partir de ~65 km/h aparecen rayas de viento, más numerosas y largas cuanto más rápido; a 150 km/h el cielo «corre». *Neumáticos:* el patinaje de la rueda trasera con el gas y el bloqueo de la delantera dejan una marca oscura en la carretera (14 s) y una bocanada de humo. *Maestría:* el medidor de caballito e invertido muestra una **zona verde** (caballito entre el 80 y el 100 % del punto de equilibrio; invertido en su banda estable): mantenerte dentro paga 45 puntos extra por segundo. *Pruebas:* nuevos tests de «sensación» fijan la distancia de frenada (<56 m desde 86 km/h), que la rueda delantera no bote al frenar, que el caballito se caiga al pasar el margen y que la suspensión no se hunda más de lo útil. Lo de 6.62:
 

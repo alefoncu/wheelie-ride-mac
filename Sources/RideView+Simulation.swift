@@ -51,9 +51,8 @@ extension RideView {
             riderLift=max(0,min(1,riderLift+riderLiftVelocity*dt))
             if bike.kind == .bmx { pedalPhase=bike.pedalPhase }
             if obstaclesOn && !bike.finished && !bike.crashed {
-                for world in BikePhysics.window(obstacleList,from:bike.x-6,to:bike.x+6) where !knockedCones.contains(world) {
+                for world in BikePhysics.window(obstacleList,from:bike.x-6,to:bike.x+6) where obstacleApplies(at: world) {
                     if abs(Double(world)-bike.x)>4 { continue }
-                    if bike.lane != 0 && BikePhysics.fork(containing:Double(world)) != nil { continue }   // under the elevated road
                     let ground=BikePhysics.ground(Double(world),route:bike.route),kind=BikePhysics.obstacleKind(at:world)
                     let weight=kind == .barrel ? 1.2 : kind == .log ? 0.8 : 1.0
                     if sweptWheelHit(previousFront,bike.frontWheelPosition,obstacle:RideVector(Double(world),ground),radius:bike.kind.rig.wheelRadius,shape:kind) {
@@ -67,22 +66,7 @@ extension RideView {
             updateFeedback(dt)
             dustClock += dt
             if dustClock>0.06 && bike.speed>2 && bike.rearContact { emitDust(count:abs(bike.rearSlip)>0.2 ? 4 : bike.route==0 ? 1 : 2); dustClock=0 }
-            // Wheelspin or a locked front wheel leaves a dark mark and a puff of tyre smoke.
-            let rearSkid=bike.rearContact && bike.rearSlip>0.3 && bike.speed>0.5,frontSkid=bike.frontContact && bike.frontSlip < -0.3
-            if rearSkid || frontSkid {
-                let wheelX=frontSkid && !rearSkid ? bike.frontWheelPosition.x : bike.rearWheelPosition.x
-                if let last=lastSkidX,abs(wheelX-last)<2 { skids.append(Skid(x0:last,x1:wheelX,life:14)) }
-                lastSkidX=wheelX
-                smokeClock+=dt
-                if smokeClock>0.05 && dust.count<(access.reduceMotion ? 12 : 120) {
-                    smokeClock=0
-                    let tyre=frontSkid && !rearSkid ? bike.frontWheelPosition : bike.rearWheelPosition,life=Double.random(in:0.5...1.1)
-                    dust.append(Dust(x:tyre.x,y:max(0,tyre.y-bike.kind.rig.wheelRadius-BikePhysics.ground(tyre.x,route:bike.route)),vx:Double.random(in:-1.4 ... -0.3),vy:Double.random(in:0.3...1.1),life:life,maxLife:life,smoke:true))
-                }
-            } else { lastSkidX=nil }
-            for i in skids.indices { skids[i].life-=dt }
-            skids.removeAll { $0.life<=0 || $0.x1<bike.x-40 }
-            if skids.count>600 { skids.removeFirst(skids.count-600) }
+            updateSkids(dt)
             if !bike.crashed {
                 let follow=1-exp(-dt/0.22)
                 riderVelocity += (RideVector(bike.speed,bike.verticalVelocity)-riderVelocity)*follow
@@ -108,8 +92,7 @@ extension RideView {
             var solid:[(centre:RideVector,radius:Double)]=[(bike.rearWheelPosition,wheel),(bike.frontWheelPosition,wheel),(bike.chassisPosition,0.28)]
             // Terrain obstacles near the tumbling rider are solid too (cones, barrels and logs as circles resting on the ground).
             if obstaclesOn,let hip=ragdoll?.pose.hip {
-                for world in BikePhysics.window(obstacleList,from:hip.x-5,to:hip.x+5) where !knockedCones.contains(world) {
-                    if bike.lane != 0 && BikePhysics.fork(containing:Double(world)) != nil { continue }
+                for world in BikePhysics.window(obstacleList,from:hip.x-5,to:hip.x+5) where obstacleApplies(at: world) {
                     let radius:Double
                     switch BikePhysics.obstacleKind(at:world) { case .cone: radius=0.2; case .barrel: radius=0.32; case .log: radius=0.17 }
                     solid.append((RideVector(Double(world),BikePhysics.ground(Double(world),route:bike.route)+radius*0.9),radius))
@@ -130,7 +113,14 @@ extension RideView {
         }
         if mode == .riding || mode == .crashing {
             for i in dust.indices { dust[i].x += dust[i].vx*dt; dust[i].y += dust[i].vy*dt; dust[i].vy -= 2*dt; dust[i].life -= dt }
-            dust.removeAll { $0.life<=0 }
+            let route = bike.route
+            dust.removeAll {
+                $0.life <= 0 || ($0.vy < 0 && $0.y < BikePhysics.ground($0.x, route: route, lane: $0.lane) - 0.03)
+            }
+            windDistance += bike.speed * dt
+            for i in skids.indices { skids[i].life -= dt }
+            skids.removeAll { $0.life <= 0 || max($0.x0, $0.x1) < bike.x - 40 }
+            if skids.count > 600 { skids.removeFirst(skids.count - 600) }
         }
         audio.setAmbient(route:bike.route,speed:bike.speed,rain:weather.rain)
         audio.update(speed:bike.speed,throttle:held(.throttle),vehicle:bike.kind.audioProfile,active:mode == .riding,rpm:bike.transmission.rpm,load:bike.throttlePosition,shifting:bike.transmission.shiftRemaining>0,slip:max(abs(bike.frontSlip),abs(bike.rearSlip)),timbre:bike.kind.engineVoice)
@@ -138,6 +128,37 @@ extension RideView {
         audio.setBalanceTone(mode == .riding && access.balanceTone && wheelieNow ? bike.wheelieBalance*1.4 : nil)
         updateTouchBar()
         if mode == .riding || mode == .crashing { needsDisplay=true }
+    }
+    private func updateSkids(_ dt: Double) {
+        let lane = bike.lane
+        if skidLane != lane {
+            frontSkidX = nil
+            rearSkidX = nil
+            skidLane = lane
+        }
+        let front = bike.frontContact && bike.frontSlip < -0.3 ? bike.frontWheelPosition : nil
+        let rear = bike.rearContact && bike.rearSlip > 0.3 && bike.speed > 0.5 ? bike.rearWheelPosition : nil
+
+        func leaveMark(from previous: Double?, to wheel: RideVector?) -> Double? {
+            guard let x = wheel?.x else { return nil }
+            if let previous, abs(x - previous) >= 0.005, abs(x - previous) < 2 {
+                skids.append(Skid(x0: previous, x1: x, lane: lane))
+            }
+            return x
+        }
+        frontSkidX = leaveMark(from: frontSkidX, to: front)
+        rearSkidX = leaveMark(from: rearSkidX, to: rear)
+
+        guard let tyre = rear ?? front else { smokeClock = 0; return }
+        smokeClock += dt
+        if smokeClock >= 0.05 && dust.count < (access.reduceMotion ? 12 : 120) {
+            smokeClock = 0
+            let life = Double.random(in: 0.5...1.1)
+            let ground = BikePhysics.ground(tyre.x, route: bike.route, lane: lane)
+            let y = max(ground, tyre.y - bike.kind.rig.wheelRadius)
+            dust.append(Dust(x: tyre.x, y: y, vx: Double.random(in: -1.4 ... -0.3),
+                             vy: Double.random(in: 0.3...1.1), life: life, maxLife: life, lane: lane, smoke: true))
+        }
     }
     func updateCamera(_ dt:Double) {
         // Keep roughly 0.65 s of road ahead at high speed for every vehicle.
@@ -169,8 +190,12 @@ extension RideView {
     func emitDust(count:Int) {
         let count=access.reduceMotion ? min(count,1) : count
         for _ in 0..<count where dust.count<(access.reduceMotion ? 12 : 90) {
-            let life=Double.random(in:0.35...0.9),rear=bike.rearWheelPosition
-            dust.append(Dust(x:rear.x-0.08,y:max(0,rear.y-bike.kind.rig.wheelRadius-BikePhysics.ground(rear.x,route:bike.route)),vx:Double.random(in:-1.0 ... -0.15),vy:Double.random(in:0.1...0.6),life:life,maxLife:life))
+            let life = Double.random(in: 0.35...0.9)
+            let rear = bike.rearWheelPosition, x = rear.x - 0.08
+            let ground = BikePhysics.ground(x, route: bike.route, lane: bike.lane)
+            let y = max(ground, rear.y - bike.kind.rig.wheelRadius)
+            dust.append(Dust(x: x, y: y, vx: Double.random(in: -1.0 ... -0.15),
+                             vy: Double.random(in: 0.1...0.6), life: life, maxLife: life, lane: bike.lane))
         }
     }
 }

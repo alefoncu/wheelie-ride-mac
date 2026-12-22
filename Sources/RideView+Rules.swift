@@ -3,6 +3,15 @@ import Cocoa
 /// Run rules: per-run state, rival, scoring, tricks, missions bookkeeping and the guided tutorial.
 extension RideView {
     func resetRunState() {
+        knockedCones.removeAll()
+        dust.removeAll()
+        skids.removeAll()
+        frontSkidX = nil
+        rearSkidX = nil
+        skidLane = bike.lane
+        dustClock = 0
+        smokeClock = 0
+        windDistance = 0
         score.reset(); rewarded=false; lastReward=0; lastWheelie=0; lastStoppie=0; lastLandingSerial=bike.landingSerial; lastStage=0
         passedObstacles.removeAll(); splitDeltas.removeAll(); splitText=""; splitAge=99
         report=RunReport(); reported=false; runNotes.removeAll(); riderHandsOff=0; riderSuperman=0; supermanTime=0; lastSupermanTime=0; airborneWas=false
@@ -103,8 +112,10 @@ extension RideView {
             let jump=RideScore.jump(airTime:bike.lastAirTime,height:bike.lastAirHeight)
             if jump>0 { report.jumps+=1; report.airTime+=bike.lastAirTime; score.add(.jump,points:jump,label:String(format:"Salto %.1f s",bike.lastAirTime)) }
         }
-        if obstaclesOn { for world in BikePhysics.window(obstacleList,from:bike.x-80,to:bike.x) where !passedObstacles.contains(world) && !knockedCones.contains(world) && Double(world)<bike.x-1 && !(bike.lane != 0 && BikePhysics.fork(containing:Double(world)) != nil) {
-            passedObstacles.insert(world); report.dodges+=1; score.add(.cone,points:RideScore.coneDodge,label:"Obstáculo esquivado")
+        if obstaclesOn { for world in BikePhysics.window(obstacleList,from:bike.x-80,to:bike.x) where Double(world) < bike.x - 1 {
+            guard passedObstacles.insert(world).inserted, obstacleApplies(at: world) else { continue }
+            report.dodges += 1
+            score.add(.cone, points: RideScore.coneDodge, label: "Obstáculo esquivado")
         } }
         let airborne = !bike.frontContact && !bike.rearContact
         score.tick(dt:dt,busy:wheelie>0.2 || stoppie>0.2 || (airborne && bike.airTime>0.2) || (noHandsHeld && bike.speed>6))
