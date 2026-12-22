@@ -13,6 +13,10 @@ extension RideView {
         let dt=min(0.05,step)
         if mode == .riding || mode == .crashing { animationTime += dt }
         commentClock=max(0,commentClock-dt); celebrate=max(0,celebrate-dt)
+        if mode == .riding, let held=restartHold {
+            restartHold=held+dt
+            if held+dt>=Self.restartHoldTime { start(); return }
+        }
         if mode == .riding {
             let previousFront=bike.frontWheelPosition,previousRear=bike.rearWheelPosition,previousSpeed=bike.speed,previousVertical=bike.verticalVelocity
             let inputs=effectiveInputs()

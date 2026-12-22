@@ -45,6 +45,11 @@ final class RideView: NSView {
     var weatherSeed:UInt64 { UInt64(stats.totals.runs+1)*0x9E3779B1 }
     /// The styles currently selected, each of which must be owned before riding.
     var cosmeticItems:[RideUnlock] { [.helmet(art.helmetStyle),.jacket(art.jacketStyle),.livery(art.livery)] }
+    /// Seconds R has been held during a ride: restarting needs half a second, so it cannot happen by accident.
+    var restartHold:Double?
+    static let restartHoldTime=0.5
+    /// Seconds into a fall after which Return or Space starts again.
+    static let crashRetryDelay=0.6
     var difficulty=BikePhysics.Assist.normal
     var score=RideScore(), bestScore=0.0
     lazy var progress=RideProgress(preferences:prefs)
@@ -165,7 +170,7 @@ final class RideView: NSView {
         feedback.onPad={ [weak self] set in self?.padHeld = self?.mode == .riding ? set : [] }
         feedback.onCommand={ [weak self] command in
             guard let self else { return }
-            switch command { case .pause: if self.mode == .garage || self.mode == .result { self.start() } else { self.pause() }; case .shiftUp: self.shift(up:true); case .shiftDown: self.shift(up:false); default: break }
+            switch command { case .pause: if self.mode == .garage || self.mode == .result || self.canRetryCrash { self.start() } else { self.pause() }; case .shiftUp: self.shift(up:true); case .shiftDown: self.shift(up:false); default: break }
         }
         let t=Timer(timeInterval:1/60,repeats:true) { [weak self] _ in self?.tick() }; timer=t; RunLoop.main.add(t,forMode:.common)
         NotificationCenter.default.addObserver(self,selector:#selector(deactivate),name:NSApplication.didResignActiveNotification,object:nil)
@@ -190,7 +195,40 @@ final class RideView: NSView {
         guard mode == .riding,window?.attachedSheet == nil else { return }
         bike.transmission.shift(up:up,kind:bike.kind);feedback.play(.shift);updateTouchBar();needsDisplay=true
     }
-    func clearInput() { keys.removeAll(); touchHeld.removeAll(); padHeld.removeAll(); bar.releaseAll() }
+    func clearInput() { keys.removeAll(); touchHeld.removeAll(); padHeld.removeAll(); bar.releaseAll(); restartHold=nil }
+    var canRetryCrash:Bool { mode == .crashing && crashTime>=Self.crashRetryDelay }
+    /// Keeps note of the last selection the player owns, so looking at a locked item never stops them riding.
+    func rememberOwnedSelection() {
+        if progress.isUnlocked(.vehicle(bike.kind)) { prefs.set(BikeKind.allCases.firstIndex(of:bike.kind) ?? 0,forKey:"owned.vehicle") }
+        if progress.isUnlocked(.route(bike.route)) { prefs.set(bike.route,forKey:"owned.route") }
+        if progress.isUnlocked(.helmet(art.helmetStyle)) { prefs.set(art.helmetStyle.rawValue,forKey:"owned.helmetStyle") }
+        if progress.isUnlocked(.jacket(art.jacketStyle)) { prefs.set(art.jacketStyle.rawValue,forKey:"owned.jacketStyle") }
+        if progress.isUnlocked(.livery(art.livery)) { prefs.set(art.livery.rawValue,forKey:"owned.livery") }
+    }
+    /// Swaps every locked item of the current selection for the last owned one.
+    func fallBackToOwned() {
+        if !progress.isUnlocked(.vehicle(bike.kind)) {
+            let i=max(0,min(BikeKind.allCases.count-1,prefs.integer(forKey:"owned.vehicle")))
+            bike.kind=progress.isUnlocked(.vehicle(BikeKind.allCases[i])) ? BikeKind.allCases[i] : .commuter
+            prefs.set(BikeKind.allCases.firstIndex(of:bike.kind) ?? 0,forKey:"vehicle"); loadHandlingPreferences()
+        }
+        if !progress.isUnlocked(.route(bike.route)) {
+            let r=max(0,min(BikePhysics.routeCount-1,prefs.integer(forKey:"owned.route")))
+            bike.route=progress.isUnlocked(.route(r)) ? r : 0; prefs.set(bike.route,forKey:"route")
+        }
+        if !progress.isUnlocked(.helmet(art.helmetStyle)) {
+            let s=HelmetStyle(rawValue:prefs.integer(forKey:"owned.helmetStyle")) ?? .standard
+            art.helmetStyle=progress.isUnlocked(.helmet(s)) ? s : .standard; prefs.set(art.helmetStyle.rawValue,forKey:"helmetStyle")
+        }
+        if !progress.isUnlocked(.jacket(art.jacketStyle)) {
+            let s=JacketStyle(rawValue:prefs.integer(forKey:"owned.jacketStyle")) ?? .standard
+            art.jacketStyle=progress.isUnlocked(.jacket(s)) ? s : .standard; prefs.set(art.jacketStyle.rawValue,forKey:"jacketStyle")
+        }
+        if !progress.isUnlocked(.livery(art.livery)) {
+            let s=Livery(rawValue:prefs.integer(forKey:"owned.livery")) ?? .none
+            art.livery=progress.isUnlocked(.livery(s)) ? s : .none; prefs.set(art.livery.rawValue,forKey:"livery")
+        }
+    }
     @objc func windowResigned(_ notification:Notification) {
         guard let resigned=notification.object as? NSWindow, resigned === window else { return }
         deactivate()
@@ -202,8 +240,9 @@ final class RideView: NSView {
     func updateTouchBar() { bar.update(mode:touchBarMode,speed:bike.speed,wheelie:bike.wheelieDistance,stoppie:bike.stoppieDistance,gear:bike.transmission.gear,rpm:bike.transmission.rpm,automatic:bike.transmission.automatic) }
     @objc func deactivate() { clearInput(); if mode == .riding { mode = .paused }; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func start() { guard window?.attachedSheet == nil else { return }
-        guard cosmeticItems.allSatisfy({ progress.isUnlocked($0) }),progress.isUnlocked(.vehicle(bike.kind)),progress.isUnlocked(.route(bike.route)) else { audio.play(.denied); NSSound.beep(); return }
-        NSColorPanel.shared.orderOut(nil); preserveRun(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
+        // Restarting or retrying inside the lesson keeps the step the player had reached.
+        let lesson = mode != .garage && challengeKind == .tutorial && !tutorial.finished ? tutorial : nil
+        NSColorPanel.shared.orderOut(nil); preserveRun(); fallBackToOwned(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); if var lesson { lesson.restartStep(); tutorial=lesson }; runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
     func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func pause() {
         guard window?.attachedSheet == nil, mode == .riding || mode == .paused else { return }
@@ -213,7 +252,7 @@ final class RideView: NSView {
     func syncState() {
         updateTouchBar()
         setAccessibilityLabel(mode == .garage ? "Wheelie Ride, taller. Elige vehículo y ruta." : "Wheelie Ride, \(mode == .paused ? "en pausa" : "partida"). Flechas o WASD para conducir; espacio para saltar; P para pausar; E o freno + peso delante para invertido.")
-        updateStateOverlay(); onStateChange?(); needsDisplay=true
+        rememberOwnedSelection(); updateStateOverlay(); onStateChange?(); needsDisplay=true
     }
     func held(_ action:RideAction)->Bool {
         if (action == .brake || action == .leanForward) && (touchHeld.contains(.stoppie) || padHeld.contains(.stoppie) || keyMap.codes(.stoppie).contains(where:keys.contains)) { return true }
@@ -222,9 +261,10 @@ final class RideView: NSView {
     override func keyDown(with event:NSEvent) {
         guard !event.modifierFlags.contains(.command),!event.isARepeat else { return }
         switch event.keyCode {
-        case 36: if mode == .garage || mode == .result { start() } else if mode == .paused { pause() }
+        case 36,76: if mode == .garage || mode == .result || canRetryCrash { start() } else if mode == .paused { pause() }
+        case 49 where mode == .crashing: if canRetryCrash { start() }
         case 53,35: if mode == .result { garage() } else { pause() }
-        case 15: if mode != .garage { start() }
+        case 15: if mode == .riding { restartHold=0 } else if mode != .garage { start() }
         case 12: shift(up:false)
         case 3: shift(up:true)
         case 8: if mode == .riding { toggleLane() }
@@ -238,6 +278,6 @@ final class RideView: NSView {
         splitText = bike.lanePreference == 1 ? "Camino alto elegido · rampas y saltos" : "Camino normal elegido · obstáculos"; splitAge=0
         audio.play(.coin)
     }
-    override func keyUp(with event:NSEvent) { keys.remove(event.keyCode) }
+    override func keyUp(with event:NSEvent) { if event.keyCode == 15 { restartHold=nil; needsDisplay=true }; keys.remove(event.keyCode) }
     override func mouseDown(with event:NSEvent) { window?.makeFirstResponder(self) }
 }

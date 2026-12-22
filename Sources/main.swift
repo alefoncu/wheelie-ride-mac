@@ -582,7 +582,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     @objc func takePhoto() { game.savePhoto() }
     @objc func customize() {
         guard window.attachedSheet == nil else { return }
-        if game.mode == .garage { inspectorItem.isCollapsed=false; return }
+        if game.mode == .garage { inspectorItem.isCollapsed=false; inspector.revealMore(); return }
         if settings != nil { return }
         settingsResume=game.mode == .riding
         if settingsResume { game.pause() }
@@ -686,15 +686,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(inspector.uiWalletText.hasPrefix("\(RideProgress.startingCoins)"),"Wallet shows the starting coins")
         diagnosticCheck(inspector.uiMissionTexts.count == 4 && inspector.uiMissionTexts.allSatisfy { !$0.isEmpty },"Missions are listed in the garage")
         game.bike.kind = .hyperbike; game.start(); gui()
-        diagnosticCheck(game.mode == .garage && !inspector.uiPlayEnabled && inspector.uiUnlockVisible && !inspector.uiUnlockEnabled,"A locked, unaffordable vehicle cannot start or be bought")
+        diagnosticCheck(game.mode == .riding && game.bike.kind == originalKind && !inspector.uiUnlockVisible,"Starting on a locked vehicle rides the last owned one")
+        game.garage(); game.bike.kind = .hyperbike; gui()
+        diagnosticCheck(inspector.uiPlayEnabled && inspector.uiUnlockVisible && !inspector.uiUnlockEnabled,"A locked, unaffordable vehicle keeps Play enabled and cannot be bought")
         diagnosticCheck(inspector.uiUnlockTitle.contains("Hyper R 1000") && inspector.uiUnlockTitle.contains("220"),"The unlock button names the vehicle and its price")
         game.bike.kind = .scooter; gui()
-        diagnosticCheck(inspector.uiUnlockVisible && inspector.uiUnlockEnabled && !inspector.uiPlayEnabled,"An affordable vehicle offers purchase")
+        diagnosticCheck(inspector.uiUnlockVisible && inspector.uiUnlockEnabled && inspector.uiPlayEnabled,"An affordable vehicle offers purchase")
         inspector.uiUnlock(); gui()
         diagnosticCheck(game.progress.isUnlocked(.vehicle(.scooter)) && game.progress.wallet == RideProgress.startingCoins-40 && inspector.uiPlayEnabled && !inspector.uiUnlockVisible,"Buying through the inspector spends coins and enables Play")
         inspector.uiSelectRoute(3); gui()
-        diagnosticCheck(game.bike.route == 3 && !inspector.uiPlayEnabled && inspector.uiUnlockTitle.contains("Nieve"),"A locked route blocks Play")
-        game.start(); diagnosticCheck(game.mode == .garage,"A locked route must not start")
+        diagnosticCheck(game.bike.route == 3 && inspector.uiUnlockTitle.contains("Nieve"),"A locked route offers purchase")
+        game.start(); diagnosticCheck(game.mode == .riding && game.bike.route != 3,"A locked route starts on the last owned one")
+        game.garage(); inspector.uiSelectRoute(3); gui()
         inspector.uiUnlock(); gui()
         diagnosticCheck(game.progress.wallet == RideProgress.startingCoins-140 && inspector.uiPlayEnabled,"Buying the route spends its price")
         inspector.uiSelectRoute(4); gui()
@@ -728,8 +731,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         inspector.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
         game.progress.earn(500)
         inspector.uiSelectHelmet(.flames); gui()
-        diagnosticCheck(game.art.helmetStyle == .flames && !inspector.uiPlayEnabled && inspector.uiUnlockVisible && inspector.uiUnlockTitle.contains("llamas"),"A locked helmet style blocks Play and offers purchase")
-        game.start(); diagnosticCheck(game.mode == .garage,"A locked style must not start")
+        diagnosticCheck(game.art.helmetStyle == .flames && inspector.uiPlayEnabled && inspector.uiUnlockVisible && inspector.uiUnlockTitle.contains("llamas"),"A locked helmet style offers purchase")
+        game.start(); diagnosticCheck(game.mode == .riding && game.art.helmetStyle == .standard,"A locked style starts with the owned one")
+        game.garage(); inspector.uiSelectHelmet(.flames); gui()
         inspector.uiSelectJacket(.reflective); inspector.uiSelectLivery(.number); gui()
         diagnosticCheck(inspector.uiUnlockTitle.contains("chaqueta") && inspector.uiUnlockTitle.contains("decoración"),"Several locked styles are bought together")
         let walletBeforeStyles=game.progress.wallet
@@ -1001,6 +1005,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         for _ in 0..<210 { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .result && game.ragdoll != nil, "Crash dynamics must reach the result state")
         checkBar(.result); game.garage(); checkBar(.garage)
+        func press(_ code:UInt16,up:Bool=false) {
+            game.window?.makeFirstResponder(game)
+            let event=NSEvent.keyEvent(with:up ? .keyUp : .keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:window.windowNumber,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:code)!
+            if up { game.keyUp(with:event) } else { game.keyDown(with:event) }
+        }
+        game.start(); game.keys=[126,123]
+        for _ in 0..<1200 where game.mode == .riding { game.advanceFrame(1/60) }
+        press(36); diagnosticCheck(game.mode == .crashing,"Return in the first instant of a fall does nothing")
+        for _ in 0..<45 { game.advanceFrame(1/60) }
+        press(36); diagnosticCheck(game.mode == .riding && game.bike.distance == 0,"Return restarts from 0.6 s into a fall")
+        game.keys=[126]; for _ in 0..<120 { game.advanceFrame(1/60) }
+        press(15); for _ in 0..<12 { game.advanceFrame(1/60) }
+        press(15,up:true); for _ in 0..<40 { game.advanceFrame(1/60) }
+        diagnosticCheck(game.bike.distance>5,"A tap on R does not restart")
+        press(15); for _ in 0..<40 where game.elapsed>1 { game.advanceFrame(1/60) }
+        diagnosticCheck(game.elapsed<0.1,"Holding R restarts"); press(15,up:true)
+        game.garage(); game.challengeKind = .tutorial; game.start(); game.keys=[126]
+        for _ in 0..<240 where game.tutorial.step == .accelerate { game.advanceFrame(1/60) }
+        let reached=game.tutorial.step
+        game.keys=[126,123]; for _ in 0..<1200 where game.mode == .riding { game.advanceFrame(1/60) }
+        for _ in 0..<45 { game.advanceFrame(1/60) }
+        press(49); diagnosticCheck(game.mode == .riding && reached != .accelerate && game.tutorial.step != .accelerate,"A fall keeps the tutorial step")
+        game.garage(); game.challengeKind = .free
         // ---- Accessibility, controls, feedback, content and system links (6.34) ----
         game.progress.unlockEverything(); game.keys=[]; game.padHeld=[]
         diagnosticCheck(game.access.haptics && game.access.gamepad && game.access.textScale == 1 && game.access.hintsMode == 1,"Accessibility defaults")

@@ -1,4 +1,4 @@
-# Wheelie Ride 6.64 · macOS
+# Wheelie Ride 6.65 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.64)
+## Esta versión (6.65)
+
+**6.65 · cinco fallos corregidos.** «Rodar» ya no se apaga al mirar algo bloqueado: sales con lo último que tienes desbloqueado. En una caída, Intro o Espacio vuelven a salir a partir de 0,6 s y se ve «↵ Otra vez». Caerte en el tutorial ya no te devuelve al paso 1. En marcha, R necesita medio segundo pulsada para reiniciar (⌘R sigue siendo inmediato). ⌘, en el taller abre «Más ajustes». Lo de 6.64:
 
 **6.64 · lectura de la pista y del equilibrio.** Los avisos de obstáculos respetan el camino elegido. Las marcas de neumático se quedan en el carril donde se hicieron, el humo nace en el punto de contacto y las rayas de viento avanzan suavemente al acelerar o frenar. Las ayudas usan las teclas actuales y respetan la opción «Siempre». El medidor de equilibrio indica la zona de maestría con una marca además del color, y los avisos de la ruta se muestran por prioridad. El taller reserva espacio para la moto en ventanas estrechas. Nieve y Ciudad tienen más detalle y profundidad en sus fondos.
 

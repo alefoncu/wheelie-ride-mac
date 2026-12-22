@@ -101,7 +101,7 @@ enum RideStringsEN {
         ("peso delante", "weight forward"), ("saltar   Q/F marchas   C camino", "jump   Q/F gears   C road"),
         ("↑ acelerar   ← levantar   → peso delante   ↓ frenos   Z delante   X detrás   Q/F marchas   E invertido   C camino en bifurcaciones   Espacio saltar", "↑ accelerate   ← lift   → weight forward   ↓ brakes   Z front   X rear   Q/F gears   E stoppie   C road at forks   Space jump"),
         ("carretera y escenario", "road and scenery"), ("ACELERACIÓN", "ACCELERATION"), ("SUSPENSIÓN", "SUSPENSION"), ("MASA SUSPENDIDA", "SPRUNG MASS"), ("rígida", "rigid"), ("MEJOR CABALLITO", "BEST WHEELIE"), ("RÉCORD DE RUTA", "ROUTE RECORD"), ("moto y piloto", "bike and rider"),
-        ("Distancia", "Distance"), ("Caballito", "Wheelie"), ("Puntos", "Score"), ("Rodar", "Ride"), ("Estado", "State"), ("Pausa", "Pause"), ("Continuar", "Resume"),
+        ("Distancia", "Distance"), ("Caballito", "Wheelie"), ("Puntos", "Score"), ("Rodar con lo desbloqueado", "Ride with what you own"), ("Otra vez", "Again"), ("Mantén R para reiniciar", "Hold R to restart"), ("Rodar", "Ride"), ("Estado", "State"), ("Pausa", "Pause"), ("Continuar", "Resume"),
         // Overlay and results
         ("Reiniciar ruta", "Restart route"), ("Volver al taller", "Back to workshop"), ("En pausa", "Paused"), ("Ruta completada", "Route completed"), ("Otra vuelta", "Another lap"), ("Tu ruta sigue aquí.", "Your route is still here."),
         ("m de recorrido", "m ridden"), ("m de caballito ·", "m of wheelie ·"), ("m de invertido", "m of stoppie"), ("puntos (récord", "points (record"), ("monedas", "coins"),

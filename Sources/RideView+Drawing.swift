@@ -65,7 +65,7 @@ extension RideView {
         updateGeometry()
         NSGraphicsContext.saveGraphicsState(); let transform=NSAffineTransform(); transform.translateX(by:origin.x,yBy:origin.y); transform.scale(by:viewportScale); transform.concat()
         NSBezierPath(rect:NSRect(x:0,y:0,width:sceneWidth,height:sceneHeight)).addClip()
-        RideProfile.section("HUD") { hud(); drawControls() }
+        RideProfile.section("HUD") { hud(); drawControls(); drawRestartPrompt() }
         NSGraphicsContext.restoreGraphicsState()
     }
     /// The garage is a showroom: the vehicle lit in its own colour, its name as a large title, and the specifications

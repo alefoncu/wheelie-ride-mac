@@ -43,6 +43,9 @@ struct RideTutorial {
         }
     }
 
+    /// The same step again from its beginning, after a fall or a restart.
+    mutating func restartStep() { progress = 0; settled = 0; armed = false; serial = nil }
+
     /// Returns true when the observation completed a step.
     @discardableResult mutating func update(_ o: TutorialObservation) -> Bool {
         guard !finished, !o.crashed else { return false }

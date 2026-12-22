@@ -162,6 +162,17 @@ extension RideView {
         }
     }
 
+    /// How to start again: during a fall, and while R is being held.
+    func drawRestartPrompt() {
+        let cx = sceneWidth / 2, y = sceneHeight * 0.74
+        art.textScale = access.textScale; defer { art.textScale = 1 }
+        if canRetryCrash { art.pill("↵  Otra vez", cx: cx, y: y, size: 18, strong: true) }
+        if mode == .riding, let held = restartHold {
+            let h = art.pill("Mantén R para reiniciar", cx: cx, y: y, size: 14, strong: true)
+            art.meter(cx - 80, y + h + 6, 160, held / Self.restartHoldTime, .white, height: 5)
+        }
+    }
+
     private func contextualNotice(stage: Int, finish: Double) -> (text: String, color: NSColor, urgent: Bool)? {
         let lookahead = max(10, bike.speed * 0.7)
         if obstaclesOn, let next = BikePhysics.window(obstacleList, from: bike.x, to: bike.x + lookahead).first(where: {

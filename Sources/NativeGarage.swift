@@ -573,7 +573,8 @@ final class GarageInspectorController: NSViewController {
         rivalSameCheckbox.isEnabled = canEdit && game.challengeKind == .race
         transmissionPopup.isEnabled = canEdit && game.bike.kind != .bmx && game.bike.kind != .scooter && game.bike.kind != .electric
         options["passenger"]?.isEnabled = canEdit && game.bike.kind.supportsPassenger
-        playButton.isEnabled = canEdit && locked.isEmpty
+        playButton.isEnabled = canEdit
+        playButton.title = locked.isEmpty ? "Rodar" : "Rodar con lo desbloqueado"
         applyContext()
     }
     /// Hides the controls that do not apply to the selected vehicle or challenge, instead of leaving them greyed out.
@@ -696,6 +697,15 @@ final class GarageInspectorController: NSViewController {
         game.difficulty = level; game.prefs.set(level.rawValue, forKey: "difficulty"); game.bike.assist = level; game.loadRecords(); onChange()
     }
     func uiSelectDifficulty(_ level: BikePhysics.Assist) { difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: level) ?? 1; difficultyChanged(difficultyControl) }
+    /// ⌘, on the garage: opens the advanced settings and brings them into view.
+    func revealMore() {
+        guard isViewLoaded else { return }
+        setMore(true); view.layoutSubtreeIfNeeded()
+        groups.first { Self.advancedSections.contains($0.title) }.map { setSection($0, open: true) }
+        view.layoutSubtreeIfNeeded()
+        if let body = groups.first(where: { Self.advancedSections.contains($0.title) })?.body { body.scrollToVisible(body.bounds) }
+        moreButton.scrollToVisible(moreButton.bounds)
+    }
     /// Test hooks for the folded sections.
     var uiMoreOpen: Bool { moreOpen }
     func uiSetMore(_ open: Bool) { setMore(open) }
