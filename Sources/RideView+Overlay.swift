@@ -28,6 +28,7 @@ extension RideView {
         panelCentred=statePanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor)
         panelTrailing=statePanel.trailingAnchor.constraint(equalTo:dim.trailingAnchor,constant:-32)
         homeWide=homeButton.widthAnchor.constraint(equalTo:stack.widthAnchor)
+        retryHeight=retryButton.heightAnchor.constraint(equalToConstant:40)
         NSLayoutConstraint.activate([panelCentred,statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:360),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:30),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-30),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:28),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-24),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),unlockBar.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor),stateTip.widthAnchor.constraint(equalTo:stack.widthAnchor),stateSubtitle.widthAnchor.constraint(equalTo:stack.widthAnchor)])
         dim.isHidden=true
     }
@@ -56,7 +57,10 @@ extension RideView {
         for view in [stateEyebrow,stateSubtitle,stateTip,unlockBar] as [NSView] { view.isHidden=true }
         retryButton.title = result ? "Otra vez  ↵" : "Reiniciar ruta"
         retryButton.keyEquivalent = result ? "\r" : ""
-        retryButton.bezelColor = result ? NSColor(hex:0xFFB020) : nil
+        retryButton.isBordered = !result
+        retryButton.wantsLayer=true; retryButton.layer?.cornerRadius = result ? 20 : 0
+        retryButton.layer?.backgroundColor = result ? NSColor(hex:0xFFB020).cgColor : nil
+        retryHeight.isActive=result
         if result { retryButton.attributedTitle=NSAttributedString(string:RideLanguage.tr("Otra vez  ↵"),attributes:[.font:NSFont.systemFont(ofSize:16,weight:.bold),.foregroundColor:NSColor(white:0.1,alpha:1),.paragraphStyle:{ let p=NSMutableParagraphStyle(); p.alignment = .center; return p }()]) }
         homeButton.title = result ? "Taller" : "Volver al taller"
         homeButton.controlSize = result ? .small : .large

@@ -1,4 +1,4 @@
-# Wheelie Ride 6.66 · macOS
+# Wheelie Ride 6.67 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.66)
+## Esta versión (6.67)
+
+**6.67 · retoques tras revisar las pantallas.** Al acabar una caída, moto y piloto quedan a la vista junto al panel (la cámara se aleja si han quedado separados). El arco del invertido ya no cruza al piloto. «Otra vez» se ve siempre en ámbar. Lo de 6.66:
 
 **6.66 · lo importante primero.** En marcha, un arco grueso junto a la moto muestra el equilibrio desde que pides levantar, con su zona verde, y los metros de caballito son la cifra más grande, con tu récord debajo. Las esquinas quedan limpias: velocidad pequeña, barra de recorrido y puntos; fuera rpm, desgaste, clima y nombre de tramo. Un solo aviso corto a la vez; logros, misiones y comentarista pasan al resultado. El resultado enseña la cifra grande, un consejo, «Otra vez» y cuánto falta para la próxima moto; la gráfica desaparece. Las frases de versiones anteriores sobre esos elementos quedan sustituidas. Lo de 6.65:
 

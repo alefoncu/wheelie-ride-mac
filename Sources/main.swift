@@ -1002,6 +1002,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         for _ in 0..<210 { game.advanceFrame(1/60) }
         diagnosticCheck(game.mode == .result && game.ragdoll != nil, "Crash dynamics must reach the result state")
         diagnosticCheck(!game.stateTip.isHidden && game.stateTip.stringValue.contains("antes"),"A wheelie that goes over gives one tip")
+        do {
+            let ppm=game.art.metresToPixels
+            for x in [game.bike.x,game.ragdoll?.pose.hip.x ?? game.bike.x] {
+                let screen=game.art.focusX+(x-game.camX)*ppm
+                diagnosticCheck(screen>0 && screen<game.freeWidth,"Bike and rider stay visible beside the results panel (\(screen) of \(game.freeWidth))")
+            }
+        }
         checkBar(.result); game.garage(); checkBar(.garage)
         func press(_ code:UInt16,up:Bool=false) {
             game.window?.makeFirstResponder(game)

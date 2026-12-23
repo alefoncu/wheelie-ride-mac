@@ -138,7 +138,7 @@ final class RideView: NSView {
     })
     var stateOverlay:NSView!, statePanel:NSView!, homeButton:NSButton!
     var stateEyebrow:NSTextField!, stateSubtitle:NSTextField!, stateTip:NSTextField!, unlockBar:RideUnlockBar!
-    var panelCentred:NSLayoutConstraint!, panelTrailing:NSLayoutConstraint!, homeWide:NSLayoutConstraint!
+    var panelCentred:NSLayoutConstraint!, panelTrailing:NSLayoutConstraint!, homeWide:NSLayoutConstraint!, retryHeight:NSLayoutConstraint!
     /// What the results screen needs to remember about the run: the record to beat and why it ended.
     var runStartBest=0.0, crashTip="", lastObstacleHit = -10.0
     var contentSettled=false

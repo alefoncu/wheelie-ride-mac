@@ -136,7 +136,7 @@ extension RideView {
         let ppm = art.metresToPixels, camY = cameraY + presentationOffset, half = bike.kind.rig.wheelbase * ppm * 0.5
         let x = art.focusX + (bike.chassisPosition.x - camX) * ppm, y = art.groundY + camY - bike.chassisPosition.y * ppm
         let side = trick.stoppie ? 1.0 : -1.0                 // behind the bike for a wheelie, ahead of it for a stoppie
-        let radius = half + max(78, 0.72 * ppm), centreX = x
+        let radius = half + (trick.stoppie ? max(165, 1.6 * ppm) : max(78, 0.72 * ppm)), centreX = x
         func angle(_ f: Double) -> Double { -10 + 80 * f }   // degrees above the horizontal
         func point(_ f: Double) -> NSPoint {
             let a = angle(f) * .pi / 180

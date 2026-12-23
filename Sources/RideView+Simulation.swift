@@ -100,11 +100,10 @@ extension RideView {
             ragdoll?.lane=bike.lane; passengerRagdoll?.lane=bike.lane
             ragdoll?.colliders=solid; passengerRagdoll?.colliders=solid
             ragdoll?.update(dt); passengerRagdoll?.update(dt)
-            // The camera follows the rider once they are well away from the bike.
+            // The camera frames rider and bike in the part of the screen the results panel leaves free.
             if let hip=ragdoll?.pose.hip {
-                // Frame both: aim at the midpoint between the bike and the rider once they are apart.
-                let away=hip.x-bike.x,target=abs(away)>3 ? away*0.55 : 0
-                crashCamShift += (max(-20,min(30,target))-crashCamShift)*min(1,dt*6)
+                let target=(hip.x+bike.x)*0.5-(freeWidth*0.5-art.focusX)/art.metresToPixels-bike.x
+                crashCamShift += (max(-30,min(30,target))-crashCamShift)*min(1,dt*6)
             }
             updateCamera(dt)
             crashTime += dt/slow
@@ -159,10 +158,17 @@ extension RideView {
                              vy: Double.random(in: 0.3...1.1), life: life, maxLife: life, lane: lane, smoke: true))
         }
     }
+    /// Scene width to the left of the results panel.
+    var freeWidth:Double { max(300,sceneWidth-392/max(0.1,viewportScale)) }
     func updateCamera(_ dt:Double) {
         // Keep roughly 0.65 s of road ahead at high speed for every vehicle.
-        let zoom=access.reduceMotion ? 1 : min(1,max(0.15,13/max(13,bike.speed)))
-        art.metresToPixels += (RideScene.metresToPixels*zoom-art.metresToPixels)*(1-exp(-dt*2.5))
+        var zoom=access.reduceMotion ? 1 : min(1,max(0.15,13/max(13,bike.speed)))
+        // A fall that leaves the rider far from the bike is zoomed out until both fit.
+        if mode == .crashing,let hip=ragdoll?.pose.hip {
+            let span=abs(hip.x-bike.x)+4
+            zoom=min(zoom,max(0.3,freeWidth/(span*RideScene.metresToPixels)))
+        }
+        art.metresToPixels += (RideScene.metresToPixels*zoom-art.metresToPixels)*(1-exp(-dt*(mode == .crashing ? 6 : 2.5)))
         let target=(BikePhysics.ground(bike.x,route:bike.route,lane:bike.lane)+max(0,bike.height-0.35)*0.35)*art.metresToPixels
         cameraY += (target-cameraY)*min(1,dt*5)
     }
