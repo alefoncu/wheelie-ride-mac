@@ -63,6 +63,7 @@ extension RideView {
             }
             if bike.landingImpact>0.7 { emitDust(count:min(15,Int(bike.landingImpact*3))); audio.impact(); feedback.play(.landing(bike.landingImpact)); announceLanding() }
             updateFeedback(dt)
+            updateGestures()
             dustClock += dt
             if dustClock>0.06 && bike.speed>2 && bike.rearContact { emitDust(count:abs(bike.rearSlip)>0.2 ? 4 : bike.route==0 ? 1 : 2); dustClock=0 }
             updateSkids(dt)

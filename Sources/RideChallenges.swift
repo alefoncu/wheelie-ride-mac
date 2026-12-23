@@ -26,7 +26,7 @@ enum RideChallengeKind: String, CaseIterable {
         case .timeTrial: return "Completa los 1.200 metros en 4 minutos o menos."
         case .race: return "Un rival con la misma física corre a tu lado. Llega antes que él, o aguanta si se cae."
         case .circuit: return "Un circuito cerrado de 1.200 m: tres vueltas contra tres rivales, con posiciones, adelantamientos, tiempo por vuelta y fantasma. Termina en el podio (1.º o 2.º) para completar el reto."
-        case .tutorial: return "Seis pasos: acelerar, caballito, corregir, frenar, saltar y voltereta. Gana monedas la primera vez."
+        case .tutorial: return "Tres pasos: acelerar, levantar y aguantar en la zona verde. Gana monedas la primera vez."
         case .endless: return "Sin meta: un terreno generado sin fin que cambia de zona (colinas, saltos, terreno roto, cuestas y respiros) y se endurece con la distancia. Cada partida es distinta. Termina al caerte."
         }
     }

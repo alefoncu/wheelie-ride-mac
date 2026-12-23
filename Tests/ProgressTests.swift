@@ -147,26 +147,19 @@ import Foundation
 
     static func tutorial() {
         var t = RideTutorial(), o = TutorialObservation()
-        check(t.step == .accelerate && !t.finished && t.instruction.contains("20 km/h"), "Starts by accelerating")
+        check(t.step == .accelerate && !t.finished && t.instruction() == "Mantén ↑", "Starts by accelerating")
         o.speed = 3; t.update(o); check(t.step == .accelerate && t.progress > 0.4, "Progress while accelerating")
         o.speed = 6; check(t.update(o) && t.step == .wheelie, "Speed completes step 1")
-        o.rearContact = true; o.frontContact = false; o.wheelieDistance = 4.2
-        check(t.update(o) && t.step == .correct, "Wheelie completes step 2")
-        o.frontContact = true; o.wheelieDistance = 0
-        for _ in 0..<30 { t.update(o) }
-        check(t.step == .correct, "Not yet: one second of both wheels needed")
-        for _ in 0..<40 { t.update(o) }
-        check(t.step == .brake, "Correcting completes step 3")
-        o.speed = 2; o.brakeHeld = true; t.update(o); check(t.step == .brake, "Braking from a standstill does not count until you were moving")
-        o.speed = 6; o.brakeHeld = false; t.update(o); o.speed = 1; o.brakeHeld = true
-        check(t.update(o) && t.step == .jump, "Braking to a stop completes step 4")
-        o.crashed = true; o.landingSerial = 5; o.lastAirTime = 0.8; check(!t.update(o), "A crash never advances")
-        o.crashed = false; o.lastAirTime = 0; o.landingSerial = 5; t.update(o)
-        o.landingSerial = 6; o.lastAirTime = 0.1; check(!t.update(o) && t.step == .jump, "A hop shorter than 0.3 s is not a jump")
-        o.landingSerial = 7; o.lastAirTime = 0.6; check(t.update(o) && t.step == .flip, "A real jump completes step 5")
-        o.landingSerial = 8; o.lastAirTime = 0.9; o.lastFlips = 0; check(!t.update(o), "Landing without flipping does not finish")
-        o.landingSerial = 9; o.lastFlips = 1; check(t.update(o) && t.finished && t.title.contains("completado"), "A flip finishes the tutorial")
-        check(!t.update(o) && RideTutorial.stepCount == 6, "Finished tutorial is inert")
+        o.wheelieDistance = 1; check(!t.update(o), "A short lift is not enough")
+        o.wheelieDistance = 2.2; check(t.update(o) && t.step == .hold, "Lifting completes step 2")
+        o.inZone = true; for _ in 0..<120 { t.update(o) }
+        check(t.step == .hold && t.progress > 0.6, "Two seconds in the band are not three")
+        o.inZone = false; for _ in 0..<60 { t.update(o) }
+        check(t.progress > 0.45 && t.progress < 0.55, "Leaving the band gives back half as fast")
+        o.crashed = true; o.inZone = true; check(!t.update(o), "A crash never advances")
+        o.crashed = false; for _ in 0..<91 { t.update(o) }
+        check(t.finished && t.title.contains("completado"), "Three seconds in the band finish the tutorial")
+        check(!t.update(o) && RideTutorial.stepCount == 3, "Finished tutorial is inert")
     }
 
     static func racing() {

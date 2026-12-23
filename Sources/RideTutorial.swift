@@ -1,21 +1,19 @@
 import Foundation
 
-/// A guided first ride: accelerate, lift the front, correct, brake, jump and flip.
+/// A guided first ride in three steps: accelerate, lift the front, hold it in the green band.
 /// Pure state machine; the game feeds it one observation per frame.
 struct TutorialObservation {
     var speed = 0.0, wheelieDistance = 0.0
-    var rearContact = true, frontContact = true
-    var brakeHeld = false, crashed = false
-    var landingSerial = 0, lastAirTime = 0.0, lastFlips = 0
+    var inZone = false, crashed = false
     var dt = 1.0 / 60
 }
 
 struct RideTutorial {
-    enum Step: Int, CaseIterable { case accelerate, wheelie, correct, brake, jump, flip, done }
+    enum Step: Int, CaseIterable { case accelerate, wheelie, hold, done }
+    static let holdSeconds = 3.0
     private(set) var step = Step.accelerate
     private(set) var progress = 0.0
-    private var settled = 0.0, armed = false
-    private var serial: Int?
+    private var held = 0.0
     var finished: Bool { step == .done }
     var stepNumber: Int { min(step.rawValue + 1, Step.allCases.count - 1) }
     static var stepCount: Int { Step.allCases.count - 1 }
@@ -24,63 +22,45 @@ struct RideTutorial {
         switch step {
         case .accelerate: return "Acelera"
         case .wheelie: return "Levanta la rueda"
-        case .correct: return "Corrige el caballito"
-        case .brake: return "Frena"
-        case .jump: return "Salta"
-        case .flip: return "Voltereta"
+        case .hold: return "Aguanta en verde"
         case .done: return "Tutorial completado"
         }
     }
-    var instruction: String {
+    /// One short line, with whatever keys the player has set.
+    func instruction(throttle: String = "↑", back: String = "←", forward: String = "→") -> String {
         switch step {
-        case .accelerate: return "Mantén ↑ (o W) hasta superar 20 km/h."
-        case .wheelie: return "Acelera y mantén ← (o A) para levantar la rueda delantera: 4 m de caballito."
-        case .correct: return "Suelta ← y pulsa → (o D) para apoyar la rueda delantera. Mantén ambas ruedas en el suelo."
-        case .brake: return "Llega a 20 km/h y frena con ↓ (o S) hasta casi parar."
-        case .jump: return "Pulsa Espacio para saltar y aterriza sin caer."
-        case .flip: return "Mantén T al saltar y ← o → en el aire. Suelta T pasada la media vuelta y aterriza."
-        case .done: return "Ya dominas los controles. Prueba combos, rutas nuevas y carreras."
+        case .accelerate: return "Mantén " + throttle
+        case .wheelie: return "Mantén " + throttle + " + " + back
+        case .hold: return back + " sube · " + forward + " baja"
+        case .done: return "Ya sabes lo importante."
         }
     }
 
     /// The same step again from its beginning, after a fall or a restart.
-    mutating func restartStep() { progress = 0; settled = 0; armed = false; serial = nil }
+    mutating func restartStep() { progress = 0; held = 0 }
 
     /// Returns true when the observation completed a step.
     @discardableResult mutating func update(_ o: TutorialObservation) -> Bool {
         guard !finished, !o.crashed else { return false }
-        let previousSerial = serial ?? o.landingSerial
-        serial = o.landingSerial
-        let landed = o.landingSerial != previousSerial
         switch step {
         case .accelerate:
             progress = min(1, o.speed / 5.6)
             if o.speed >= 5.6 { return advance() }
         case .wheelie:
-            progress = min(1, o.wheelieDistance / 4)
-            if o.wheelieDistance >= 4 { return advance() }
-        case .correct:
-            // Both wheels down for a second while moving.
-            if o.rearContact && o.frontContact && o.speed > 2 { settled += o.dt } else { settled = 0 }
-            progress = min(1, settled / 1.0)
-            if settled >= 1 { return advance() }
-        case .brake:
-            if o.speed >= 5.6 { armed = true }
-            progress = armed ? min(1, max(0, (5.6 - o.speed) / 4.2)) : min(1, o.speed / 5.6) * 0.3
-            if armed && o.brakeHeld && o.speed <= 1.4 { return advance() }
-        case .jump:
-            progress = 0
-            if landed && o.lastAirTime >= 0.3 { progress = 1; return advance() }
-        case .flip:
-            progress = 0
-            if landed && o.lastFlips >= 1 { progress = 1; return advance() }
+            progress = min(1, o.wheelieDistance / 2)
+            if o.wheelieDistance >= 2 { return advance() }
+        case .hold:
+            // Time in the band adds up; leaving it gives some back, so a wobble is not a fresh start.
+            held = o.inZone ? held + o.dt : max(0, held - o.dt * 0.5)
+            progress = min(1, held / Self.holdSeconds)
+            if held >= Self.holdSeconds - 1e-9 { return advance() }
         case .done: break
         }
         return false
     }
     private mutating func advance() -> Bool {
         step = Step(rawValue: step.rawValue + 1) ?? .done
-        progress = 0; settled = 0; armed = false
+        progress = 0; held = 0
         return true
     }
 }

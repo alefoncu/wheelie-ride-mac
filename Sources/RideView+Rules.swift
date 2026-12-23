@@ -18,7 +18,7 @@ extension RideView {
         tutorial=RideTutorial(); tutorialToast=""; tutorialToastAge=99; lapTimes.removeAll(); lapStart=0
         toasts.removeAll(); lastBanked=0; lastMultiplier=1; slowBudget=0.5; celebrate=0; announcedFork=nil; nearLimitAnnounced=false
         if assistActive { toasts.append(Toast(text:"Ayuda de equilibrio",age:0)) }
-        weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; contentSettled=false
+        weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; contentSettled=false; gesturesShown.removeAll()
     }
     /// One rival in a duel, three on the circuit (around the chosen level), each with its own vehicle and seed.
     func startRival() {
@@ -103,8 +103,8 @@ extension RideView {
         score.tick(dt:dt,busy:wheelie>0.2 || stoppie>0.2 || (airborne && bike.airTime>0.2) || (noHandsHeld && bike.speed>6))
         tutorialToastAge+=dt
         if challengeKind == .tutorial {
-            var o=TutorialObservation(); o.speed=bike.speed; o.wheelieDistance=bike.wheelieDistance; o.rearContact=bike.rearContact; o.frontContact=bike.frontContact
-            o.brakeHeld=held(.brake); o.crashed=bike.crashed; o.landingSerial=bike.landingSerial; o.lastAirTime=bike.lastAirTime; o.lastFlips=bike.lastFlips; o.dt=dt
+            var o=TutorialObservation(); o.speed=bike.speed; o.wheelieDistance=bike.wheelieDistance
+            o.crashed=bike.crashed; o.inZone=bike.isWheelie && bike.inMasteryZone; o.dt=dt
             if tutorial.update(o) {
                 tutorialToast=tutorial.finished ? "¡Tutorial completado!" : "Paso \(tutorial.stepNumber-1) conseguido"; tutorialToastAge=0; audio.play(tutorial.finished ? .chime : .coin)
                 if tutorial.finished && !stats.totals.tutorialDone { awardCoins(40); runNotes.append("Tutorial completado (+40)"); for a in stats.markTutorialDone() where a.reward>0 { awardCoins(a.reward) } }

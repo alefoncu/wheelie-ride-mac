@@ -99,7 +99,7 @@ final class AccessibilitySheet {
         more.addArrangedSubview(heading("Vista"))
         more.addArrangedSubview(check("No depender solo del color (símbolos ▲ ▼ ★ ⚠)", game.access.noColorOnlyApp, "Añade símbolos a los estados que usan color.") { [game] in game.access.noColorOnlyApp = $0; game.applyAccess() })
         more.addArrangedSubview(popup(["Colores: estándar", "Colores: aptos para daltonismo (azul y naranja)"], selected: game.access.palette, label: "Paleta de colores", action: #selector(paletteChanged(_:))))
-        hintsPopup = popup(["Ayudas de teclas: siempre", "Ayudas de teclas: solo las primeras salidas", "Ayudas de teclas: nunca"], selected: game.access.hintsMode, label: "Ayudas de teclas", action: #selector(hintsChanged(_:)))
+        hintsPopup = popup(["Indicaciones: siempre", "Indicaciones: hasta que hagas el gesto", "Indicaciones: nunca"], selected: game.access.hintsMode, label: "Indicaciones en marcha", action: #selector(hintsChanged(_:)))
         more.addArrangedSubview(hintsPopup)
         more.addArrangedSubview(heading("Ritmo y ayudas"))
         more.addArrangedSubview(popup(["Velocidad del juego: 100 %", "Velocidad del juego: 80 %", "Velocidad del juego: 60 %"], selected: RideAccess.gameSpeeds.firstIndex(of: game.access.gameSpeed) ?? 0, label: "Velocidad del juego",

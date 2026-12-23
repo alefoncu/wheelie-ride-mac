@@ -112,7 +112,7 @@ extension RideView {
         let belowSidePlates = max(left.top + left.height, right.top + right.height) + 8
         if challengeKind == .tutorial {
             let title = tutorial.finished ? tutorial.title : "Tutorial \(tutorial.stepNumber)/\(RideTutorial.stepCount) · \(tutorial.title)"
-            let instruction = tutorial.instruction
+            let instruction = tutorial.instruction(throttle: keyName(.throttle), back: keyName(.leanBack), forward: keyName(.leanForward))
             let w = max(300, max(art.textWidth(title, 15, .semibold), art.textWidth(instruction, 13, .medium)) + 32)
             let h = tutorial.finished ? 20 + 22 * rs : 24 + 44 * rs
             if w > middleWidth { cy = max(cy, belowSidePlates) }
@@ -124,7 +124,12 @@ extension RideView {
             }
             cy += h + 8
         }
-        if let notice = contextualNotice() {
+        // A hazard comes first, then the control being taught, then anything else.
+        let notice = contextualNotice(), gesture = currentGesture
+        if let gesture, notice?.urgent != true {
+            if 320 > middleWidth { cy = max(cy, belowSidePlates) }
+            drawGesture(gesture, cx: cx, y: cy)
+        } else if let notice {
             if art.textWidth(notice.text, 15, .semibold) + 26 > middleWidth { cy = max(cy, belowSidePlates) }
             art.pill(notice.text, cx: cx, y: cy, size: 15, color: notice.color, strong: strong || notice.urgent)
         }
@@ -195,17 +200,8 @@ extension RideView {
         return nil
     }
 
-    /// Key hints: always, only on the first rides (the default), or never.
-    var showKeyHints: Bool {
-        switch access.hintsMode {
-        case 0: return true
-        case 1: return elapsed < 7 && stats.totals.runs < 3
-        default: return false
-        }
-    }
-
     func drawControls() {
-        let W = sceneWidth, H = sceneHeight, cx = W / 2, rs = hudScale, strong = access.highContrast
+        let H = sceneHeight, rs = hudScale, strong = access.highContrast
         art.textScale = rs; defer { art.textScale = 1 }
         let dim = NSColor.white.withAlphaComponent(0.66)
         // Speed, small, in the bottom left corner; the gear only when the player changes it.
@@ -220,47 +216,5 @@ extension RideView {
         art.text(speed, 30, top + 5, 28, .white, .semibold, mono: true)
         art.text("km/h", 30 + speedW + 6, top + 5 + 13 * rs, 13, dim, .medium)
         if manual { art.text(gear, plateW + 2 - art.textWidth(gear, 17, .bold, mono: true), top + 5 + 9 * rs, 17, .systemYellow, .bold, mono: true) }
-        guard showKeyHints else { return }
-        let floor = H - 16
-        // Keys sit to the right of the speed, so the two never overlap.
-        let inset = plateW + 32
-        func key(_ action: RideAction) -> String? {
-            keyMap.codes(action).last.map(RideKeyMap.name(for:))
-        }
-        func hints(_ actions: [(RideAction, String)]) -> [(String, String)] {
-            actions.compactMap { action, label in key(action).map { ($0, label) } }
-        }
-
-        let basics = hints([(.throttle, "acelerar"), (.leanBack, "levantar"), (.leanForward, "peso delante"),
-                            (.brake, "frenos"), (.jump, "saltar")])
-        var extras = hints([(.frontBrake, "frenar delante"), (.rearBrake, "frenar detrás")])
-        if hasGear && !bike.transmission.automatic && bike.transmission.gear != 0 { extras.append(("Q F", "marchas")) }
-        extras += hints([(.stoppie, "invertido")])
-        if BikePhysics.forksEnabled { extras.append(("C", "camino")) }
-        extras += hints([(.noHands, "sin manos"), (.spin, "giro 360°"), (.superman, "superman")])
-        let directions = [.leanBack, .leanForward].compactMap(key)
-        if let stunt = key(.stunt), !directions.isEmpty {
-            extras.append((stunt + " + " + directions.joined(separator: "/"), "voltereta"))
-        }
-        var rows: [[(String, String)]] = []
-        let maxWidth = W - 2 * inset
-        for group in [basics, extras] {
-            var row: [(String, String)] = [], used = 0.0
-            for item in group {
-                let w = art.keycap(item.0, item.1, x: 0, y: 0, draw: false) + 18
-                if used + w > maxWidth && !row.isEmpty { rows.append(row); row = []; used = 0 }
-                row.append(item); used += w
-            }
-            if !row.isEmpty { rows.append(row) }
-        }
-        let rowH = 21 * max(1, rs) + 10
-        for (i, row) in rows.reversed().enumerated() {
-            let widths = row.map { art.keycap($0.0, $0.1, x: 0, y: 0, draw: false) }
-            let total = widths.reduce(0, +) + Double(row.count - 1) * 18 + 28
-            let y = floor - rowH * Double(i + 1) - 4 * Double(i)
-            art.glass(cx - total / 2, y, total, rowH, rowH / 2, strong: strong)
-            var x = cx - total / 2 + 14
-            for (item, w) in zip(row, widths) { art.keycap(item.0, item.1, x: x, y: y + (rowH - 21 * max(1, rs)) / 2); x += w + 18 }
-        }
     }
 }

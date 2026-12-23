@@ -23,18 +23,25 @@ extension RideView {
         continueButton=NSButton(title:"Continuar",target:self,action:#selector(resumeAction)); continueButton.bezelStyle = .rounded; continueButton.controlSize = .large; if #available(macOS 26.0,*) { continueButton.controlSize = .extraLarge }; continueButton.keyEquivalent="\r"; continueButton.bezelColor = .controlAccentColor
         retryButton=NSButton(title:"Reiniciar ruta",target:self,action:#selector(retryAction)); retryButton.bezelStyle = .rounded; retryButton.controlSize = .large; if #available(macOS 26.0,*) { retryButton.controlSize = .extraLarge }
         homeButton=NSButton(title:"Volver al taller",target:self,action:#selector(garageAction)); homeButton.bezelStyle = .rounded
-        let stack=NSStackView(views:[stateEyebrow,stateTitle,stateSubtitle,stateTip,stateDetail,continueButton,retryButton,unlockBar,homeButton]); stack.orientation = .vertical; stack.spacing=12; stack.alignment = .centerX; inner.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints=false
+        controlsView=RideControlsView()
+        tricksButton=NSButton(title:"Trucos ›",target:self,action:#selector(toggleTricks)); tricksButton.isBordered=false; tricksButton.font = .systemFont(ofSize:13,weight:.semibold); tricksButton.contentTintColor = NSColor(hex:0xFFB020)
+        let stack=NSStackView(views:[stateEyebrow,stateTitle,stateSubtitle,stateTip,stateDetail,controlsView,tricksButton,continueButton,retryButton,unlockBar,homeButton]); stack.orientation = .vertical; stack.spacing=12; stack.alignment = .centerX; inner.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints=false
         stack.setCustomSpacing(2,after:stateEyebrow); stack.setCustomSpacing(0,after:stateTitle); stack.setCustomSpacing(20,after:stateSubtitle); stack.setCustomSpacing(18,after:stateDetail)
         panelCentred=statePanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor)
         panelTrailing=statePanel.trailingAnchor.constraint(equalTo:dim.trailingAnchor,constant:-32)
         homeWide=homeButton.widthAnchor.constraint(equalTo:stack.widthAnchor)
         retryHeight=retryButton.heightAnchor.constraint(equalToConstant:40)
-        NSLayoutConstraint.activate([panelCentred,statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:360),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:30),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-30),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:28),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-24),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),unlockBar.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor),stateTip.widthAnchor.constraint(equalTo:stack.widthAnchor),stateSubtitle.widthAnchor.constraint(equalTo:stack.widthAnchor)])
+        NSLayoutConstraint.activate([panelCentred,statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:360),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:30),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-30),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:28),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-24),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),unlockBar.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor),stateTip.widthAnchor.constraint(equalTo:stack.widthAnchor),stateSubtitle.widthAnchor.constraint(equalTo:stack.widthAnchor),controlsView.widthAnchor.constraint(equalTo:stack.widthAnchor)])
         dim.isHidden=true
     }
     @objc func resumeAction() { pause(); window?.makeFirstResponder(self) }
     @objc func retryAction() { start() }
     @objc func garageAction() { garage() }
+    @objc func toggleTricks() { showingTricks.toggle(); showControls(); window?.makeFirstResponder(self) }
+    func showControls() {
+        controlsView.show(showingTricks ? trickControls : basicControls,columns:showingTricks ? 2 : 1)
+        tricksButton.title = showingTricks ? "‹ Controles" : "Trucos ›"
+    }
     /// The one thing to change next time, from the way the run ended.
     func tipForCrash(landing:Bool)->String {
         func key(_ action:RideAction)->String { keyMap.codes(action).last.map(RideKeyMap.name(for:)) ?? "" }
@@ -54,7 +61,9 @@ extension RideView {
         continueButton.isHidden = mode != .paused
         panelCentred.isActive=false; panelTrailing.isActive=false
         (result ? panelTrailing : panelCentred)?.isActive=true           // on the right, so the fall stays in sight
-        for view in [stateEyebrow,stateSubtitle,stateTip,unlockBar] as [NSView] { view.isHidden=true }
+        for view in [stateEyebrow,stateSubtitle,stateTip,unlockBar,controlsView,tricksButton] as [NSView] { view.isHidden=true }
+        if mode != .paused { showingTricks=false }
+        (stateTitle.superview as? NSStackView)?.setCustomSpacing(result ? 0 : 16,after:stateTitle)
         retryButton.title = result ? "Otra vez  ↵" : "Reiniciar ruta"
         retryButton.keyEquivalent = result ? "\r" : ""
         retryButton.isBordered = !result
@@ -67,7 +76,8 @@ extension RideView {
         homeWide.isActive = !result
         guard result else {
             stateTitle.font = .systemFont(ofSize:30,weight:.bold); stateTitle.stringValue="En pausa"
-            stateDetail.stringValue="Tu ruta sigue aquí."; stateDetail.isHidden=false
+            stateDetail.stringValue=""; stateDetail.isHidden=true
+            showControls(); controlsView.isHidden=false; tricksButton.isHidden=false
             return
         }
         // The big figure: the wheelie, or the ground covered when there was none.

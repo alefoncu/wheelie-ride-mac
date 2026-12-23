@@ -92,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let toolbar=NSToolbar(identifier:"WheelieRideNativeToolbar3"); toolbar.delegate=self; toolbar.displayMode = .iconOnly; toolbar.allowsUserCustomization=true; toolbar.autosavesConfiguration=true; window.toolbar=toolbar
         game.onStateChange = { [weak self] in self?.syncWindow() }
         buildMenu(); syncWindow(); if !restored { window.center() }; window.makeKeyAndOrderFront(nil); window.makeFirstResponder(game); NSApp.activate(ignoringOtherApps:true)
+        if !diagnosticMode { game.startFirstRide() }
         if CommandLine.arguments.contains("--language-audit") { languageAudit() }
         if CommandLine.arguments.contains("--smoke-test") { smokeTest() }
         if let i=CommandLine.arguments.firstIndex(of:"--snapshot"),i+1<CommandLine.arguments.count { snapshots(to:CommandLine.arguments[i+1]) }
@@ -561,7 +562,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let resume=game.mode == .riding
         if resume { game.pause() }
         let alert=NSAlert(); alert.messageText="Encuentra el punto de equilibrio"
-        alert.informativeText="↑ o W: acelerar\n← o A: levantar la rueda\n→ o D: inclinarte hacia delante\n↓ o S: frenos combinados\nZ: freno delantero · X: freno trasero\nQ: bajar marcha · F: subir marcha (modo manual)\nE: invertido (freno + peso delante)\nEspacio: saltar · T: truco\nP o Escape: pausar · R: reiniciar\n(Las teclas se pueden cambiar en Visualización > Accesibilidad y controles.)\n\nMando de juego: RT o A gas · LT o B frenos · stick o cruceta inclinan · X salta · Y voltereta · LB invertido · RB sin manos · Menú pausa.\n\nMantén acelerar + levantar para iniciar un caballito. Suelta levantar y corrige con → antes de volcar.\n\nEn la Touch Bar puedes mantener GAS y LEVANTAR con dos dedos. Suelta para dejar de actuar. Para un invertido, entra con velocidad, mantén FRENO + BAJAR y corrige con LEVANTAR. También puedes añadir INVERTIDO desde Visualización > Personalizar Touch Bar."
+        alert.informativeText="Mantén gas y levantar para el caballito. Baja la rueda antes de volcar."
+        let basics=RideControlsView(), tricks=RideControlsView()
+        basics.show(game.basicControls,columns:2); tricks.show(game.trickControls,columns:2)
+        func caption(_ text:String)->NSTextField { let l=NSTextField(labelWithString:text); l.font = .systemFont(ofSize:11,weight:.semibold); l.textColor = .secondaryLabelColor; return l }
+        let other=NSTextField(wrappingLabelWithString:"P pausa · R (mantener) reinicia · Mando: RT gas, LT freno, stick inclina, X salta."); other.font = .systemFont(ofSize:11); other.textColor = .secondaryLabelColor
+        let guide=NSStackView(views:[basics,caption("Trucos"),tricks,other]); guide.orientation = .vertical; guide.alignment = .leading; guide.spacing=10
+        for view in [basics,tricks,other] as [NSView] { view.widthAnchor.constraint(equalToConstant:300).isActive=true }
+        guide.frame=NSRect(x:0,y:0,width:300,height:10); guide.setFrameSize(NSSize(width:300,height:guide.fittingSize.height))
+        alert.accessoryView=guide
         alert.addButton(withTitle:"A rodar"); alert.beginSheetModal(for:window) { [weak self] _ in if resume { self?.game.pause() }; self?.game.syncState(); self?.window.makeFirstResponder(self?.game) }; game.syncState()
     }
     func buildMenu() {
@@ -679,6 +688,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     func smokeTest() {
         window.setFrameAutosaveName(""); window.setContentSize(NSSize(width:1280,height:720))   // a known, unsaved size: the layout depends on it
         game.audio.enabled=false
+        // The first launch goes straight to the road, once, and teaches the lift there.
+        diagnosticCheck(game.startFirstRide() && game.mode == .riding,"The first launch opens the road")
+        diagnosticCheck(game.currentGesture == .lift,"The first ride teaches the lift")
+        game.keys=[126]; for _ in 0..<90 { game.advanceFrame(1/60) }
+        game.keys=[126,123]; for _ in 0..<60 where !game.learned(.lift) { game.advanceFrame(1/60) }
+        diagnosticCheck(game.learned(.lift) && game.currentGesture != .lift,"Doing the gesture retires its hint")
+        game.pause(); diagnosticCheck(!game.controlsView.isHidden && !game.tricksButton.isHidden,"The pause panel holds the controls")
+        game.toggleTricks(); diagnosticCheck(game.showingTricks,"Tricks are one click away"); game.pause()
+        game.garage(); diagnosticCheck(!game.startFirstRide(),"Only the first launch starts on the road")
         // ---- Garage UI flow: wallet, locks, purchases, challenge, rival and option controls ----
         let originalKind=game.bike.kind,originalRoute=game.bike.route
         func gui() { game.syncState(); inspector.refresh() }

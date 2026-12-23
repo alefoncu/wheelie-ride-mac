@@ -63,7 +63,7 @@ extension RideView {
             setAccessibilityValue("\(Int(bike.speed*3.6)) kilómetros por hora, \(Int(bike.distance)) metros recorridos"+(wheelie ? ", caballito de \(Int(bike.wheelieDistance)) metros" : ""))
         }
         if challengeKind == .tutorial && !tutorial.finished && tutorial.stepNumber != lastTutorialStep {
-            lastTutorialStep=tutorial.stepNumber; announce("Paso \(tutorial.stepNumber). \(tutorial.title). \(tutorial.instruction)")
+            lastTutorialStep=tutorial.stepNumber; announce("Paso \(tutorial.stepNumber). \(tutorial.title). \(tutorial.instruction(throttle:keyName(.throttle),back:keyName(.leanBack),forward:keyName(.leanForward)))")
         }
     }
     func applyAccess() {

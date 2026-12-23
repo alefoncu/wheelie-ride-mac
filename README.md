@@ -1,4 +1,4 @@
-# Wheelie Ride 6.67 · macOS
+# Wheelie Ride 6.68 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.67)
+## Esta versión (6.68)
+
+**6.68 · aprender sin leer.** El primer arranque abre la carretera, no el taller. Desaparecen las dos filas de teclas: cada control se enseña con teclas grandes cuando hace falta (↑ + ← para levantar, → para bajar, freno, salto y voltereta) y la indicación se va al hacer el gesto (o a las tres salidas; en Accesibilidad se puede poner «siempre» o «nunca»). El tutorial pasa a tres pasos: acelerar, levantar y aguantar 3 s en la zona verde. La pausa enseña los cinco controles, con los trucos aparte, y la ayuda usa ese mismo esquema. Las descripciones anteriores del tutorial y de las ayudas de teclas quedan sustituidas. Lo de 6.67:
 
 **6.67 · retoques tras revisar las pantallas.** Al acabar una caída, moto y piloto quedan a la vista junto al panel (la cámara se aleja si han quedado separados). El arco del invertido ya no cruza al piloto. «Otra vez» se ve siempre en ámbar. Lo de 6.66:
 
@@ -164,7 +166,7 @@ La app también acepta `--smoke-test` para probar su máquina de estados real co
 - `Sources/RideScore.swift`: puntos, cadenas y multiplicador.
 - `Sources/RideStats.swift`: estadísticas de por vida y logros.
 - `Sources/RideMissions.swift`: misiones diarias y semanal.
-- `Sources/RideTutorial.swift`: tutorial guiado de seis pasos.
+- `Sources/RideTutorial.swift`: tutorial guiado de tres pasos. `Sources/RideView+Learn.swift`: indicaciones por gestos, primer arranque y esquema de controles.
 - `Sources/RideRival.swift`: rival con niveles, errores y volteretas.
 - `Sources/RideProgress.swift`: monedas y desbloqueos.
 - `Sources/RideChallenges.swift`: retos (caballito, invertido, salto, contrarreloj) y fantasma de la mejor vuelta.
