@@ -11,6 +11,8 @@ enum RideStringsEN {
 
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
+        ("Misión", "Mission"), ("Aterriza una voltereta", "Land a flip"), ("Aterriza un giro de 360°", "Land a 360° spin"), ("Comprar ·", "Buy ·"), ("monedas para", "coins for"),
+        ("Modo", "Mode"), ("Libre", "Free"), ("Sin fin", "Endless"), ("Carrera", "Race"), ("Retos", "Challenges"), ("Dificultad", "Difficulty"), ("Misión de hoy", "Today's mission"), ("Misión semanal", "Weekly mission"), ("Misiones", "Missions"), ("Todo completado", "All done"), ("Progreso y logros ›", "Progress and achievements ›"), ("Progreso y logros", "Progress and achievements"), ("RÉCORDS CON ESTOS AJUSTES", "RECORDS WITH THESE SETTINGS"), ("MISIONES", "MISSIONS"), ("ASPECTO", "LOOK"), ("MOTO Y CONDICIONES", "BIKE AND CONDITIONS"), ("Aspecto", "Look"), ("Moto y condiciones", "Bike and conditions"), ("MODO", "MODE"), ("DIFICULTAD", "DIFFICULTY"), ("MISIÓN", "MISSION"), ("Más motos", "More bikes"), ("Menos motos", "Fewer bikes"), ("faltan", "need"), ("Desbloquear ·", "Unlock ·"), ("Bloqueada ·", "Locked ·"), ("Tu mejor caballito:", "Your best wheelie:"), ("Se ganan al rodar: 1 cada 80 m y 1 por cada 200 puntos.", "You earn them riding: 1 per 80 m and 1 per 200 points."), ("suspensión", "suspension"),
         ("acelerar", "accelerate"), ("levantar", "lift"), ("frenos", "brakes"), ("saltar", "jump"), ("marchas", "gears"), ("invertido", "stoppie"),
         ("frenar delante", "front brake"), ("frenar detrás", "rear brake"), ("camino", "road"), ("sin manos", "no hands"), ("giro 360°", "360° spin"), ("superman", "superman"), ("voltereta", "flip"), ("Espacio", "Space"), ("Bloqueado", "Locked"),
     ]

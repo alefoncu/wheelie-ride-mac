@@ -144,6 +144,8 @@ final class RideView: NSView {
     var gesturesShown=Set<RideGesture>()
     var controlsView:RideControlsView!, tricksButton:NSButton!, showingTricks=false
     var contentSettled=false
+    var garageBar:NSStackView!, garageRideButton:NSButton!, garageBuyButton:NSButton!, garageNeedLabel:NSTextField!
+    var garageCentred:((String,Double,NSFont.Weight,NSColor)->NSAttributedString)!
     var stateTitle:NSTextField!, stateDetail:NSTextField!, continueButton:NSButton!, retryButton:NSButton!
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -171,7 +173,7 @@ final class RideView: NSView {
         rivalLevel=RivalLevel(rawValue:prefs.integer(forKey:"rivalLevel")) ?? .normal
         rivalSameVehicle=prefs.object(forKey:"rivalSame") == nil ? true : prefs.bool(forKey:"rivalSame")
         loadHandlingPreferences()
-        audio.enabled=sound; loadRecords(); buildLayers(); buildStateOverlay()
+        audio.enabled=sound; loadRecords(); buildLayers(); buildStateOverlay(); buildGarageBar()
         feedback.enabled=access.haptics; feedback.setPadEnabled(access.gamepad)
         feedback.onPad={ [weak self] set in self?.padHeld = self?.mode == .riding ? set : [] }
         feedback.onCommand={ [weak self] command in
@@ -258,7 +260,7 @@ final class RideView: NSView {
     func syncState() {
         updateTouchBar()
         setAccessibilityLabel(mode == .garage ? "Wheelie Ride, taller. Elige vehículo y ruta." : "Wheelie Ride, \(mode == .paused ? "en pausa" : "partida"). Flechas o WASD para conducir; espacio para saltar; P para pausar; E o freno + peso delante para invertido.")
-        rememberOwnedSelection(); updateStateOverlay(); onStateChange?(); needsDisplay=true
+        rememberOwnedSelection(); updateStateOverlay(); updateGarageBar(); onStateChange?(); needsDisplay=true
     }
     func held(_ action:RideAction)->Bool {
         if (action == .brake || action == .leanForward) && (touchHeld.contains(.stoppie) || padHeld.contains(.stoppie) || keyMap.codes(.stoppie).contains(where:keys.contains)) { return true }
@@ -268,7 +270,7 @@ final class RideView: NSView {
         guard !event.modifierFlags.contains(.command),!event.isARepeat else { return }
         switch event.keyCode {
         case 36,76: if mode == .garage || mode == .result || canRetryCrash { start() } else if mode == .paused { pause() }
-        case 49 where mode == .crashing: if canRetryCrash { start() }
+        case 49 where mode == .garage || mode == .crashing: if mode == .garage || canRetryCrash { start() }
         case 53,35: if mode == .result { garage() } else { pause() }
         case 15: if mode == .riding { restartHold=0 } else if mode != .garage { start() }
         case 12: shift(up:false)

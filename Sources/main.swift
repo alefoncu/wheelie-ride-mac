@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let narrow=window.frame.width<Self.narrowWindow
         guard narrow != lastNarrow else { return }
         lastNarrow=narrow
-        if game.mode == .garage { sidebarItem.isCollapsed=narrow }
+        if game.mode == .garage { sidebarItem.isCollapsed=narrow; inspector.listHidden=narrow }
     }
     var settings:NSPanel?, settingsResume=false
     var colorWells:[String:NSColorWell]=[:]
@@ -67,12 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         if diagnosticMode { game.diagnosticCourseSeed=7 }
         sidebar=GarageSidebarController(kind:game.bike.kind,lockText: { [weak self] kind in
             guard let self else { return nil }
-            let item=RideUnlock.vehicle(kind); return self.game.progress.isUnlocked(item) ? nil : "\(item.cost) monedas"
+            let item=RideUnlock.vehicle(kind); return self.game.progress.isUnlocked(item) ? nil : GarageLock(cost:item.cost,missing:max(0,item.cost-self.game.progress.wallet))
         },onSelect: { [weak self] kind in
             guard let self, self.game.mode == .garage else { return }
             self.game.bike.kind=kind; self.game.prefs.set(BikeKind.allCases.firstIndex(of:kind) ?? 0,forKey:"vehicle"); self.game.loadHandlingPreferences(); self.game.loadRecords(); self.game.syncState()
         })
-        inspector=GarageInspectorController(game:game,onPlay: { [weak self] in self?.game.start() },onChange: { [weak self] in self?.game.syncState() })
+        sidebar.onPlay = { [weak self] in self?.game.garageRide() }
+        inspector=GarageInspectorController(game:game,onChange: { [weak self] in self?.game.syncState() })
         inspector.onVehicle = { [weak self] kind in
             guard let self, self.game.mode == .garage else { return }
             self.game.bike.kind=kind; self.game.prefs.set(BikeKind.allCases.firstIndex(of:kind) ?? 0,forKey:"vehicle"); self.game.loadHandlingPreferences(); self.game.loadRecords(); self.game.syncState()
@@ -505,7 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             sidebarItem.isCollapsed = !garage || window.frame.width<Self.narrowWindow
             inspectorItem.isCollapsed = !garage
         }
-        if garage { sidebar.reload(); sidebar.sync(kind:game.bike.kind); inspector.refresh() }
+        if garage { sidebar.sync(kind:game.bike.kind); sidebar.reload(); inspector.listHidden=sidebarItem.isCollapsed; inspector.refresh() }
         window?.toolbar?.validateVisibleItems()
         let paused=game.mode == .paused, canStart=game.mode == .garage || game.mode == .result
         pauseItem?.image=NSImage(systemSymbolName:paused || canStart ? "play.fill" : "pause.fill",accessibilityDescription:canStart ? "Rodar" : paused ? "Continuar" : "Pausar")
@@ -546,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         if item.action == #selector(restart) || item.action == #selector(garage) { return window.attachedSheet == nil }
         return true
     }
-    @objc func toggleSidebar() { guard game.mode == .garage else { return }; sidebarItem.animator().isCollapsed.toggle() }
+    @objc func toggleSidebar() { guard game.mode == .garage else { return }; let hide = !sidebarItem.isCollapsed; sidebarItem.animator().isCollapsed=hide; inspector.listHidden=hide }
     @objc func toggleInspector() { guard game.mode == .garage else { return }; inspectorItem.animator().isCollapsed.toggle() }
     @objc func garage() { game.garage(); window.makeFirstResponder(game) }
     @objc func primaryAction() { if game.mode == .garage || game.mode == .result { game.start() } else { game.pause() }; window.makeFirstResponder(game) }
@@ -701,25 +702,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let originalKind=game.bike.kind,originalRoute=game.bike.route
         func gui() { game.syncState(); inspector.refresh() }
         gui()
-        diagnosticCheck(inspector.uiWalletText.hasPrefix("\(RideProgress.startingCoins)"),"Wallet shows the starting coins")
-        diagnosticCheck(inspector.uiMissionTexts.count == 4 && inspector.uiMissionTexts.allSatisfy { !$0.isEmpty },"Missions are listed in the garage")
+        diagnosticCheck(game.progress.wallet == RideProgress.startingCoins,"The wallet starts with the starting coins")
+        diagnosticCheck(inspector.missionLines.count == 4 && !inspector.uiMissionTitle.isEmpty && inspector.statsText.contains("MISIONES"),"One mission in the garage, all of them under progress")
+        diagnosticCheck(!game.garageBar.isHidden && game.garageRideButton.keyEquivalent == "\r","«Rodar» sits under the bike and takes Return")
+        diagnosticCheck(GarageSidebarController.ordered.map { RideUnlock.vehicle($0).cost } == BikeKind.allCases.map { RideUnlock.vehicle($0).cost }.sorted(),"The list goes from cheapest to dearest")
+        diagnosticCheck(sidebar.visibleKinds.count == GarageSidebarController.shortList,"Six vehicles until «Más motos»")
+        sidebar.toggleMoreVehicles(); diagnosticCheck(sidebar.visibleKinds.count == BikeKind.allCases.count,"«Más motos» shows them all"); sidebar.toggleMoreVehicles()
         game.bike.kind = .hyperbike; game.start(); gui()
-        diagnosticCheck(game.mode == .riding && game.bike.kind == originalKind && !inspector.uiUnlockVisible,"Starting on a locked vehicle rides the last owned one")
+        diagnosticCheck(game.mode == .riding && game.bike.kind == originalKind && game.garageBuyButton.isHidden,"Starting on a locked vehicle rides the last owned one")
         game.garage(); game.bike.kind = .hyperbike; gui()
-        diagnosticCheck(inspector.uiPlayEnabled && inspector.uiUnlockVisible && !inspector.uiUnlockEnabled,"A locked, unaffordable vehicle keeps Play enabled and cannot be bought")
-        diagnosticCheck(inspector.uiUnlockTitle.contains("Hyper R 1000") && inspector.uiUnlockTitle.contains("220"),"The unlock button names the vehicle and its price")
+        diagnosticCheck(game.garageRideButton.isEnabled && game.garageBuyButton.isHidden && !game.garageNeedLabel.isHidden && game.garageNeedLabel.stringValue.contains("Hyper R 1000"),"A locked, unaffordable vehicle keeps Play enabled and cannot be bought")
+        diagnosticCheck(game.garageBuyTitle.contains("Hyper R 1000") && game.garageBuyTitle.contains("220"),"The unlock button names the vehicle and its price")
         game.bike.kind = .scooter; gui()
-        diagnosticCheck(inspector.uiUnlockVisible && inspector.uiUnlockEnabled && inspector.uiPlayEnabled,"An affordable vehicle offers purchase")
-        inspector.uiUnlock(); gui()
-        diagnosticCheck(game.progress.isUnlocked(.vehicle(.scooter)) && game.progress.wallet == RideProgress.startingCoins-40 && inspector.uiPlayEnabled && !inspector.uiUnlockVisible,"Buying through the inspector spends coins and enables Play")
+        diagnosticCheck(!game.garageBuyButton.isHidden && game.garageBuyButton.isEnabled && game.garageRideButton.isEnabled,"An affordable vehicle offers purchase")
+        game.unlockSelection(); gui()
+        diagnosticCheck(game.progress.isUnlocked(.vehicle(.scooter)) && game.progress.wallet == RideProgress.startingCoins-40 && game.garageRideButton.isEnabled && game.garageBuyButton.isHidden,"Buying through the inspector spends coins and enables Play")
         inspector.uiSelectRoute(3); gui()
-        diagnosticCheck(game.bike.route == 3 && inspector.uiUnlockTitle.contains("Nieve"),"A locked route offers purchase")
+        diagnosticCheck(game.bike.route == 3 && game.garageBuyTitle.contains("Nieve"),"A locked route offers purchase")
         game.start(); diagnosticCheck(game.mode == .riding && game.bike.route != 3,"A locked route starts on the last owned one")
         game.garage(); inspector.uiSelectRoute(3); gui()
-        inspector.uiUnlock(); gui()
-        diagnosticCheck(game.progress.wallet == RideProgress.startingCoins-140 && inspector.uiPlayEnabled,"Buying the route spends its price")
+        game.unlockSelection(); gui()
+        diagnosticCheck(game.progress.wallet == RideProgress.startingCoins-140 && game.garageRideButton.isEnabled,"Buying the route spends its price")
         inspector.uiSelectRoute(4); gui()
-        diagnosticCheck(!inspector.uiUnlockEnabled,"Not enough coins left for the city route")
+        diagnosticCheck(!game.garageBuyButton.isEnabled,"Not enough coins left for the city route")
         diagnosticCheck(!game.progress.unlock(.route(4)) && game.progress.wallet == RideProgress.startingCoins-140,"A failed purchase changes nothing")
         for kind in RideChallengeKind.allCases {
             inspector.uiSelectChallenge(kind); gui()
@@ -739,8 +744,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(game.effectiveInputs().throttle,"Relaxed opens the throttle by itself")
         game.difficulty = .normal
         inspector.uiSelectDifficulty(.normal); diagnosticCheck(game.runContext == contextBefore,"Normal keeps the original record context")
-        inspector.uiSetMore(false); diagnosticCheck(!inspector.uiMoreOpen && inspector.uiAdvancedHidden,"Advanced garage sections start folded under More settings")
-        inspector.uiSetMore(true); diagnosticCheck(inspector.uiMoreOpen && !inspector.uiAdvancedHidden,"More settings reveals the advanced sections"); inspector.uiSetMore(false)
+        inspector.uiSetExtras(false); diagnosticCheck(inspector.uiExtrasHidden,"«Aspecto» and the bike settings start folded")
+        inspector.uiSetExtras(true); diagnosticCheck(!inspector.uiExtrasHidden,"Each opens with one click"); inspector.uiSetExtras(false)
+        diagnosticCheck(inspector.uiVehiclePopupHidden == !sidebarItem.isCollapsed,"The vehicle popup only replaces a hidden list")
         inspector.uiToggle("weather"); diagnosticCheck(!game.weatherOn && !game.runContext.contains(".clima"),"Weather toggles off with its own records")
         inspector.uiToggle("weather"); diagnosticCheck(game.weatherOn && game.runContext.contains(".clima"),"Weather toggles back on")
         inspector.uiToggle("obstacles"); diagnosticCheck(game.obstacles,"Obstacles checkbox")
@@ -749,14 +755,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         inspector.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
         game.progress.earn(500)
         inspector.uiSelectHelmet(.flames); gui()
-        diagnosticCheck(game.art.helmetStyle == .flames && inspector.uiPlayEnabled && inspector.uiUnlockVisible && inspector.uiUnlockTitle.contains("llamas"),"A locked helmet style offers purchase")
+        diagnosticCheck(game.art.helmetStyle == .flames && game.garageRideButton.isEnabled && !game.garageBuyButton.isHidden && game.garageBuyTitle.contains("llamas"),"A locked helmet style offers purchase")
         game.start(); diagnosticCheck(game.mode == .riding && game.art.helmetStyle == .standard,"A locked style starts with the owned one")
         game.garage(); inspector.uiSelectHelmet(.flames); gui()
         inspector.uiSelectJacket(.reflective); inspector.uiSelectLivery(.number); gui()
-        diagnosticCheck(inspector.uiUnlockTitle.contains("chaqueta") && inspector.uiUnlockTitle.contains("decoración"),"Several locked styles are bought together")
+        diagnosticCheck(game.garageBuyTitle.contains("chaqueta") && game.garageBuyTitle.contains("decoración"),"Several locked styles are bought together")
         let walletBeforeStyles=game.progress.wallet
-        inspector.uiUnlock(); gui()
-        diagnosticCheck(game.progress.wallet == walletBeforeStyles-HelmetStyle.flames.cost-JacketStyle.reflective.cost-Livery.number.cost && inspector.uiPlayEnabled && !inspector.uiUnlockVisible,"Buying styles spends their prices and enables Play")
+        game.unlockSelection(); gui()
+        diagnosticCheck(game.progress.wallet == walletBeforeStyles-HelmetStyle.flames.cost-JacketStyle.reflective.cost-Livery.number.cost && game.garageRideButton.isEnabled && game.garageBuyButton.isHidden,"Buying styles spends their prices and enables Play")
         diagnosticCheck(game.prefs.integer(forKey:"helmetStyle") == HelmetStyle.flames.rawValue && game.prefs.integer(forKey:"livery") == Livery.number.rawValue,"Styles are remembered")
         // Every vehicle draws with every style combination.
         for helmet in HelmetStyle.allCases { for jacket in JacketStyle.allCases { for livery in Livery.allCases {

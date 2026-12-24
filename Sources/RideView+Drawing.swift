@@ -68,17 +68,13 @@ extension RideView {
         RideProfile.section("HUD") { hud(); drawControls(); drawRestartPrompt() }
         NSGraphicsContext.restoreGraphicsState()
     }
-    /// The garage is a showroom: the vehicle lit in its own colour, its name as a large title, and the specifications
-    /// laid out like a product page.
+    /// The garage is a showroom: the vehicle lit in its own colour, its name as a large title and «Rodar» underneath.
     func drawGarage() {
         let w=bounds.width,h=bounds.height,geo=art.geometry(bike.kind),kind=bike.kind
         let accent=GarageThumbnails.paint(kind),top=NSColor(hex:0x20232C),bottom=NSColor(hex:0x0B0C10)
         NSGradient(colors:[top,NSColor(hex:0x13151B),bottom],atLocations:[0,0.5,1],colorSpace:.deviceRGB)?.draw(in:bounds,angle:90)
-        let columns = w > 1020 ? 4 : 2
-        let lastStatRow = (4 - 1) / columns
-        let artworkTop = 122.0 + Double(lastStatRow) * 88 + 72
-        let recordsTop = h - 98
-        let floor = min(recordsTop - 18, max(h * 0.70, artworkTop + 0.82 * (recordsTop - artworkTop)))
+        let artworkTop = 130.0
+        let floor = max(artworkTop + 60, h - Self.garageBarReserve - 8)
         let rig = kind.rig
         let rider = RiderRig.solve(vehicle: rig, lean: 0, cycling: kind == .bmx)
         let headY: Double
@@ -113,38 +109,18 @@ extension RideView {
         NSGradient(colors:[fade,bottom],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor+110,width:w,height:max(0,h-floor-110)),angle:90)
         if z > 0 { art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.55) }
         drawBike()
-        // Title and subtitle.
+        // Name, your best wheelie on it, and the coins: nothing else competes with the bike and «Rodar».
         let white=NSColor.white
         art.text(kind.title,36,28,38,white,.bold)
-        art.text(kind.garageDetail,37,76,15,white.withAlphaComponent(0.62),.medium)
-        // Specifications as large numerals with their unit and a hairline gauge.
-        let rigData=kind.rig,kmh=kind.topSpeed*3.6
-        let stats:[(String,Double,String)]=[
-            ("VELOCIDAD",kmh/300,"\(Int(kmh.rounded())) km/h"),
-            ("ACELERACIÓN",kind.engineAcceleration/7.0,String(format:"%.1f m/s²",kind.engineAcceleration)),
-            ("SUSPENSIÓN",(rigData.frontTravel+rigData.rearTravel)/0.57,kind == .bmx ? "rígida" : "\(Int(rigData.frontTravel*1000)) / \(Int(rigData.rearTravel*1000)) mm"),
-            ("MASA SUSPENDIDA",rigData.sprungMass/290,"\(Int(rigData.sprungMass)) kg")]
-        let colW = min(206.0,(w-72)/Double(columns))
-        for (i,stat) in stats.enumerated() {
-            let x=36+Double(i%columns)*colW,y=122+Double(i/columns)*88
-            var number=stat.2,unit=""
-            if let space=stat.2.lastIndex(of:" ") { number=String(stat.2[..<space]); unit=String(stat.2[stat.2.index(after:space)...]) }
-            art.text(stat.0,x,y,10,white.withAlphaComponent(0.5),.semibold)
-            art.text(number,x,y+16,26,white,.semibold,mono:true)
-            if !unit.isEmpty { art.text(unit,x+art.textWidth(number,26,.semibold,mono:true)+5,y+27,12,white.withAlphaComponent(0.6),.medium) }
-            art.meter(x,y+54,colW-28,max(0.04,min(1,stat.1)),accent.blended(withFraction:0.35,of:.white) ?? accent,height:3)
+        if !progress.isUnlocked(.vehicle(kind)) {
+            art.text("Bloqueada · \(RideUnlock.vehicle(kind).cost) monedas",37,78,17,white.withAlphaComponent(0.7),.medium)
+        } else if best>=1 {
+            art.text("Tu mejor caballito: \(Int(best)) m",37,78,17,white.withAlphaComponent(0.7),.medium)
         }
-        // Coins on a capsule, and the two records on frosted plates.
-        let coins="\(progress.wallet) monedas",cw=art.textWidth(coins,13,.semibold,mono:true)+54
-        art.glass(w-cw-28,24,cw,34,17)
-        art.circle(w-cw-28+20,41,6,NSColor(hex:0xFFC53D)); art.circle(w-cw-28+20,41,3.2,NSColor(hex:0xE8A010))
-        art.text(coins,w-cw-28+34,32,13,white,.semibold,mono:true)
-        for (i,item) in [("MEJOR CABALLITO",best),("RÉCORD DE RUTA",record)].enumerated() {
-            let x=i == 0 ? 28.0 : w-28-176
-            art.glass(x,recordsTop,176,70,18)
-            art.text(item.0,x+16,recordsTop+10,10,white.withAlphaComponent(0.55),.semibold)
-            art.text("\(Int(item.1)) m",x+16,recordsTop+28,26,white,.semibold,mono:true)
-        }
+        let coins="\(progress.wallet) monedas",cw=art.textWidth(coins,15,.semibold,mono:true)+54
+        art.glass(w-cw-28,26,cw,36,18)
+        art.circle(w-cw-28+20,44,6,NSColor(hex:0xFFC53D)); art.circle(w-cw-28+20,44,3.2,NSColor(hex:0xE8A010))
+        art.text(coins,w-cw-28+34,34,15,white,.semibold,mono:true)
     }
     /// World-space bounds of a rival, including its rider. Use the viewport, which changes with
     /// window size and camera zoom, instead of an arbitrary fixed-distance culling radius.

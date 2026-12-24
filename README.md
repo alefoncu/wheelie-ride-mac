@@ -1,4 +1,4 @@
-# Wheelie Ride 6.68 · macOS
+# Wheelie Ride 6.69 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.68)
+## Esta versión (6.69)
+
+**6.69 · el taller, despejado.** Un botón grande «Rodar» bajo la moto (también con Espacio). En el escenario quedan el nombre, tu mejor caballito y las monedas; las cuatro cifras técnicas salen al pasar el ratón por la lista y las placas de récord desaparecen. A la derecha: modo (Libre, Sin fin, Carrera y «Retos»), dificultad, ruta y una misión; «Aspecto» y «Moto y condiciones» van plegados y ya no hay «Más ajustes». La lista va de la moto más barata a la más cara, enseña seis y «Más motos», y marca las que ya puedes comprar. Récords y misiones completas están en «Progreso y logros». Las descripciones anteriores del taller quedan sustituidas. Lo de 6.68:
 
 **6.68 · aprender sin leer.** El primer arranque abre la carretera, no el taller. Desaparecen las dos filas de teclas: cada control se enseña con teclas grandes cuando hace falta (↑ + ← para levantar, → para bajar, freno, salto y voltereta) y la indicación se va al hacer el gesto (o a las tres salidas; en Accesibilidad se puede poner «siempre» o «nunca»). El tutorial pasa a tres pasos: acelerar, levantar y aguantar 3 s en la zona verde. La pausa enseña los cinco controles, con los trucos aparte, y la ayuda usa ese mismo esquema. Las descripciones anteriores del tutorial y de las ayudas de teclas quedan sustituidas. Lo de 6.67:
 
