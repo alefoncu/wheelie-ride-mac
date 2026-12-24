@@ -173,6 +173,7 @@ final class RideView: NSView {
         rivalLevel=RivalLevel(rawValue:prefs.integer(forKey:"rivalLevel")) ?? .normal
         rivalSameVehicle=prefs.object(forKey:"rivalSame") == nil ? true : prefs.bool(forKey:"rivalSame")
         loadHandlingPreferences()
+        retireSimpleMode()
         audio.enabled=sound; loadRecords(); buildLayers(); buildStateOverlay(); buildGarageBar()
         feedback.enabled=access.haptics; feedback.setPadEnabled(access.gamepad)
         feedback.onPad={ [weak self] set in self?.padHeld = self?.mode == .riding ? set : [] }
@@ -240,6 +241,12 @@ final class RideView: NSView {
     @objc func windowResigned(_ notification:Notification) {
         guard let resigned=notification.object as? NSWindow, resigned === window else { return }
         deactivate()
+    }
+    /// «Modo sencillo» did the same as «Relajado» (automatic throttle and balance): whoever had it now rides on «Relajado».
+    func retireSimpleMode() {
+        guard prefs.bool(forKey:"acc.simple") else { return }
+        difficulty = .relaxed; bike.assist = .relaxed
+        prefs.set(BikePhysics.Assist.relaxed.rawValue,forKey:"difficulty"); prefs.removeObject(forKey:"acc.simple")
     }
     var touchBarMode:RideTouchBarMode {
         if window?.attachedSheet != nil { return .blocked }

@@ -11,6 +11,7 @@ enum RideStringsEN {
 
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
+        ("Abrir el progreso de", "Open the progress of"), ("Abrir el progreso", "Open progress"), ("Abre las misiones, los récords, los retos de taller y las estrellas.", "Opens missions, records, workshop challenges and stars."), ("Progreso ›", "Progress ›"), ("Progreso…", "Progress…"), ("Progreso", "Progress"), ("Resumen", "Summary"), ("Estrellas y diario", "Stars and diary"), ("Con equilibrio asistido (Ajustes, ⌘,).", "With balance assist (Settings, ⌘,)."), ("Ajustes…", "Settings…"), ("Ajustes", "Settings"), ("Juego", "Game"), ("Accesibilidad", "Accessibility"), ("Motor, efectos y ambiente.", "Engine, effects and ambience."), ("Sonido", "Sound"),
         ("Misión", "Mission"), ("Aterriza una voltereta", "Land a flip"), ("Aterriza un giro de 360°", "Land a 360° spin"), ("Comprar ·", "Buy ·"), ("monedas para", "coins for"),
         ("Modo", "Mode"), ("Libre", "Free"), ("Sin fin", "Endless"), ("Carrera", "Race"), ("Retos", "Challenges"), ("Dificultad", "Difficulty"), ("Misión de hoy", "Today's mission"), ("Misión semanal", "Weekly mission"), ("Misiones", "Missions"), ("Todo completado", "All done"), ("Progreso y logros ›", "Progress and achievements ›"), ("Progreso y logros", "Progress and achievements"), ("RÉCORDS CON ESTOS AJUSTES", "RECORDS WITH THESE SETTINGS"), ("MISIONES", "MISSIONS"), ("ASPECTO", "LOOK"), ("MOTO Y CONDICIONES", "BIKE AND CONDITIONS"), ("Aspecto", "Look"), ("Moto y condiciones", "Bike and conditions"), ("MODO", "MODE"), ("DIFICULTAD", "DIFFICULTY"), ("MISIÓN", "MISSION"), ("Más motos", "More bikes"), ("Menos motos", "Fewer bikes"), ("faltan", "need"), ("Desbloquear ·", "Unlock ·"), ("Bloqueada ·", "Locked ·"), ("Tu mejor caballito:", "Your best wheelie:"), ("Se ganan al rodar: 1 cada 80 m y 1 por cada 200 puntos.", "You earn them riding: 1 per 80 m and 1 per 200 points."), ("suspensión", "suspension"),
         ("acelerar", "accelerate"), ("levantar", "lift"), ("frenos", "brakes"), ("saltar", "jump"), ("marchas", "gears"), ("invertido", "stoppie"),
@@ -34,7 +35,7 @@ enum RideStringsEN {
         ("Colores: aptos para daltonismo (azul y naranja)", "Colours: colour-blind safe (blue and orange)"), ("Paleta de colores", "Colour palette"),
         ("Ritmo y ayudas", "Pace and assists"), ("Velocidad del juego", "Game speed"),
         ("Más tiempo para reaccionar. Los récords siguen comparándose en tiempo de juego.", "More time to react. Records are still compared in game time."),
-        ("Modo sencillo: gas y equilibrio automáticos", "Simple mode: automatic throttle and balance"), ("El juego acelera y equilibra; tú frenas, saltas y haces trucos.", "The game accelerates and balances; you brake, jump and do tricks."),
+        ("El juego acelera y equilibra; tú frenas, saltas y haces trucos.", "The game accelerates and balances; you brake, jump and do tricks."),
         ("Ayuda automática tras caídas seguidas", "Automatic help after repeated crashes"), ("Activa el equilibrio asistido tras tres caídas cortas y lo retira al completar una buena vuelta.", "Turns on assisted balance after three short crashes and removes it after a good lap."),
         ("Cámara lenta al borde de la caída", "Slow motion at the edge of a fall"), ("Un instante de cámara lenta cuando el caballito llega al límite. Se desactiva con Reducir movimiento.", "A moment of slow motion when the wheelie reaches its limit. Turned off by Reduce Motion."),
         ("Tono de equilibrio (sube con el ángulo del caballito)", "Balance tone (rises with the wheelie angle)"), ("Un sonido que sube de tono con el caballito y vibra cerca del límite, para jugar sin mirar.", "A sound that rises in pitch with the wheelie and wobbles near the limit, to play without looking."),
@@ -221,7 +222,7 @@ enum RideStringsEN {
         ("El salto de la duna", "The dune jump"), ("Con la suspensión blanda la arena perdona el aterrizaje. Supera la altura y no te caigas.", "With soft suspension the sand forgives the landing. Clear the height and don't fall."),
         ("Contrarreloj en la sierra", "Sierra time trial"), ("Una Sport rígida y rápida: 1.200 m en 4 minutos sin perder tracción en las curvas.", "A stiff, fast Sport: 1,200 m in 4 minutes without losing traction in the bends."),
         ("Caballito silencioso", "Silent wheelie"), ("La Volt E-8 no hace ruido que te avise. Llega a 15 m de caballito en la nieve.", "The Volt E-8 makes no noise to warn you. Reach 15 m of wheelie in the snow."),
-        ("BMX a contrarreloj", "BMX time trial"), ("Sin motor ni marchas: solo tú. Completa la ruta del valle en menos de 4 minutos.", "No engine or gears: just you. Complete the valley route in under 4 minutes."),
+        ("BMX a contrarreloj", "BMX time trial"), ("Sin motor ni marchas: solo tú. Completa la ruta del valle en 4 minutos o menos.", "No engine or gears: just you. Complete the valley route in under 4 minutes."),
         ("Equilibrio", "Balance"), ("Encuentra el punto de equilibrio", "Find the balance point"),
     ]
 

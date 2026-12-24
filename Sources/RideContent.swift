@@ -67,7 +67,7 @@ struct RidePuzzle: Equatable {
         RidePuzzle(id: "p3", title: "El salto de la duna", story: "Con la suspensión blanda la arena perdona el aterrizaje. Supera la altura y no te caigas.", vehicle: .scrambler, route: 2, challenge: .jump, stiffness: 0.7, damping: 0.8, reward: 30),
         RidePuzzle(id: "p4", title: "Contrarreloj en la sierra", story: "Una Sport rígida y rápida: 1.200 m en 4 minutos sin perder tracción en las curvas.", vehicle: .sport, route: 1, challenge: .timeTrial, stiffness: 1.3, damping: 0.9, reward: 50),
         RidePuzzle(id: "p5", title: "Caballito silencioso", story: "La Volt E-8 no hace ruido que te avise. Llega a 15 m de caballito en la nieve.", vehicle: .electric, route: 3, challenge: .wheelie, stiffness: 1.0, damping: 1.1, reward: 40),
-        RidePuzzle(id: "p6", title: "BMX a contrarreloj", story: "Sin motor ni marchas: solo tú. Completa la ruta del valle en menos de 4 minutos.", vehicle: .bmx, route: 0, challenge: .timeTrial, stiffness: 1.0, damping: 1.0, reward: 50),
+        RidePuzzle(id: "p6", title: "BMX a contrarreloj", story: "Sin motor ni marchas: solo tú. Completa la ruta del valle en 4 minutos o menos.", vehicle: .bmx, route: 0, challenge: .timeTrial, stiffness: 1.0, damping: 1.0, reward: 50),
     ]
 }
 

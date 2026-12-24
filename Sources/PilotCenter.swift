@@ -1,7 +1,18 @@
 import Cocoa
 import CoreSpotlight
 
-/// "Centro del piloto": diary, workshop puzzles, local leaderboards and secrets in one window.
+/// Today's missions and the weekly one, as the lines shown under «Progreso».
+extension RideView {
+    var missionLines: [String] {
+        let daily = missions.daily.enumerated().map { i, mission in
+            "\(missions.isDone(daily: i) ? "✓" : "○") \(mission.title) · \(min(Int(missions.progress(daily: i)), mission.target))/\(mission.target) · +\(mission.reward)"
+        }
+        let week = missions.weekly
+        return daily + ["\(missions.weeklyDone ? "✓" : "★") Semanal: \(week.title) · \(min(Int(missions.weeklyProgress), week.target))/\(week.target) · +\(week.reward)"]
+    }
+}
+
+/// «Progreso»: coins, missions, records, stars, workshop challenges, leaderboards and the diary, in one window.
 final class PilotCenter: NSObject {
     private let game: RideView
     let window: NSWindow
@@ -12,10 +23,11 @@ final class PilotCenter: NSObject {
     init(game: RideView, onStart: @escaping () -> Void) {
         self.game = game; self.onStart = onStart
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 520), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.title = "Centro del piloto"; window.isReleasedWhenClosed = false; window.minSize = NSSize(width: 480, height: 400)
+        window.title = "Progreso"; window.isReleasedWhenClosed = false; window.minSize = NSSize(width: 480, height: 400)
         super.init()
         let tabs = NSTabView()
-        for (title, view) in [("Diario", journalView()), ("Retos de taller", puzzleView()), ("Marcadores", boardView()), ("Secretos", secretsView())] {
+        game.missions.refresh()
+        for (title, view) in [("Resumen", summaryView()), ("Retos de taller", puzzleView()), ("Estrellas y diario", secretsView()), ("Marcadores", boardView())] {
             let item = NSTabViewItem(identifier: title); item.label = title; item.view = view; tabs.addTabViewItem(item)
         }
         window.contentView = tabs
@@ -34,11 +46,31 @@ final class PilotCenter: NSObject {
         return NSAttributedString(string: s, attributes: [.font: bold ? NSFont.systemFont(ofSize: size, weight: .semibold) : NSFont.systemFont(ofSize: size), .foregroundColor: color, .paragraphStyle: p])
     }
 
-    private func journalView() -> NSView {
-        let totals = game.stats.totals, found = game.secretsFound
+    var summaryText: String {
+        let records = "Distancia \(Int(game.record)) m · caballito \(Int(game.best)) m · invertido \(String(format: "%.1f m", game.bestStoppie)) · \(Int(game.bestScore)) puntos"
+        let earned = game.stats.earned
+        let achievements = RideAchievement.all.map { "\(earned.contains($0.id) ? "✓" : "○") \($0.title) — \($0.detail)" }
+        var lines = ["\(game.progress.wallet) monedas"]
+        if let next = game.nextVehicle {
+            let missing = RideUnlock.vehicle(next).cost - game.progress.wallet
+            lines.append(missing > 0 ? "\(next.title) · te faltan \(missing) monedas" : "\(next.title) · ya puedes comprarla")
+        }
+        return (lines + ["", "MISIONES"] + game.missionLines + ["", "RÉCORDS CON ESTOS AJUSTES", records, ""] + game.stats.summary
+                + ["", "LOGROS (\(earned.count)/\(RideAchievement.all.count))"] + achievements).joined(separator: "\n")
+    }
+    private func summaryView() -> NSView {
         let out = NSMutableAttributedString()
+        for (i, line) in summaryText.components(separatedBy: "\n").enumerated() {
+            let heading = line == "MISIONES" || line == "RÉCORDS CON ESTOS AJUSTES" || line.hasPrefix("LOGROS (")
+            out.append(body(RideLanguage.tr(line) + "\n", bold: i == 0 || heading, size: i == 0 ? 22 : 13))
+        }
+        return textView(out)
+    }
+
+    private func appendDiary(to out: NSMutableAttributedString) {
+        let totals = game.stats.totals, found = game.secretsFound
         let open = RideJournal.unlocked(totals: totals, secrets: found.count).count
-        out.append(body("Diario del piloto · \(open)/\(RideJournal.entries.count) páginas\n\n", bold: true, size: 16))
+        out.append(body("\nDiario del piloto · \(open)/\(RideJournal.entries.count) páginas\n\n", bold: true, size: 16))
         for e in RideJournal.entries {
             if e.isUnlocked(totals, found.count) { out.append(body(e.title + "\n", bold: true)); out.append(body(e.body + "\n\n")) }
             else { out.append(body("🔒 " + e.title + "\n", bold: true, color: .secondaryLabelColor)); out.append(body(e.unlock + "\n\n", color: .secondaryLabelColor)) }
@@ -48,7 +80,6 @@ final class PilotCenter: NSObject {
             out.append(body("Notas encontradas\n", bold: true, size: 14))
             for n in notes { out.append(body("★ " + n.note + "\n")) }
         }
-        return textView(out)
     }
 
     private func puzzleView() -> NSView {
@@ -109,6 +140,7 @@ final class PilotCenter: NSObject {
             let n = RideSecrets.forRoute(route).filter { found.contains($0.id) }.count
             out.append(body("\(BikePhysics.routeNames[route]): \(String(repeating: "★", count: n))\(String(repeating: "☆", count: 3 - n))\n"))
         }
+        appendDiary(to: out)
         return textView(out)
     }
 }

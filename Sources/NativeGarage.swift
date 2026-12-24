@@ -201,6 +201,8 @@ final class GarageInspectorController: NSViewController {
     private let onChange: () -> Void
     /// Selects a vehicle (the sidebar list does the same on wide windows).
     var onVehicle: ((BikeKind) -> Void)?
+    /// Opens «Progreso».
+    var onProgress: (() -> Void)?
     /// The vehicle popup only exists for when the list on the left is hidden.
     var listHidden = false { didSet { if isViewLoaded && oldValue != listHidden { applyContext() } } }
     private var vehiclePopup: NSPopUpButton!, lengthPopup: NSPopUpButton!
@@ -314,7 +316,7 @@ final class GarageInspectorController: NSViewController {
         missionBar = NSProgressIndicator(); missionBar.style = .bar; missionBar.isIndeterminate = false; missionBar.minValue = 0; missionBar.maxValue = 1
         missionBar.setAccessibilityLabel("Misión")
         addFullWidth(missionBar, to: stack)
-        let statsButton = NSButton(title: "Progreso y logros ›", target: self, action: #selector(showStats))
+        let statsButton = NSButton(title: "Progreso ›", target: self, action: #selector(showProgress))
         statsButton.isBordered = false; statsButton.alignment = .left; statsButton.font = .systemFont(ofSize: 12, weight: .semibold); statsButton.contentTintColor = .controlAccentColor
         addFullWidth(statsButton, to: stack)
 
@@ -496,7 +498,9 @@ final class GarageInspectorController: NSViewController {
         rivalPopup.selectItem(at: game.rivalLevel.rawValue)
         difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: game.difficulty) ?? 1; difficultyHint.stringValue = game.difficulty.detail
         difficultyControl.toolTip = game.difficulty.detail
-        difficultyHint.isHidden = game.difficulty == .normal
+        // Balance help lives in the difficulty: «Relajado» includes it, the other levels say when it is added.
+        if game.access.autoBalance && game.difficulty != .relaxed { difficultyHint.stringValue = "Con equilibrio asistido (Ajustes, ⌘,)." }
+        difficultyHint.isHidden = game.difficulty == .normal && !game.access.autoBalance
         rivalSameCheckbox.state = game.rivalSameVehicle ? .on : .off
         game.missions.refresh()
         showMission()
@@ -542,14 +546,6 @@ final class GarageInspectorController: NSViewController {
         missionTitle.stringValue = shown?.mission.title ?? "Todo completado"
         missionBar.doubleValue = shown.map { min(1, $0.progress / Double(max(1, $0.mission.target))) } ?? 1
         missionBar.setAccessibilityValueDescription(shown.map { "\(Int($0.progress))/\($0.mission.target)" } ?? "")
-    }
-    var missionLines: [String] {
-        let missions = game.missions
-        let daily = missions.daily.enumerated().map { i, mission in
-            "\(missions.isDone(daily: i) ? "✓" : "○") \(mission.title) · \(min(Int(missions.progress(daily: i)), mission.target))/\(mission.target) · +\(mission.reward)"
-        }
-        let week = missions.weekly
-        return daily + ["\(missions.weeklyDone ? "✓" : "★") Semanal: \(week.title) · \(min(Int(missions.weeklyProgress), week.target))/\(week.target) · +\(week.reward)"]
     }
     /// Developer aid: the whole inspector (every section open, nothing saved) as one tall image.
     func uiFullImage(width: CGFloat = 330) -> NSImage? {
@@ -652,13 +648,6 @@ final class GarageInspectorController: NSViewController {
         game.difficulty = level; game.prefs.set(level.rawValue, forKey: "difficulty"); game.bike.assist = level; game.loadRecords(); onChange()
     }
     func uiSelectDifficulty(_ level: BikePhysics.Assist) { difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: level) ?? 1; difficultyChanged(difficultyControl) }
-    /// ⌘, on the garage: opens «Aspecto» and the bike settings and brings them into view.
-    func revealMore() {
-        guard isViewLoaded else { return }
-        groups.filter { Self.foldingSections.contains($0.title) }.forEach { setSection($0, open: true) }
-        view.layoutSubtreeIfNeeded()
-        if let body = groups.first(where: { $0.title == "ASPECTO" })?.body { body.scrollToVisible(body.bounds) }
-    }
     /// Test hooks for the folded sections.
     func uiSetExtras(_ open: Bool) { groups.filter { Self.foldingSections.contains($0.title) }.forEach { setSection($0, open: open) } }
     var uiExtrasHidden: Bool { groups.filter { Self.foldingSections.contains($0.title) }.allSatisfy { $0.body.isHidden } }
@@ -671,20 +660,7 @@ final class GarageInspectorController: NSViewController {
         guard !updating, game.mode == .garage else { return }
         game.rivalSameVehicle = sender.state == .on; game.prefs.set(game.rivalSameVehicle, forKey: "rivalSame"); onChange()
     }
-    /// Lifetime statistics and the achievement list, shown as a sheet.
-    var statsText: String {
-        let earned = game.stats.earned
-        let lines = RideAchievement.all.map { "\(earned.contains($0.id) ? "✓" : "○") \($0.title) — \($0.detail)" }
-        let records = ["RÉCORDS CON ESTOS AJUSTES", "Distancia \(Int(game.record)) m · caballito \(Int(game.best)) m · invertido \(String(format: "%.1f m", game.bestStoppie)) · \(Int(game.bestScore)) puntos"]
-        return (["MISIONES"] + missionLines + [""] + records + [""] + game.stats.summary + ["", "LOGROS (\(earned.count)/\(RideAchievement.all.count))"] + lines).joined(separator: "\n")
-    }
-    @objc private func showStats() {
-        guard let window = view.window, window.attachedSheet == nil else { return }
-        let alert = NSAlert()
-        alert.messageText = "Progreso y logros"; alert.informativeText = statsText
-        alert.addButton(withTitle: "Cerrar")
-        alert.beginSheetModal(for: window) { _ in }
-    }
+    @objc private func showProgress() { onProgress?() }
     @objc private func routeChanged(_ sender: NSPopUpButton) {
         guard !updating, game.mode == .garage else { return }
         game.bike.route = max(0, min(BikePhysics.routeCount - 1, sender.indexOfSelectedItem))

@@ -6,8 +6,8 @@ extension RideView {
     /// pushes the weight back before a wheelie or a stoppie tips over.
     func effectiveInputs()->(throttle:Bool,back:Bool,forward:Bool) {
         var throttle=held(.throttle),back=held(.leanBack),forward=held(.leanForward)
-        if (difficulty == .relaxed || access.simpleMode) && !held(.brake) { throttle=true }
-        if access.autoBalance || access.simpleMode || assistActive || difficulty == .relaxed {
+        if difficulty == .relaxed && !held(.brake) { throttle=true }
+        if access.autoBalance || assistActive || difficulty == .relaxed {
             if bike.rearContact && !bike.frontContact && bike.wheelieBalance>1.0 { forward=true; back=false }
             else if bike.isStoppie && bike.stoppieBalance>0.85 { back=true; forward=false }
         }

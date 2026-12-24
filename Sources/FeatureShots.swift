@@ -1,6 +1,6 @@
 import Cocoa
 
-/// `--feature-shots <folder>`: real window captures of the accessibility sheet, the pilot centre, the result panel with its
+/// `--feature-shots <folder>`: real window captures of the settings, progress, the result panel with its
 /// chart and the HUD with large text, contrast and symbols, so the new screens can be reviewed without playing.
 extension AppDelegate {
     func featureShots(to directory:String) {
@@ -24,13 +24,14 @@ extension AppDelegate {
         var frames=0
         while game.mode != .result && frames<6000 { game.keys=[126]; game.advanceFrame(1/60); frames+=1; if frames%30 == 0 { pump(0.005) } }
         game.syncState(); shot(window,"result-chart")
-        // Accessibility sheet.
-        game.garage(); showAccessibility(); pump(0.3); if let panel=accessSheet?.panel { shot(panel,"accessibility-sheet") }
-        accessSheet.map { window.endSheet($0.panel); $0.panel.orderOut(nil) }; accessSheet=nil
-        // Pilot centre, every tab.
-        showPilotCenter()
+        // Settings, every tab.
+        game.garage(); showSettings(); pump(0.3)
+        if let sheet=accessSheet { for tab in 0..<3 { sheet.uiShowTab(tab); shot(sheet.panel,"settings-\(tab)") } }
+        closeSettings()
+        // Progress, every tab.
+        showProgress()
         if let center=pilotCenter,let tabs=center.window.contentView as? NSTabView {
-            for (i,item) in tabs.tabViewItems.enumerated() { tabs.selectTabViewItem(at:i); shot(center.window,"pilot-\(i)-\(item.label.lowercased().replacingOccurrences(of:" ",with:"-"))") }
+            for (i,item) in tabs.tabViewItems.enumerated() { tabs.selectTabViewItem(at:i); shot(center.window,"progress-\(i)-\(item.label.lowercased().replacingOccurrences(of:" ",with:"-"))") }
         }
         NSApp.terminate(nil)
     }

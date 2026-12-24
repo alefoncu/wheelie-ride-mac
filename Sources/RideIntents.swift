@@ -61,11 +61,11 @@ struct BestScoreIntent: AppIntent {
 
 @available(macOS 13.0, *)
 struct OpenPilotCenterIntent: AppIntent {
-    static var title: LocalizedStringResource = "Abrir el Centro del piloto"
-    static var description = IntentDescription("Abre el diario, los retos de taller, los marcadores y los secretos.")
+    static var title: LocalizedStringResource = "Abrir el progreso"
+    static var description = IntentDescription("Abre las misiones, los récords, los retos de taller y las estrellas.")
     static var openAppWhenRun = true
     @MainActor func perform() async throws -> some IntentResult {
-        (NSApp.delegate as? AppDelegate)?.showPilotCenter()
+        (NSApp.delegate as? AppDelegate)?.showProgress()
         return .result()
     }
 }
@@ -76,6 +76,6 @@ struct RideShortcuts: AppShortcutsProvider {
         AppShortcut(intent: StartRideIntent(), phrases: ["Salir a rodar con \(.applicationName)", "Empezar una ruta en \(.applicationName)"], shortTitle: "Salir a rodar", systemImageName: "figure.outdoor.cycle")
         AppShortcut(intent: TodayMissionsIntent(), phrases: ["Misiones de hoy en \(.applicationName)"], shortTitle: "Misiones de hoy", systemImageName: "checklist")
         AppShortcut(intent: BestScoreIntent(), phrases: ["Mi mejor puntuación en \(.applicationName)"], shortTitle: "Mi mejor puntuación", systemImageName: "star")
-        AppShortcut(intent: OpenPilotCenterIntent(), phrases: ["Abrir el Centro del piloto de \(.applicationName)"], shortTitle: "Centro del piloto", systemImageName: "book")
+        AppShortcut(intent: OpenPilotCenterIntent(), phrases: ["Abrir el progreso de \(.applicationName)"], shortTitle: "Progreso", systemImageName: "book")
     }
 }

@@ -21,6 +21,8 @@ extension AppDelegate {
         for vehicle in BikeKind.allCases { game.bike.kind = vehicle; game.syncState(); inspector.refresh(); window.contentView.map { scan($0, "garage:\(vehicle)") } }
         // Panels
         let sheet = AccessibilitySheet(game: game, done: {}); scan(sheet.panel.contentView!, "accessibility")
+        let progress = PilotCenter(game: game, onStart: {})
+        if let tabs = progress.window.contentView as? NSTabView { for item in tabs.tabViewItems { note(item.label, "progress/tab"); item.view.map { scan($0, "progress") } } }
         // A ride: HUD text, toasts, results.
         RideRenderer.auditLog = []
         game.audio.enabled = false; game.progress.unlockEverything(); game.obstacles = true

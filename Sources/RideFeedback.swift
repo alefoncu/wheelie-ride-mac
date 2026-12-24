@@ -16,8 +16,6 @@ struct RideAccess: Equatable {
     var slowMotion = true
     /// After several short crashes in a row, balance assist switches on by itself until a good run.
     var dynamicAssist = true
-    /// One-button style: throttle and balance are automatic; the player jumps, tricks and brakes.
-    var simpleMode = false
     /// 0 = standard, 1 = colour-blind safe (blue / orange instead of green / orange).
     var palette = 0
     /// A tone that rises and falls with the wheelie angle, for riding without looking.
@@ -47,7 +45,6 @@ struct RideAccess: Equatable {
         let g = p.double(forKey: "acc.gameSpeed"); a.gameSpeed = gameSpeeds.contains(g) ? g : 1
         a.slowMotion = p.object(forKey: "acc.slowMotion") == nil ? true : p.bool(forKey: "acc.slowMotion")
         a.dynamicAssist = p.object(forKey: "acc.dynamicAssist") == nil ? true : p.bool(forKey: "acc.dynamicAssist")
-        a.simpleMode = p.bool(forKey: "acc.simple")
         a.palette = max(0, min(1, p.integer(forKey: "acc.palette")))
         a.balanceTone = p.bool(forKey: "acc.balanceTone")
         a.commentary = p.object(forKey: "acc.commentary") == nil ? true : p.bool(forKey: "acc.commentary")
@@ -58,7 +55,7 @@ struct RideAccess: Equatable {
         p.set(textScale, forKey: "acc.textScale"); p.set(autoBalance, forKey: "acc.autoBalance")
         p.set(haptics, forKey: "acc.haptics"); p.set(gamepad, forKey: "acc.gamepad"); p.set(hintsMode, forKey: "acc.hints")
         p.set(gameSpeed, forKey: "acc.gameSpeed"); p.set(slowMotion, forKey: "acc.slowMotion"); p.set(dynamicAssist, forKey: "acc.dynamicAssist")
-        p.set(simpleMode, forKey: "acc.simple"); p.set(palette, forKey: "acc.palette"); p.set(balanceTone, forKey: "acc.balanceTone"); p.set(commentary, forKey: "acc.commentary")
+        p.set(palette, forKey: "acc.palette"); p.set(balanceTone, forKey: "acc.balanceTone"); p.set(commentary, forKey: "acc.commentary")
     }
 }
 
