@@ -1,4 +1,4 @@
-# Wheelie Ride 6.70 · macOS
+# Wheelie Ride 6.71 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.70)
+## Esta versión (6.71)
+
+**6.71 · remates del plan.** «Carrera» reúne las dos carreras: contra un rival o circuito de 3 vueltas, así que el circuito sale de «Retos». En el circuito ya se pueden elegir el nivel de los rivales y «mismo vehículo», que antes aparecían apagados. «Activar / desactivar conos» pasa a llamarse «obstáculos», como en el resto del juego. Lo de 6.70:
 
 **6.70 · un sitio para cada cosa.** «Progreso» (desde la misión del taller o ⌘⌥J) reúne monedas, próxima moto, misiones, récords, logros, retos de taller, estrellas, diario y marcadores; sustituye al Centro del piloto y a la ventana de estadísticas. «Ajustes» (⌘,) tiene tres pestañas: Juego, Accesibilidad y Teclas; desaparece la hoja «Hazla tuya» (colores, casco, acompañante y obstáculos se cambian en el taller). El «Modo sencillo» se retira porque hacía lo mismo que «Relajado»: quien lo tenía activado pasa a esa dificultad. El equilibrio asistido sigue en Accesibilidad y el taller lo indica bajo la dificultad. Las frases de versiones anteriores sobre esas ventanas quedan sustituidas. Lo de 6.69:
 

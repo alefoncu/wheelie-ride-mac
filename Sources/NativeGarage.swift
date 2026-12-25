@@ -207,11 +207,13 @@ final class GarageInspectorController: NSViewController {
     var listHidden = false { didSet { if isViewLoaded && oldValue != listHidden { applyContext() } } }
     private var vehiclePopup: NSPopUpButton!, lengthPopup: NSPopUpButton!
     /// Controls that only make sense for some vehicles or modes: hidden (not just greyed out) when they do not apply.
-    private var transmissionViews:[NSView]=[],suspensionViews:[NSView]=[],rivalViews:[NSView]=[],sameViews:[NSView]=[],ghostViews:[NSView]=[],lengthViews:[NSView]=[],liveryViews:[NSView]=[],challengeViews:[NSView]=[]
+    private var transmissionViews:[NSView]=[],suspensionViews:[NSView]=[],rivalViews:[NSView]=[],sameViews:[NSView]=[],ghostViews:[NSView]=[],lengthViews:[NSView]=[],liveryViews:[NSView]=[],challengeViews:[NSView]=[],detailViews:[NSView]=[],raceViews:[NSView]=[]
     static let lengthTitles = ["Clásica · 1.200 m", "Larga · 3.000 m", "Maratón · 6.000 m"]
     /// The three modes everybody wants, side by side; the rest live behind «Retos».
     static let mainModes: [RideChallengeKind] = [.free, .endless, .race]
-    static let challenges: [RideChallengeKind] = RideChallengeKind.allCases.filter { !mainModes.contains($0) }
+    /// «Carrera» is one mode with two shapes: against one rival, or three laps against three.
+    static let races: [RideChallengeKind] = [.race, .circuit]
+    static let challenges: [RideChallengeKind] = RideChallengeKind.allCases.filter { !mainModes.contains($0) && !races.contains($0) }
     /// The inspector is a list of sections: a header and a card each. Only the last two fold.
     private struct SectionGroup { let title: String; let header: NSButton; let body: NSStackView }
     private var groups: [SectionGroup] = []
@@ -227,7 +229,7 @@ final class GarageInspectorController: NSViewController {
     private var transmissionHint: NSTextField!
     private var stiffnessSlider: NSSlider!, dampingSlider: NSSlider!
     private var stiffnessValue: NSTextField!, dampingValue: NSTextField!
-    private var modeControl: NSSegmentedControl!, challengePopup: NSPopUpButton!
+    private var modeControl: NSSegmentedControl!, challengePopup: NSPopUpButton!, racePopup: NSPopUpButton!
     private var challengeDetail: NSTextField!
     private var ghostCheckbox: NSButton!
     private var wells: [String: NSColorWell] = [:]
@@ -277,13 +279,17 @@ final class GarageInspectorController: NSViewController {
         modeControl = NSSegmentedControl(labels: ["Libre", "Sin fin", "Carrera", "Retos"].map { RideLanguage.tr($0) }, trackingMode: .selectOne, target: self, action: #selector(modeChanged(_:)))
         modeControl.segmentStyle = .rounded; modeControl.segmentDistribution = .fillProportionally; modeControl.setAccessibilityLabel("Modo")
         editableControls.append(modeControl); addFullWidth(modeControl, to: stack)
+        racePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+        racePopup.addItems(withTitles: ["Contra un rival", "Circuito · 3 vueltas"])
+        racePopup.target = self; racePopup.action = #selector(raceChanged(_:)); racePopup.setAccessibilityLabel("Tipo de carrera")
+        editableControls.append(racePopup); addFullWidth(racePopup, to: stack); raceViews = [racePopup]
         challengePopup = NSPopUpButton(frame: .zero, pullsDown: false)
         challengePopup.addItems(withTitles: Self.challenges.map(\.title))
         challengePopup.target = self; challengePopup.action = #selector(challengeChanged(_:)); challengePopup.setAccessibilityLabel("Reto de la partida")
         editableControls.append(challengePopup); addFullWidth(challengePopup, to: stack)
         challengeDetail = NSTextField(wrappingLabelWithString: "")
         challengeDetail.font = .systemFont(ofSize: 11); challengeDetail.textColor = .secondaryLabelColor
-        addFullWidth(challengeDetail, to: stack); challengeViews = [challengePopup, challengeDetail]
+        addFullWidth(challengeDetail, to: stack); challengeViews = [challengePopup]; detailViews = [challengeDetail]
         rivalPopup = NSPopUpButton(frame: .zero, pullsDown: false)
         rivalPopup.addItems(withTitles: RivalLevel.allCases.map(\.title))
         rivalPopup.target = self; rivalPopup.action = #selector(rivalLevelChanged(_:)); rivalPopup.setAccessibilityLabel("Nivel del rival")
@@ -487,7 +493,8 @@ final class GarageInspectorController: NSViewController {
         dampingSlider.doubleValue = game.bike.suspensionDamping
         stiffnessValue.stringValue = "\(Int((game.bike.suspensionStiffness * 100).rounded())) %"
         dampingValue.stringValue = "\(Int((game.bike.suspensionDamping * 100).rounded())) %"
-        modeControl.selectedSegment = Self.mainModes.firstIndex(of: game.challengeKind) ?? Self.mainModes.count
+        modeControl.selectedSegment = Self.mainModes.firstIndex(of: Self.races.contains(game.challengeKind) ? .race : game.challengeKind) ?? Self.mainModes.count
+        if let index = Self.races.firstIndex(of: game.challengeKind) { racePopup.selectItem(at: index) }
         modeControl.toolTip = game.challengeKind.detail
         if let index = Self.challenges.firstIndex(of: game.challengeKind) { challengePopup.selectItem(at: index) }
         challengeDetail.stringValue = game.challengeKind.detail
@@ -513,8 +520,8 @@ final class GarageInspectorController: NSViewController {
         options["weather"]?.state = game.weatherOn ? .on : .off
         let canEdit = game.mode == .garage
         editableControls.forEach { $0.isEnabled = canEdit }
-        rivalPopup.isEnabled = canEdit && game.challengeKind == .race
-        rivalSameCheckbox.isEnabled = canEdit && game.challengeKind == .race
+        rivalPopup.isEnabled = canEdit && Self.races.contains(game.challengeKind)
+        rivalSameCheckbox.isEnabled = canEdit && Self.races.contains(game.challengeKind)
         transmissionPopup.isEnabled = canEdit && game.bike.kind != .bmx && game.bike.kind != .scooter && game.bike.kind != .electric
         options["passenger"]?.isEnabled = canEdit && game.bike.kind.supportsPassenger
         applyContext()
@@ -527,7 +534,9 @@ final class GarageInspectorController: NSViewController {
         suspensionViews.forEach { $0.isHidden = kind == .bmx }                       // a rigid frame has nothing to tune
         rivalViews.forEach { $0.isHidden = !(challenge == .race || challenge == .circuit) }
         sameViews.forEach { $0.isHidden = !(challenge == .race || challenge == .circuit) }
-        challengeViews.forEach { $0.isHidden = Self.mainModes.contains(challenge) }
+        raceViews.forEach { $0.isHidden = !Self.races.contains(challenge) }
+        challengeViews.forEach { $0.isHidden = !Self.challenges.contains(challenge) }
+        detailViews.forEach { $0.isHidden = Self.mainModes.contains(challenge) }
         ghostViews.forEach { $0.isHidden = challenge == .endless || challenge == .tutorial }
         lengthViews.forEach { $0.isHidden = !(challenge == .free || challenge == .race) }
         liveryViews.forEach { $0.isHidden = kind == .bmx }                           // decorations are not drawn on a BMX
@@ -568,6 +577,7 @@ final class GarageInspectorController: NSViewController {
     // Hooks that drive the real controls (popups, checkboxes, buttons) for the automated UI flow test.
     func uiSelectRoute(_ index: Int) { routePopup.selectItem(at: index); routeChanged(routePopup) }
     func uiSelectChallenge(_ kind: RideChallengeKind) {
+        if let i = Self.races.firstIndex(of: kind) { modeControl.selectedSegment = 2; modeChanged(modeControl); racePopup.selectItem(at: i); raceChanged(racePopup); return }
         if let i = Self.mainModes.firstIndex(of: kind) { modeControl.selectedSegment = i; modeChanged(modeControl); return }
         modeControl.selectedSegment = Self.mainModes.count; modeChanged(modeControl)
         challengePopup.selectItem(at: Self.challenges.firstIndex(of: kind) ?? 0); challengeChanged(challengePopup)
@@ -610,8 +620,15 @@ final class GarageInspectorController: NSViewController {
     }
     @objc private func modeChanged(_ sender: NSSegmentedControl) {
         guard !updating, game.mode == .garage, sender.selectedSegment >= 0 else { return }
-        if sender.selectedSegment < Self.mainModes.count { choose(Self.mainModes[sender.selectedSegment]) }
-        else if Self.mainModes.contains(game.challengeKind) { choose(.wheelie) }
+        if sender.selectedSegment < Self.mainModes.count {
+            let mode = Self.mainModes[sender.selectedSegment]
+            // Clicking «Carrera» again keeps the circuit if that is the race chosen.
+            choose(mode == .race && Self.races.contains(game.challengeKind) ? game.challengeKind : mode)
+        } else if !Self.challenges.contains(game.challengeKind) { choose(.wheelie) }
+    }
+    @objc private func raceChanged(_ sender: NSPopUpButton) {
+        guard !updating, game.mode == .garage, Self.races.indices.contains(sender.indexOfSelectedItem) else { return }
+        choose(Self.races[sender.indexOfSelectedItem])
     }
     @objc private func challengeChanged(_ sender: NSPopUpButton) {
         guard !updating, game.mode == .garage, Self.challenges.indices.contains(sender.indexOfSelectedItem) else { return }

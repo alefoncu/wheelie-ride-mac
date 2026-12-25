@@ -581,7 +581,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         app.addItem(.separator()); add(app,"Ajustes…",#selector(showSettings),","); app.addItem(.separator())
         let hide=app.addItem(withTitle:"Ocultar Wheelie Ride",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h"); hide.target=NSApp
         app.addItem(.separator()); let quit=app.addItem(withTitle:"Salir de Wheelie Ride",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q"); quit.target=NSApp
-        let partida=submenu("Partida"); add(partida,"Salir a rodar / Reiniciar",#selector(restart),"r"); add(partida,"Pausa / Continuar",#selector(pause),"p"); partida.addItem(.separator()); add(partida,"Volver al taller",#selector(garage),"g"); add(partida,"Activar / desactivar conos",#selector(toggleCones(_:)))
+        let partida=submenu("Partida"); add(partida,"Salir a rodar / Reiniciar",#selector(restart),"r"); add(partida,"Pausa / Continuar",#selector(pause),"p"); partida.addItem(.separator()); add(partida,"Volver al taller",#selector(garage),"g"); add(partida,"Activar / desactivar obstáculos",#selector(toggleCones(_:)))
         let visual=submenu("Visualización"); add(visual,"Mostrar / ocultar vehículos",#selector(toggleSidebar),"s",mods:[.command,.control]); add(visual,"Mostrar / ocultar inspector",#selector(toggleInspector),"i",mods:[.command,.option]); visual.addItem(.separator()); add(visual,"Día / Noche",#selector(toggleNight),"d",mods:[.command,.shift]); add(visual,"Sonido",#selector(toggleSound),"m",mods:[.command,.shift]); visual.addItem(.separator()); add(visual,"Pantalla completa",#selector(toggleFullScreen),"f",mods:[.command,.control]); add(visual,"Personalizar Touch Bar…",#selector(touchBarPalette)); add(visual,"Accesibilidad y controles…",#selector(showAccessibility),"a",mods:[.command,.option]); add(visual,"Progreso…",#selector(showProgress),"j",mods:[.command,.option])
         add(visual,"Guardar captura (modo foto)",#selector(takePhoto),"p",mods:[.command,.shift])
         let help=submenu("Ayuda"); add(help,"Controles de Wheelie Ride",#selector(showHelp),"?"); NSApp.helpMenu=help
@@ -671,6 +671,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(!game.garageBar.isHidden && game.garageRideButton.keyEquivalent == "\r","«Rodar» sits under the bike and takes Return")
         diagnosticCheck(GarageSidebarController.ordered.map { RideUnlock.vehicle($0).cost } == BikeKind.allCases.map { RideUnlock.vehicle($0).cost }.sorted(),"The list goes from cheapest to dearest")
         diagnosticCheck(sidebar.visibleKinds.count == GarageSidebarController.shortList,"Six vehicles until «Más motos»")
+        game.keyDown(with:NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:window.windowNumber,context:nil,characters:" ",charactersIgnoringModifiers:" ",isARepeat:false,keyCode:49)!)
+        diagnosticCheck(game.mode == .riding,"Space rides from the garage"); game.garage()
         sidebar.toggleMoreVehicles(); diagnosticCheck(sidebar.visibleKinds.count == BikeKind.allCases.count,"«Más motos» shows them all"); sidebar.toggleMoreVehicles()
         game.bike.kind = .hyperbike; game.start(); gui()
         diagnosticCheck(game.mode == .riding && game.bike.kind == originalKind && game.garageBuyButton.isHidden,"Starting on a locked vehicle rides the last owned one")
@@ -692,8 +694,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(!game.progress.unlock(.route(4)) && game.progress.wallet == RideProgress.startingCoins-140,"A failed purchase changes nothing")
         for kind in RideChallengeKind.allCases {
             inspector.uiSelectChallenge(kind); gui()
-            diagnosticCheck(game.challengeKind == kind && inspector.uiRivalEnabled == (kind == .race),"Challenge \(kind.rawValue) and rival controls enable only for the race")
+            diagnosticCheck(game.challengeKind == kind && inspector.uiRivalEnabled == (kind == .race || kind == .circuit),"Challenge \(kind.rawValue) and rival controls enable only for races")
         }
+        inspector.uiSelectChallenge(.circuit); diagnosticCheck(game.challengeKind == .circuit,"The circuit is a kind of race")
         inspector.uiSelectChallenge(.race); inspector.uiSelectRival(.expert); inspector.uiToggleRivalVehicle()
         diagnosticCheck(game.rivalLevel == .expert && !game.rivalSameVehicle,"Rival options reach the game")
         inspector.uiSelectChallenge(.free)
@@ -1048,6 +1051,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.garage()
         showAccessibility(); diagnosticCheck(accessSheet?.uiTab == 1 && window.attachedSheet != nil,"Settings open on accessibility")
         closeSettings()
+        // ⌘, in the middle of a ride pauses it; «Listo» picks it up again. The garage's «Progreso ›» opens the window.
+        func button(_ title:String,in view:NSView)->NSButton? {
+            if let b=view as? NSButton,b.title == title { return b }
+            for sub in view.subviews { if let found=button(title,in:sub) { return found } }
+            return nil
+        }
+        game.start(); game.keys=[126]; for _ in 0..<30 { game.advanceFrame(1/60) }; game.keys=[]
+        let comma=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.command,timestamp:0,windowNumber:window.windowNumber,context:nil,characters:",",charactersIgnoringModifiers:",",isARepeat:false,keyCode:43)!
+        diagnosticCheck(NSApp.mainMenu?.performKeyEquivalent(with:comma) == true && accessSheet?.uiTab == 0 && game.mode == .paused,"⌘, opens Settings and pauses the ride")
+        if let done=accessSheet?.panel.contentView.flatMap({ button("Listo",in:$0) }) { done.performClick(nil) }
+        diagnosticCheck(accessSheet == nil && game.mode == .riding,"«Listo» resumes the ride")
+        game.garage()
+        button("Progreso ›",in:inspector.view)?.performClick(nil)
+        diagnosticCheck(pilotCenter != nil,"«Progreso ›» opens the progress window"); pilotCenter?.window.close(); pilotCenter=nil
         game.prefs.set(true,forKey:"acc.simple"); game.retireSimpleMode(); diagnosticCheck(game.difficulty == .relaxed && !game.prefs.bool(forKey:"acc.simple"),"Simple mode becomes Relaxed"); game.difficulty = .normal; game.bike.assist = .normal
         showProgress(); diagnosticCheck((pilotCenter?.window.contentView as? NSTabView)?.tabViewItems.count == 4,"Progress has summary, challenges, stars and boards")
         pilotCenter?.window.orderOut(nil); pilotCenter=nil
