@@ -1,31 +1,22 @@
 import Cocoa
 
-/// Visual language of the in-game overlay: frosted plates, SF Rounded numerals, keycaps and thin meters.
+/// Visual language of the in-game overlay: ink plates, condensed numerals, keycaps and thin meters.
 /// Everything here draws in the renderer's y-down scene space and honours `textScale` and the translation layer.
 extension RideRenderer {
-    /// SF Rounded with tabular figures for numbers (so a ticking counter never jitters); the system font otherwise.
+    /// Condensed black tabular figures for numbers (so a ticking counter never jitters); the system font otherwise.
     func hudFont(_ size: Double, _ weight: NSFont.Weight, mono: Bool) -> NSFont {
-        let base = NSFont.systemFont(ofSize: size, weight: weight)
-        guard mono, let rounded = base.fontDescriptor.withDesign(.rounded) else { return base }
-        let tabular = rounded.addingAttributes([.featureSettings: [[NSFontDescriptor.FeatureKey.typeIdentifier: 6, NSFontDescriptor.FeatureKey.selectorIdentifier: 0]]])
-        return NSFont(descriptor: tabular, size: size) ?? base
+        mono ? Theme.figure(size * 1.08) : NSFont.systemFont(ofSize: size, weight: weight)
     }
     /// Width of a string as `text` will draw it (scaled and translated).
     func textWidth(_ s: String, _ size: Double, _ weight: NSFont.Weight = .regular, mono: Bool = false) -> Double {
         let font = hudFont(size * textScale, textScale > 1 && weight == .regular ? .medium : weight, mono: mono)
         return Double((RideLanguage.tr(s) as NSString).size(withAttributes: [.font: font]).width)
     }
-    /// A frosted plate: dark translucent body, a soft sheen along the top edge and a hairline rim.
+    /// An ink plate with a darker lower edge, opaque enough to read over any sky.
     func glass(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double, strong: Bool = false, alpha: Double = 1) {
         guard w > 1, h > 1 else { return }
-        let rect = NSRect(x: x, y: y, width: w, height: h), radius = min(r, h / 2, w / 2)
-        let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
-        NSColor.black.withAlphaComponent((strong ? 0.62 : 0.30) * alpha).setFill(); path.fill()
-        NSGraphicsContext.saveGraphicsState(); path.addClip()
-        gradient(NSRect(x: x, y: y, width: w, height: min(h, 22)), NSColor.white.withAlphaComponent(0.13 * alpha), NSColor.white.withAlphaComponent(0))
-        NSGraphicsContext.restoreGraphicsState()
-        let rim = NSBezierPath(roundedRect: rect.insetBy(dx: 0.25, dy: 0.25), xRadius: radius, yRadius: radius)
-        NSColor.white.withAlphaComponent((strong ? 0.28 : 0.16) * alpha).setStroke(); rim.lineWidth = 0.5; rim.stroke()
+        let radius = min(12, h / 2, w / 2)
+        Theme.plate(NSRect(x: x, y: y, width: w, height: h), radius: radius, alpha: (strong ? 0.97 : 0.88) * alpha, edge: h > 24 ? 3 : 0)
     }
     /// A short message on its own capsule, centred on `cx`. Returns the height used.
     @discardableResult

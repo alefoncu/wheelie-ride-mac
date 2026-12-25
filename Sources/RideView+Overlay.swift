@@ -1,46 +1,84 @@
 import Cocoa
 
-/// Pause and result overlay: native panel, buttons and the result text.
+/// Pause and results. Pause is a column down the left side; results is a plate across the bottom, so the fall stays in sight.
 extension RideView {
     func buildStateOverlay() {
-        let dim=RideDimView(frame:bounds); dim.autoresizingMask=[.width,.height]; stateOverlay=dim; addSubview(dim)
-        // Liquid Glass where the system has it; the classic HUD material otherwise.
-        let inner=NSView()
-        if #available(macOS 26.0, *) {
-            let glass=NSGlassEffectView(); glass.cornerRadius=30; glass.contentView=inner; statePanel=glass
-        } else {
-            let effect=NSVisualEffectView(); effect.material = .hudWindow; effect.blendingMode = .withinWindow; effect.state = .active
-            effect.wantsLayer=true; effect.layer?.cornerRadius=26; effect.addSubview(inner); statePanel=effect
-            inner.translatesAutoresizingMaskIntoConstraints=false
-            NSLayoutConstraint.activate([inner.leadingAnchor.constraint(equalTo:effect.leadingAnchor),inner.trailingAnchor.constraint(equalTo:effect.trailingAnchor),inner.topAnchor.constraint(equalTo:effect.topAnchor),inner.bottomAnchor.constraint(equalTo:effect.bottomAnchor)])
-        }
-        statePanel.translatesAutoresizingMaskIntoConstraints=false; dim.addSubview(statePanel)
-        func label(_ size:Double,_ weight:NSFont.Weight,_ color:NSColor) -> NSTextField {
-            let field=NSTextField(wrappingLabelWithString:""); field.font = .systemFont(ofSize:size,weight:weight); field.textColor=color; field.alignment = .center; field.isSelectable=false; return field
-        }
-        stateEyebrow=label(13,.semibold,.secondaryLabelColor); stateTitle=label(30,.bold,.labelColor); stateSubtitle=label(15,.medium,.secondaryLabelColor)
-        stateTip=label(17,.semibold,.labelColor); stateDetail=label(13,.regular,.secondaryLabelColor); unlockBar=RideUnlockBar()
-        continueButton=NSButton(title:"Continuar",target:self,action:#selector(resumeAction)); continueButton.bezelStyle = .rounded; continueButton.controlSize = .large; if #available(macOS 26.0,*) { continueButton.controlSize = .extraLarge }; continueButton.keyEquivalent="\r"; continueButton.bezelColor = .controlAccentColor
-        retryButton=NSButton(title:"Reiniciar ruta",target:self,action:#selector(retryAction)); retryButton.bezelStyle = .rounded; retryButton.controlSize = .large; if #available(macOS 26.0,*) { retryButton.controlSize = .extraLarge }
-        homeButton=NSButton(title:"Volver al taller",target:self,action:#selector(garageAction)); homeButton.bezelStyle = .rounded
+        let dim=RideDimView(frame:bounds); dim.autoresizingMask=[.width,.height]; dim.appearance=NSAppearance(named:.darkAqua); stateOverlay=dim; addSubview(dim)
+
+        // Pause
+        let pausePanel=RidePlate(); pausePanel.radius=0; pausePanel.edge=0; pausePanel.fillAlpha=0.96
+        pausePanel.translatesAutoresizingMaskIntoConstraints=false; dim.addSubview(pausePanel); self.pausePanel=pausePanel
+        let pauseTitle=Theme.label("EN PAUSA",Theme.display(30))
+        pauseSubtitle=Theme.label("",Theme.text(13,.semibold),Theme.smoke)
+        continueButton=RideButton("Continuar  ↵",kind:.primary,size:18) { [weak self] in self?.resumeAction() }; continueButton.keyEquivalent="\r"
+        pauseRetry=RideButton("Reiniciar ruta",kind:.row,size:14) { [weak self] in self?.retryAction() }
+        let settings=RideButton("Ajustes",kind:.row,size:14) { [weak self] in self?.onShowSettings?() }
+        pauseHome=RideButton("Volver al taller",kind:.row,size:14) { [weak self] in self?.garageAction() }
+        pauseButtons=[continueButton as! RideButton,pauseRetry,settings,pauseHome]
         controlsView=RideControlsView()
-        tricksButton=NSButton(title:"Trucos ›",target:self,action:#selector(toggleTricks)); tricksButton.isBordered=false; tricksButton.font = .systemFont(ofSize:13,weight:.semibold); tricksButton.contentTintColor = NSColor(hex:0xFFB020)
-        let stack=NSStackView(views:[stateEyebrow,stateTitle,stateSubtitle,stateTip,stateDetail,controlsView,tricksButton,continueButton,retryButton,unlockBar,homeButton]); stack.orientation = .vertical; stack.spacing=12; stack.alignment = .centerX; inner.addSubview(stack); stack.translatesAutoresizingMaskIntoConstraints=false
-        stack.setCustomSpacing(2,after:stateEyebrow); stack.setCustomSpacing(0,after:stateTitle); stack.setCustomSpacing(20,after:stateSubtitle); stack.setCustomSpacing(18,after:stateDetail)
-        panelCentred=statePanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor)
-        panelTrailing=statePanel.trailingAnchor.constraint(equalTo:dim.trailingAnchor,constant:-32)
-        homeWide=homeButton.widthAnchor.constraint(equalTo:stack.widthAnchor)
-        retryHeight=retryButton.heightAnchor.constraint(equalToConstant:40)
-        NSLayoutConstraint.activate([panelCentred,statePanel.centerYAnchor.constraint(equalTo:dim.centerYAnchor),statePanel.widthAnchor.constraint(equalToConstant:360),stack.leadingAnchor.constraint(equalTo:inner.leadingAnchor,constant:30),stack.trailingAnchor.constraint(equalTo:inner.trailingAnchor,constant:-30),stack.topAnchor.constraint(equalTo:inner.topAnchor,constant:28),stack.bottomAnchor.constraint(equalTo:inner.bottomAnchor,constant:-24),continueButton.widthAnchor.constraint(equalTo:stack.widthAnchor),retryButton.widthAnchor.constraint(equalTo:stack.widthAnchor),unlockBar.widthAnchor.constraint(equalTo:stack.widthAnchor),stateDetail.widthAnchor.constraint(equalTo:stack.widthAnchor),stateTip.widthAnchor.constraint(equalTo:stack.widthAnchor),stateSubtitle.widthAnchor.constraint(equalTo:stack.widthAnchor),controlsView.widthAnchor.constraint(equalTo:stack.widthAnchor)])
+        tricksButton=RideButton("Trucos ›",kind:.quiet,size:13) { [weak self] in self?.toggleTricks() }
+        controlsHeading=Theme.heading("Controles")
+        let pauseStack=Theme.stack([pauseTitle,pauseSubtitle,continueButton,pauseRetry,settings,pauseHome,controlsHeading,controlsView,tricksButton],8)
+        pauseStack.setCustomSpacing(0,after:pauseTitle); pauseStack.setCustomSpacing(18,after:pauseSubtitle); pauseStack.setCustomSpacing(22,after:pauseHome); pauseStack.setCustomSpacing(12,after:controlsView)
+        pauseStack.translatesAutoresizingMaskIntoConstraints=false; pausePanel.addSubview(pauseStack)
+        for view in [continueButton!,pauseRetry!,settings,pauseHome!,controlsView!,tricksButton!] as [NSView] { view.widthAnchor.constraint(equalTo:pauseStack.widthAnchor).isActive=true }
+        continueButton.heightAnchor.constraint(equalToConstant:54).isActive=true
+        for button in [pauseRetry!,settings,pauseHome!] { button.heightAnchor.constraint(equalToConstant:42).isActive=true }
+        NSLayoutConstraint.activate([
+            pausePanel.leadingAnchor.constraint(equalTo:dim.leadingAnchor),pausePanel.topAnchor.constraint(equalTo:dim.topAnchor),pausePanel.bottomAnchor.constraint(equalTo:dim.bottomAnchor),pausePanel.widthAnchor.constraint(equalToConstant:340),
+            pauseStack.leadingAnchor.constraint(equalTo:pausePanel.leadingAnchor,constant:28),pauseStack.trailingAnchor.constraint(equalTo:pausePanel.trailingAnchor,constant:-28),pauseStack.topAnchor.constraint(equalTo:pausePanel.topAnchor,constant:44)])
+
+        // Results
+        let resultPanel=RidePlate(); resultPanel.radius=18; resultPanel.fillAlpha=0.96
+        resultPanel.translatesAutoresizingMaskIntoConstraints=false; dim.addSubview(resultPanel); self.resultPanel=resultPanel
+        stateEyebrow=Theme.label("",Theme.font(12.5,.heavy,.expanded),Theme.smoke)
+        stateTitle=Theme.label("",Theme.figure(84))
+        stateSubtitle=Theme.label("",Theme.text(14,.bold),Theme.cream,wraps:true)
+        recordMeter=RideMeter(height:8)
+        stateTip=Theme.label("",Theme.text(19,.heavy),Theme.cream,wraps:true)
+        stateDetail=Theme.label("",Theme.text(13,.semibold),Theme.smoke,wraps:true)
+        unlockBar=RideUnlockBar()
+        buyButton=RideButton("Comprar",kind:.secondary,size:13) { [weak self] in self?.buyNextVehicle() }
+        resultRetry=RideButton("Otra vez  ↵",kind:.primary,size:22) { [weak self] in self?.retryAction() }
+        resultHome=RideButton("Taller  ·  esc",kind:.quiet,size:13) { [weak self] in self?.garageAction() }
+        retryButton=resultRetry; homeButton=resultHome
+        let figures=Theme.stack([stateEyebrow,stateTitle,stateSubtitle,recordMeter],2)
+        figures.setCustomSpacing(8,after:stateSubtitle)
+        let next=Theme.stack([unlockBar,buyButton],10,horizontal:true)
+        let notes=Theme.stack([stateTip,stateDetail,next],8)
+        let actions=Theme.stack([resultRetry,resultHome],10)
+        for stack in [figures,notes,actions] { stack.translatesAutoresizingMaskIntoConstraints=false; resultPanel.addSubview(stack) }
+        for view in [stateSubtitle!,recordMeter!] as [NSView] { view.widthAnchor.constraint(equalTo:figures.widthAnchor).isActive=true }
+        for view in [stateTip!,stateDetail!,next] as [NSView] { view.widthAnchor.constraint(equalTo:notes.widthAnchor).isActive=true }
+        for view in [resultRetry!,resultHome!] { view.widthAnchor.constraint(equalTo:actions.widthAnchor).isActive=true }
+        resultRetry.heightAnchor.constraint(equalToConstant:66).isActive=true; resultHome.heightAnchor.constraint(equalToConstant:38).isActive=true
+        buyButton.setContentHuggingPriority(.required,for:.horizontal)
+        let wide=resultPanel.widthAnchor.constraint(equalTo:dim.widthAnchor,constant:-32); wide.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            wide,resultPanel.widthAnchor.constraint(lessThanOrEqualToConstant:1120),resultPanel.centerXAnchor.constraint(equalTo:dim.centerXAnchor),resultPanel.bottomAnchor.constraint(equalTo:dim.bottomAnchor,constant:-16),
+            resultPanel.heightAnchor.constraint(greaterThanOrEqualToConstant:196),
+            figures.leadingAnchor.constraint(equalTo:resultPanel.leadingAnchor,constant:26),figures.widthAnchor.constraint(equalToConstant:250),figures.centerYAnchor.constraint(equalTo:resultPanel.centerYAnchor),
+            figures.topAnchor.constraint(greaterThanOrEqualTo:resultPanel.topAnchor,constant:16),
+            notes.leadingAnchor.constraint(equalTo:figures.trailingAnchor,constant:28),notes.trailingAnchor.constraint(equalTo:actions.leadingAnchor,constant:-28),notes.centerYAnchor.constraint(equalTo:resultPanel.centerYAnchor),
+            notes.topAnchor.constraint(greaterThanOrEqualTo:resultPanel.topAnchor,constant:16),
+            actions.trailingAnchor.constraint(equalTo:resultPanel.trailingAnchor,constant:-24),actions.widthAnchor.constraint(equalToConstant:220),actions.centerYAnchor.constraint(equalTo:resultPanel.centerYAnchor)])
         dim.isHidden=true
     }
     @objc func resumeAction() { pause(); window?.makeFirstResponder(self) }
     @objc func retryAction() { start() }
     @objc func garageAction() { garage() }
-    @objc func toggleTricks() { showingTricks.toggle(); showControls(); window?.makeFirstResponder(self) }
+    @objc func toggleTricks() { showingTricks.toggle(); showControls() }
     func showControls() {
-        controlsView.show(showingTricks ? trickControls : basicControls,columns:showingTricks ? 2 : 1)
+        controlsView.show(showingTricks ? trickControls : basicControls,columns:1)
+        controlsHeading.stringValue=showingTricks ? "TRUCOS" : "CONTROLES"
         tricksButton.title = showingTricks ? "‹ Controles" : "Trucos ›"
+    }
+    /// Up and down walk the pause menu.
+    func movePauseFocus(_ step:Int) {
+        guard mode == .paused else { return }
+        let all=pauseButtons+[tricksButton as! RideButton]
+        let current=all.firstIndex { window?.firstResponder === $0 } ?? (step>0 ? -1 : 0)
+        window?.makeFirstResponder(all[(current+step+all.count)%all.count])
     }
     /// The one thing to change next time, from the way the run ended.
     func tipForCrash(landing:Bool)->String {
@@ -58,39 +96,37 @@ extension RideView {
     func updateStateOverlay() {
         stateOverlay.isHidden = mode != .paused && mode != .result
         let result = mode == .result
+        pausePanel.isHidden = mode != .paused
+        resultPanel.isHidden = !result
+        retryButton = result ? resultRetry : pauseRetry
+        homeButton = result ? resultHome : pauseHome
         continueButton.isHidden = mode != .paused
-        panelCentred.isActive=false; panelTrailing.isActive=false
-        (result ? panelTrailing : panelCentred)?.isActive=true           // on the right, so the fall stays in sight
-        for view in [stateEyebrow,stateSubtitle,stateTip,unlockBar,controlsView,tricksButton] as [NSView] { view.isHidden=true }
+        continueButton.keyEquivalent = mode == .paused ? "\r" : ""
+        resultRetry.keyEquivalent = result ? "\r" : ""
+        (stateOverlay as? RideDimView)?.paused = mode == .paused
         if mode != .paused { showingTricks=false }
-        (stateTitle.superview as? NSStackView)?.setCustomSpacing(result ? 0 : 16,after:stateTitle)
-        retryButton.title = result ? "Otra vez  ↵" : "Reiniciar ruta"
-        retryButton.keyEquivalent = result ? "\r" : ""
-        retryButton.isBordered = !result
-        retryButton.wantsLayer=true; retryButton.layer?.cornerRadius = result ? 20 : 0
-        retryButton.layer?.backgroundColor = result ? NSColor(hex:0xFFB020).cgColor : nil
-        retryHeight.isActive=result
-        if result { retryButton.attributedTitle=NSAttributedString(string:RideLanguage.tr("Otra vez  ↵"),attributes:[.font:NSFont.systemFont(ofSize:16,weight:.bold),.foregroundColor:NSColor(white:0.1,alpha:1),.paragraphStyle:{ let p=NSMutableParagraphStyle(); p.alignment = .center; return p }()]) }
-        homeButton.title = result ? "Taller" : "Volver al taller"
-        homeButton.controlSize = result ? .small : .large
-        homeWide.isActive = !result
-        guard result else {
-            stateTitle.font = .systemFont(ofSize:30,weight:.bold); stateTitle.stringValue="En pausa"
-            stateDetail.stringValue=""; stateDetail.isHidden=true
-            showControls(); controlsView.isHidden=false; tricksButton.isHidden=false
-            return
+        if mode != .result { resultLift=0 }
+        if mode == .paused {
+            pauseSubtitle.stringValue="\(bike.kind.title) · \(BikePhysics.routeNames[max(0,min(BikePhysics.routeCount-1,bike.route))]) · \(Int(bike.distance)) m"
+            showControls()
         }
+        guard result else { return }
         // The big figure: the wheelie, or the ground covered when there was none.
         let wheelie=bike.bestWheelie, metres=wheelie>=1 ? wheelie : bike.distance
-        let rounded=NSFont.systemFont(ofSize:72,weight:.bold).fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor:$0,size:72) }
-        stateTitle.font=rounded ?? .systemFont(ofSize:72,weight:.bold); stateTitle.stringValue="\(Int(metres)) m"
-        stateEyebrow.stringValue="Ruta completada"; stateEyebrow.isHidden = !bike.finished
-        stateSubtitle.isHidden=false; stateSubtitle.textColor = .secondaryLabelColor
+        stateTitle.stringValue="\(Int(metres)) m"
+        stateEyebrow.stringValue=bike.finished ? "RUTA COMPLETADA" : "CAÍDA"
+        var colour=Theme.cream
         if wheelie<1 { stateSubtitle.stringValue="recorridos" }
-        else if wheelie>runStartBest && runStartBest>=1 { stateSubtitle.stringValue="¡Nuevo récord de caballito!"; stateSubtitle.textColor = .systemYellow }
+        else if wheelie>runStartBest && runStartBest>=1 { stateSubtitle.stringValue="★ ¡Nuevo récord de caballito!"; colour=Theme.amber }
         else if Int(runStartBest)>Int(wheelie) { stateSubtitle.stringValue="de caballito · a \(Int(runStartBest)-Int(wheelie)) m de tu récord" }
         else { stateSubtitle.stringValue="de caballito" }
-        if !bike.finished && !crashTip.isEmpty { stateTip.stringValue=crashTip; stateTip.isHidden=false }
+        stateSubtitle.textColor=colour
+        recordMeter.isHidden = wheelie<1 || runStartBest<1
+        let top=max(runStartBest,wheelie,1)
+        recordMeter.fraction=wheelie/top; recordMeter.mark=runStartBest/top
+        recordMeter.setAccessibilityLabel("Récord de caballito \(Int(runStartBest)) m")
+        stateTip.isHidden = bike.finished || crashTip.isEmpty
+        stateTip.stringValue = stateTip.isHidden ? "" : crashTip
         // A few quiet lines; anything that is zero is left out.
         var lines:[String]=[]
         var tally:[String]=[]
@@ -107,38 +143,48 @@ extension RideView {
         let rewards=["Logro","Misión","Premio","Reto","Tutorial"]
         let notes=runNotes.filter { n in rewards.contains { n.hasPrefix($0) } }+runNotes.filter { n in !rewards.contains { n.hasPrefix($0) } }
         lines+=notes.prefix(3)
-        stateDetail.stringValue=lines.joined(separator:"\n"); stateDetail.isHidden=lines.isEmpty
-        if let next=nextVehicle {
-            unlockBar.show(name:next.title,wallet:progress.wallet,cost:RideUnlock.vehicle(next).cost); unlockBar.isHidden=false
+        // The daily mission closest to done: the reason for one more go.
+        let open=missions.daily.indices.filter { !missions.isDone(daily:$0) }
+        if let i=open.max(by:{ missions.progress(daily:$0)/Double(missions.daily[$0].target)<missions.progress(daily:$1)/Double(missions.daily[$1].target) }) {
+            lines.append("Te queda: \(missions.daily[i].title) · \(Int(missions.progress(daily:i)))/\(missions.daily[i].target)")
         }
+        stateDetail.stringValue=lines.joined(separator:"\n"); stateDetail.isHidden=lines.isEmpty
+        unlockBar.isHidden=true; buyButton.isHidden=true
+        if let next=nextVehicle {
+            let cost=RideUnlock.vehicle(next).cost
+            unlockBar.show(name:next.title,wallet:progress.wallet,cost:cost); unlockBar.isHidden=false
+            buyButton.title="Comprar · \(cost)"; buyButton.isHidden=progress.wallet<cost
+        }
+        // Raise the road above the plate so the bike and the rider stay in sight.
+        stateOverlay.layoutSubtreeIfNeeded(); updateGeometry()
+        let clear=(bounds.height-resultPanel.frame.height-16-34)/max(0.1,viewportScale)
+        resultLift=max(0,art.groundY+min(0,sceneHeight-690)-clear)
+        needsDisplay=true
     }
 }
 
 /// How close the next vehicle is: its name, the coins still missing and a bar.
 final class RideUnlockBar:NSView {
-    private let label=NSTextField(labelWithString:"")
-    private var fraction=0.0
+    private let label=Theme.label("",Theme.text(13,.bold))
+    private let meter=RideMeter(height:8)
     override init(frame:NSRect) {
         super.init(frame:frame)
-        label.font = .systemFont(ofSize:13,weight:.medium); label.alignment = .center; label.textColor = .labelColor
-        label.translatesAutoresizingMaskIntoConstraints=false; addSubview(label)
-        NSLayoutConstraint.activate([label.topAnchor.constraint(equalTo:topAnchor),label.leadingAnchor.constraint(equalTo:leadingAnchor),label.trailingAnchor.constraint(equalTo:trailingAnchor),heightAnchor.constraint(equalToConstant:30)])
+        for view in [label,meter] as [NSView] { view.translatesAutoresizingMaskIntoConstraints=false; addSubview(view) }
+        NSLayoutConstraint.activate([label.topAnchor.constraint(equalTo:topAnchor),label.leadingAnchor.constraint(equalTo:leadingAnchor),label.trailingAnchor.constraint(equalTo:trailingAnchor),
+            meter.topAnchor.constraint(equalTo:label.bottomAnchor,constant:4),meter.leadingAnchor.constraint(equalTo:leadingAnchor),meter.trailingAnchor.constraint(equalTo:trailingAnchor),meter.bottomAnchor.constraint(equalTo:bottomAnchor)])
+        setContentHuggingPriority(.defaultLow,for:.horizontal)
     }
     required init?(coder:NSCoder) { nil }
     var text:String { label.stringValue }
     func show(name:String,wallet:Int,cost:Int) {
-        fraction=max(0,min(1,Double(wallet)/Double(max(1,cost))))
-        label.stringValue = wallet>=cost ? "\(name) · ya puedes comprarla" : "\(name) · te faltan \(cost-wallet) monedas"
-        needsDisplay=true
-    }
-    override func draw(_ dirtyRect:NSRect) {
-        let track=NSRect(x:0,y:2,width:bounds.width,height:6)
-        NSColor.labelColor.withAlphaComponent(0.18).setFill(); NSBezierPath(roundedRect:track,xRadius:3,yRadius:3).fill()
-        NSColor(hex:0xFFB020).setFill(); NSBezierPath(roundedRect:NSRect(x:0,y:2,width:max(6,track.width*fraction),height:6),xRadius:3,yRadius:3).fill()
+        meter.fraction=max(0,min(1,Double(wallet)/Double(max(1,cost))))
+        meter.setAccessibilityLabel(name)
+        label.stringValue = wallet>=cost ? "\(name) · ya te llega" : "\(name) · te faltan \(cost-wallet) monedas"
     }
 }
 
 private final class RideDimView:NSView {
+    var paused=false { didSet { needsDisplay=true } }
     override var isFlipped:Bool { true }
-    override func draw(_ dirtyRect:NSRect) { NSColor.black.withAlphaComponent(0.28).setFill(); bounds.fill() }
+    override func draw(_ dirtyRect:NSRect) { Theme.ink.withAlphaComponent(paused ? 0.42 : 0.12).setFill(); bounds.fill(using:.sourceOver) }
 }

@@ -140,4 +140,4 @@ enum BikeKind:String,CaseIterable {
     }
 }
 
-enum RideScene { static let metresToPixels=108.0 }
+enum RideScene { static let metresToPixels=128.0 }

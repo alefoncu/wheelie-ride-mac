@@ -29,7 +29,7 @@ final class RideView: NSView {
     var camX:Double { bike.x+crashCamShift }
     /// The fork the bike is crossing, and whether it has been on the elevated road (paid out when the fork ends).
     var forkEnd:Double?,forkHigh=false
-    var presentationOffset:Double { min(0,sceneHeight-690) }
+    var presentationOffset:Double { min(0,sceneHeight-690)-resultLift }
     var night = false, obstacles = false, sound = true
     var record = 0.0, best = 0.0, bestStoppie = 0.0, bestTime = 0.0
     var challengeKind:RideChallengeKind = .free
@@ -136,16 +136,20 @@ final class RideView: NSView {
     }, onCommand: { [weak self] command in
         switch command { case .pause: self?.pause(); case .restart: self?.start(); case .garage: self?.garage(); case .shiftUp:self?.shift(up:true);case .shiftDown:self?.shift(up:false) }
     })
-    var stateOverlay:NSView!, statePanel:NSView!, homeButton:NSButton!
+    var stateOverlay:NSView!, pausePanel:RidePlate!, resultPanel:RidePlate!, homeButton:NSButton!
+    var pauseButtons:[RideButton]=[], pauseRetry:RideButton!, resultRetry:RideButton!, pauseHome:RideButton!, resultHome:RideButton!
+    var controlsHeading:NSTextField!, buyButton:RideButton!, recordMeter:RideMeter!, pauseSubtitle:NSTextField!
+    /// How far the road is raised on the results screen, so the plate at the bottom does not hide the fall.
+    var resultLift=0.0
     var stateEyebrow:NSTextField!, stateSubtitle:NSTextField!, stateTip:NSTextField!, unlockBar:RideUnlockBar!
-    var panelCentred:NSLayoutConstraint!, panelTrailing:NSLayoutConstraint!, homeWide:NSLayoutConstraint!, retryHeight:NSLayoutConstraint!
     /// What the results screen needs to remember about the run: the record to beat and why it ended.
     var runStartBest=0.0, crashTip="", lastObstacleHit = -10.0
     var gesturesShown=Set<RideGesture>()
     var controlsView:RideControlsView!, tricksButton:NSButton!, showingTricks=false
     var contentSettled=false
-    var garageBar:NSStackView!, garageRideButton:NSButton!, garageBuyButton:NSButton!, garageNeedLabel:NSTextField!
-    var garageCentred:((String,Double,NSFont.Weight,NSColor)->NSAttributedString)!
+    var garageScreen:GarageScreen!, garageBar:NSView!, garageRideButton:NSButton!, garageBuyButton:NSButton!, garageNeedLabel:NSTextField!
+    /// Opens the settings sheet (the window owns it).
+    var onShowSettings:(()->Void)?
     var stateTitle:NSTextField!, stateDetail:NSTextField!, continueButton:NSButton!, retryButton:NSButton!
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -272,14 +276,20 @@ final class RideView: NSView {
     override func keyDown(with event:NSEvent) {
         guard !event.modifierFlags.contains(.command),!event.isARepeat else { return }
         switch event.keyCode {
-        case 36,76: if mode == .garage || mode == .result || canRetryCrash { start() } else if mode == .paused { pause() }
-        case 49 where mode == .garage || mode == .crashing: if mode == .garage || canRetryCrash { start() }
+        case 36,76: if mode == .garage { garageRide() } else if mode == .result || canRetryCrash { start() } else if mode == .paused { pause() }
+        case 49 where mode == .garage || mode == .crashing: if mode == .garage { garageRide() } else if canRetryCrash { start() }
+        case 53 where mode == .garage: garageScreen.goBack()
         case 53,35: if mode == .result { garage() } else { pause() }
         case 15: if mode == .riding { restartHold=0 } else if mode != .garage { start() }
         case 12: shift(up:false)
         case 3: shift(up:true)
         case 8: if mode == .riding { toggleLane() }
-        default: if mode == .riding { keys.insert(event.keyCode) }
+        case 123 where mode == .garage: garageScreen.stepVehicle(-1)
+        case 124 where mode == .garage: garageScreen.stepVehicle(1)
+        case 125 where mode == .paused: movePauseFocus(1)
+        case 126 where mode == .paused: movePauseFocus(-1)
+        case 48 where mode != .riding: if event.modifierFlags.contains(.shift) { window?.selectPreviousKeyView(self) } else { window?.selectNextKeyView(self) }
+        default: if mode == .riding { keys.insert(event.keyCode) } else { super.keyDown(with:event) }
         }
     }
     /// C: choose the elevated or the ground road for the next fork (it takes effect where the roads part).

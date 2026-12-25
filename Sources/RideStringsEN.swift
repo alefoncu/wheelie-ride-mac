@@ -3,6 +3,7 @@ import Foundation
 /// Spanish fragment -> English. Longest fragments win, so full sentences override the single words inside them.
 enum RideStringsEN {
     static let rules: [(String, String)] = [
+        (#"Recorre ([\d,]+) m\b"#, "Ride $1 m"),
         (#"a (\d+) m del siguiente"#, "$1 m ahead of the next"), (#"a (\d+) m del de delante"#, "$1 m behind the one ahead"),
         (#"Cono a (\d+) m"#, "Cone $1 m ahead"), (#"Barril a (\d+) m"#, "Barrel $1 m ahead"), (#"Tronco a (\d+) m"#, "Log $1 m ahead"), (#"\bde (\d)"#, "of $1"),
         (#"\b1(?:\.)?º"#, "1st"), (#"\b2(?:\.)?º"#, "2nd"), (#"\b3(?:\.)?º"#, "3rd"), (#"(\d)(?:\.)?º"#, "$1th"),
@@ -11,6 +12,16 @@ enum RideStringsEN {
 
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
+        // 7.0: the redesigned screens.
+        ("récord de caballito", "wheelie record"), ("Negro", "Black"), ("Blanco", "White"), ("Gris", "Grey"), ("Crema", "Cream"), ("Granate", "Maroon"), ("Rojo", "Red"), ("Marrón", "Brown"), ("Naranja", "Orange"), ("Amarillo", "Yellow"), ("Verde", "Green"), ("Azul", "Blue"), ("Morado", "Purple"), ("Rosa", "Pink"),
+        ("ya te llega para comprarla en el taller", "you can buy it in the workshop"), ("ya te llega", "you can afford it"), ("CONTROLES", "CONTROLS"), ("TRUCOS", "TRICKS"),
+        ("AJUSTES", "SETTINGS"), ("CAÍDA", "CRASH"), ("RUTA COMPLETADA", "ROUTE COMPLETED"), ("Automático", "Automatic"), ("Bajar y subir marcha", "Shift down and up"), ("Bloqueada", "Locked"), ("Clima dinámico", "Dynamic weather"),
+        ("Cada ruta esconde tres estrellas sobre la carretera. Salta para alcanzarlas: dan 15 monedas.", "Every route hides three stars above the road. Jump to reach them: 15 coins each."),
+        ("Color de casco", "Helmet colour"), ("Color de chaqueta", "Jacket colour"), ("Color de moto", "Bike colour"), ("Color de piel", "Skin colour"), ("Comprar", "Buy"), ("Condiciones", "Conditions"), ("Controles", "Controls"),
+        ("Elegir camino en una bifurcación", "Choose the road at a fork"), ("En total", "All time"), ("Falta la moto:", "Bike needed:"), ("Falta la ruta", "Route needed:"), ("Ficha", "Specs"), ("Hoy", "Today"), ("Semanal", "Weekly"),
+        ("Mejor caballito", "Best wheelie"), ("Mejor distancia", "Best distance"), ("Mejor puntuación", "Best score"), ("Mejor invertido", "Best stoppie"), ("Mejor tiempo", "Best time"),
+        ("Récords con estos ajustes", "Records with these settings"), ("Récord de caballito", "Wheelie record"), ("Reiniciar (mantener)", "Restart (hold)"), ("Rodar con lo tuyo", "Ride with what you own"), ("Rodar, continuar u otra vez", "Ride, resume or again"),
+        ("Te queda:", "Still open:"), ("Tecla de", "Key for"), ("Tecla of", "Key for"), ("Una chain of", "A chain of"), ("Teclas fijas", "Fixed keys"), ("Volver", "Back"), ("✓ Conseguido", "✓ Done"), ("Conseguida", "Done"), ("puntos", "points"), ("Una cadena de", "A chain of"), ("Completa 1 ruta", "Complete 1 route"),
         ("Con frenos ABS.", "With ABS brakes."), ("Estrellas", "Stars"),
         ("Contra un rival", "Against one rival"), ("Circuito · 3 vueltas", "Circuit · 3 laps"), ("Tipo de carrera", "Race type"),
         ("Abrir el progreso de", "Open the progress of"), ("Abrir el progreso", "Open progress"), ("Abre las misiones, los récords, los retos de taller y las estrellas.", "Opens missions, records, workshop challenges and stars."), ("Progreso ›", "Progress ›"), ("Progreso…", "Progress…"), ("Progreso", "Progress"), ("Resumen", "Summary"), ("Estrellas y diario", "Stars and diary"), ("Con equilibrio asistido (Ajustes, ⌘,).", "With balance assist (Settings, ⌘,)."), ("Ajustes…", "Settings…"), ("Ajustes", "Settings"), ("Juego", "Game"), ("Accesibilidad", "Accessibility"), ("Motor, efectos y ambiente.", "Engine, effects and ambience."), ("Sonido", "Sound"),
@@ -46,7 +57,7 @@ enum RideStringsEN {
         ("Háptica del trackpad", "Trackpad haptics"), ("Pulso al aterrizar, en el punto de equilibrio y al caer.", "A tap on landing, at the balance point and on a crash."),
         ("Mando de juego (ninguno conectado)", "Game controller (none connected)"), ("Mando de juego (", "Game controller ("), ("conectado)", "connected)"),
         ("RT acelera, LT/B frenan, stick o cruceta inclinan, X salta, Y voltereta, LB invertido, RB sin manos, Menú pausa.", "RT accelerates, LT/B brake, stick or d-pad lean, X jumps, Y flips, LB stoppie, RB no hands, Menu pauses."),
-        ("Tecla de", "Key for"), ("Restaurar teclas", "Reset keys"), ("Listo", "Done"), ("Vista", "View"), ("Sensaciones", "Feel"), ("Teclas", "Keys"),
+        ("Tecla de", "Key for"), ("Tecla of", "Key for"), ("Una chain of", "A chain of"), ("Restaurar teclas", "Reset keys"), ("Listo", "Done"), ("Vista", "View"), ("Sensaciones", "Feel"), ("Teclas", "Keys"),
         ("Idioma", "Language"), ("Idioma: automático (sistema)", "Language: automatic (system)"), ("Idioma: español", "Language: Spanish"), ("Idioma: English", "Language: English"),
         ("Se aplica al volver a abrir el juego.", "Applies the next time the game opens."),
         // Garage
@@ -79,7 +90,7 @@ enum RideStringsEN {
         ("Ruta", "Route"), ("Longitud", "Length"), ("Noche", "Night"), ("Dificultad", "Difficulty"), ("Dureza", "Firmness"), ("Moto", "Bike"), ("Chaqueta", "Jacket"), ("Casco", "Helmet"), ("Piel", "Skin"),
         ("PERSONALIZAR", "CUSTOMISE"), ("AFINADO", "TUNING"), ("PROGRESO", "PROGRESS"), ("Más ajustes", "More settings"), ("Avanzado", "Advanced"),
         ("Récord · distancia", "Record · distance"), ("Ajustes", "Settings"), ("Teclas", "Keys"), ("Sección", "Section"),
-        ("misiones", "missions"), ("La dificultad se elige en el taller.", "Difficulty is chosen in the garage."),
+        ("misiones", "missions"), ("La dificultad se elige en el taller.", "Difficulty is chosen in the workshop."),
         ("Pulsa una tecla para cambiarla. Esc cancela.", "Press a key to change it. Esc cancels."),
         ("Se suma a la dificultad elegida.", "Adds to the chosen difficulty."), ("No actúa en Experto.", "Does not apply on Expert."),
         ("Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes.", "No rush: automatic throttle and balance (you brake, jump and do tricks), no timer or wear, and you hardly ever fall."),

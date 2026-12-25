@@ -323,7 +323,7 @@ final class RideRenderer {
         for x in stride(from:-10.0,through:viewWidth+10,by:step) { road.append(NSPoint(x:x,y:ground(cameraX+(x-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route)-26)) }
         for x in stride(from:viewWidth+10,through:-10,by:-step) { road.append(NSPoint(x:x,y:ground(cameraX+(x-focusX)/metresToPixels,at:cameraX,cameraY:cameraY,route:route)+113)) }
         // A visible strip of textured soil below the track.
-        var earth=road; for i in (earth.count/2)..<earth.count { earth[i].y = 740 }
+        var earth=road; for i in (earth.count/2)..<earth.count { earth[i].y = max(740,viewHeight) }   // tall windows: the ground reaches the bottom edge
         path(earth,NSColor(hex:route==0 ? 0x7A725E : route==3 ? 0xB7C3CB : route==4 ? 0x3A3F47 : 0x8F694B))
         // The soil below the track carries the same grain as the road, darkened and fading toward the bottom of the frame.
         if route != 3, let grain=(route==0 || route==4) ? dirtTexture : dirtTexture {

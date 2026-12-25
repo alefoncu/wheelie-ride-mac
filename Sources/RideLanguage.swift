@@ -21,24 +21,44 @@ enum RideLanguage {
         }
         english = wantsEnglish; cache.removeAll()
         guard wantsEnglish, fragments.isEmpty else { return }
-        fragments = RideStringsEN.pairs.sorted { $0.0.count > $1.0.count }
+        // The text has its numbers converted before matching, so the Spanish keys need the same.
+        fragments = RideStringsEN.pairs.map { (englishNumbers($0.0), $0.1) }.sorted { $0.0.count > $1.0.count }
         rules = (RideStringsEN.rules).compactMap { (pattern, template) in (try? NSRegularExpression(pattern: pattern)).map { ($0, template) } }
         installHooks()
     }
     static func resolvedPreference(_ defaults: UserDefaults = .standard) -> String { defaults.string(forKey: preferenceKey) ?? "auto" }
+
+    /// Number formats: 1.200 -> 1,200 and 0,25 -> 0.25.
+    private static func englishNumbers(_ text: String) -> String {
+        let thousands = text.replacingOccurrences(of: #"(\d)\.(\d{3})(?!\d)"#, with: "$1,$2", options: .regularExpression)
+        // Only one or two digits after the comma, so a thousands separator already translated survives a second pass.
+        return thousands.replacingOccurrences(of: #"(\d),(\d{1,2})(?!\d)"#, with: "$1.$2", options: .regularExpression)
+    }
 
     /// Translated text, or the same text when the game is in Spanish.
     static func tr(_ text: String) -> String {
         guard english, text.count > 1 else { return text }
         if let hit = cache[text] { return hit }
         var out = text
-        // Number formats: 1.200 -> 1,200 and 0,25 -> 0.25.
-        out = out.replacingOccurrences(of: #"(\d)\.(\d{3})(?!\d)"#, with: "$1,$2", options: .regularExpression)
-        out = out.replacingOccurrences(of: #"(\d),(\d)"#, with: "$1.$2", options: .regularExpression)
+        out = englishNumbers(out)
         for (regex, template) in rules { out = regex.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out), withTemplate: template) }
-        for (es, en) in fragments where out.contains(es) { out = out.replacingOccurrences(of: es, with: en) }
+        // Whole words only: «Valle» must not match again inside an already translated «Valley».
+        for (es, en) in fragments where out.contains(es) { out = replaceWords(es, en, in: out) }
         if cache.count > 4000 { cache.removeAll() }
         cache[text] = out
+        return out
+    }
+
+    private static func replaceWords(_ es: String, _ en: String, in text: String) -> String {
+        var out = text, from = out.startIndex
+        while let found = out.range(of: es, range: from..<out.endIndex) {
+            let cutBefore = es.first?.isLetter == true && found.lowerBound > out.startIndex && out[out.index(before: found.lowerBound)].isLetter
+            let cutAfter = es.last?.isLetter == true && found.upperBound < out.endIndex && out[found.upperBound].isLetter
+            if cutBefore || cutAfter { from = out.index(after: found.lowerBound); continue }
+            let offset = out.distance(from: out.startIndex, to: found.lowerBound)
+            out.replaceSubrange(found, with: en)
+            from = out.index(out.startIndex, offsetBy: offset + en.count)
+        }
         return out
     }
 
@@ -55,7 +75,11 @@ enum RideLanguage {
         let target: AnyClass? = meta ? object_getClass(cls) : cls
         guard let target, let a = (meta ? class_getClassMethod(cls, Selector(original)) : class_getInstanceMethod(cls, Selector(original))),
               let b = (meta ? class_getClassMethod(cls, Selector(replacement)) : class_getInstanceMethod(cls, Selector(replacement))) else { return }
-        method_exchangeImplementations(a, b)
+        // A class that only inherits the method gets its own copy: exchanging the inherited one would also change the
+        // superclass, and its other subclasses (the panel of an NSAlert) would not know the replacement.
+        if class_addMethod(target, Selector(original), method_getImplementation(b), method_getTypeEncoding(b)) {
+            class_replaceMethod(target, Selector(replacement), method_getImplementation(a), method_getTypeEncoding(a))
+        } else { method_exchangeImplementations(a, b) }
     }
     private static func installHooks() {
         swap(NSTextField.self, "setStringValue:", "ride_setStringValue:")

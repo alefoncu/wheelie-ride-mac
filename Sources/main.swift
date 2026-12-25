@@ -20,27 +20,17 @@ final class RideWindow:NSWindow {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSToolbarItemValidation, NSMenuItemValidation, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSWindowDelegate {
     var window:RideWindow!, game:RideView!
     var touchBarWindowController:NSWindowController!
     private var bindingTouchBar=false
-    var pauseItem:NSToolbarItem?, nightItem:NSToolbarItem?, audioItem:NSToolbarItem?
-    var split:NSSplitViewController!, sidebar:GarageSidebarController!, inspector:GarageInspectorController!
-    var sidebarItem:NSSplitViewItem!, inspectorItem:NSSplitViewItem!
-    var lastGarage:Bool?, lastNarrow:Bool?
-    /// Below this window width the vehicle list is hidden; the inspector's vehicle popup replaces it.
-    static let narrowWindow:CGFloat = 1060
-    func windowDidResize(_ notification:Notification) { adaptGarageLayout() }
-    func adaptGarageLayout() {
-        guard let window, game != nil else { return }
-        let narrow=window.frame.width<Self.narrowWindow
-        guard narrow != lastNarrow else { return }
-        lastNarrow=narrow
-        if game.mode == .garage { sidebarItem.isCollapsed=narrow; inspector.listHidden=narrow }
-    }
+    var stage:NSViewController!
+    func windowDidResize(_ notification:Notification) { game?.needsDisplay=true }
+    func windowDidEnterFullScreen(_ notification:Notification) { game.garageScreen.needsLayout=true }
+    func windowDidExitFullScreen(_ notification:Notification) { game.garageScreen.needsLayout=true }
     var smokePreferences:String?
     var diagnosticMode:Bool {
-        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots","--language-audit","--physicsshots"]
+        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots","--language-audit","--physicsshots","--ui-audit"]
         return !flags.isDisjoint(with:CommandLine.arguments)
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -48,53 +38,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let args=CommandLine.arguments
         let forced=args.firstIndex(of:"--lang").flatMap { $0+1<args.count ? args[$0+1] : nil }
         RideLanguage.configure(preference:forced ?? (diagnosticMode ? "es" : RideLanguage.resolvedPreference()))
-        NSApp.appearance=nil
+        NSApp.appearance=NSAppearance(named:.darkAqua)          // the game is one dark stage, whatever the system says
         RideSpotlight.index()
         NSTouchBar.isAutomaticCustomizeTouchBarMenuItemEnabled=true
         window=RideWindow(contentRect:NSRect(x:0,y:0,width:1280,height:720),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
-        window.styleMask.remove(.fullSizeContentView)
-        window.title="Wheelie Ride"; window.contentMinSize=NSSize(width:760,height:520)
-        window.titlebarAppearsTransparent=true; window.toolbarStyle = .unified; window.isReleasedWhenClosed=false; window.delegate=self
+        window.title="Wheelie Ride"; window.contentMinSize=NSSize(width:900,height:600)
+        window.titlebarAppearsTransparent=true; window.titleVisibility = .hidden; window.backgroundColor=Theme.ink; window.isReleasedWhenClosed=false; window.delegate=self
         let preferences:UserDefaults
         if diagnosticMode {
             let domain="com.scratch.wheelieride.test."+UUID().uuidString
             smokePreferences=domain; preferences=UserDefaults(suiteName:domain)!
             preferences.register(defaults:["vehicle":1,"route":1,"sound":false,"obstacles":false])
         } else { preferences = .standard }
-        game=RideView(frame:NSRect(x:0,y:0,width:780,height:720),preferences:preferences)
+        game=RideView(frame:NSRect(x:0,y:0,width:1280,height:720),preferences:preferences)
         if diagnosticMode { game.diagnosticCourseSeed=7 }
-        sidebar=GarageSidebarController(kind:game.bike.kind,lockText: { [weak self] kind in
-            guard let self else { return nil }
-            let item=RideUnlock.vehicle(kind); return self.game.progress.isUnlocked(item) ? nil : GarageLock(cost:item.cost,missing:max(0,item.cost-self.game.progress.wallet))
-        },onSelect: { [weak self] kind in
-            guard let self, self.game.mode == .garage else { return }
-            self.game.bike.kind=kind; self.game.prefs.set(BikeKind.allCases.firstIndex(of:kind) ?? 0,forKey:"vehicle"); self.game.loadHandlingPreferences(); self.game.loadRecords(); self.game.syncState()
-        })
-        sidebar.onPlay = { [weak self] in self?.game.garageRide() }
-        inspector=GarageInspectorController(game:game,onChange: { [weak self] in self?.game.syncState() })
-        inspector.onProgress = { [weak self] in self?.showProgress() }
-        inspector.onVehicle = { [weak self] kind in
-            guard let self, self.game.mode == .garage else { return }
-            self.game.bike.kind=kind; self.game.prefs.set(BikeKind.allCases.firstIndex(of:kind) ?? 0,forKey:"vehicle"); self.game.loadHandlingPreferences(); self.game.loadRecords(); self.game.syncState()
-        }
-        let center=NSViewController(); center.view=game
-        split=NSSplitViewController(); split.splitView.dividerStyle = .thin
-        sidebarItem=NSSplitViewItem(sidebarWithViewController:sidebar); sidebarItem.minimumThickness=250; sidebarItem.maximumThickness=300; sidebarItem.canCollapse=true
-        let middle=NSSplitViewItem(viewController:center); middle.minimumThickness=420
-        inspectorItem=NSSplitViewItem(viewController:inspector); inspectorItem.minimumThickness=260; inspectorItem.maximumThickness=300; inspectorItem.canCollapse=true
-        split.addSplitViewItem(sidebarItem); split.addSplitViewItem(middle); split.addSplitViewItem(inspectorItem)
-        window.contentViewController=split
+        stage=NSViewController(); stage.view=game
+        window.contentViewController=stage
+        window.autorecalculatesKeyViewLoop=true
+        game.onShowSettings = { [weak self] in self?.showSettings() }
         let restored = diagnosticMode ? false : window.setFrameUsingName("WheelieRideNativeWindow")
         if !diagnosticMode { window.setFrameAutosaveName("WheelieRideNativeWindow") }
         touchBarWindowController=NSWindowController(window:window)
         window.touchBarFocusChanged = { [weak self] in self?.bindTouchBar() }
         bindTouchBar()
-        let toolbar=NSToolbar(identifier:"WheelieRideNativeToolbar3"); toolbar.delegate=self; toolbar.displayMode = .iconOnly; toolbar.allowsUserCustomization=true; toolbar.autosavesConfiguration=true; window.toolbar=toolbar
         game.onStateChange = { [weak self] in self?.syncWindow() }
         buildMenu(); syncWindow(); if !restored { window.center() }; window.makeKeyAndOrderFront(nil); window.makeFirstResponder(game); NSApp.activate(ignoringOtherApps:true)
         if !diagnosticMode { game.startFirstRide() }
         if CommandLine.arguments.contains("--language-audit") { languageAudit() }
         if CommandLine.arguments.contains("--smoke-test") { smokeTest() }
+        if let i=CommandLine.arguments.firstIndex(of:"--ui-audit"),i+1<CommandLine.arguments.count { uiAudit(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--snapshot"),i+1<CommandLine.arguments.count { snapshots(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--responsive"),i+1<CommandLine.arguments.count { responsiveSnapshots(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--crash"),i+1<CommandLine.arguments.count { crashSequences(to:CommandLine.arguments[i+1]) }
@@ -312,23 +284,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             let name="size-\(Int(game.bounds.width))x\(Int(game.bounds.height))"
             try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/"+name+".png"))
         }
-        // The garage in the real window (split view with its side panels) at a wide and a narrow size.
+        // The workshop in the real window at a wide and a narrow size.
         game.garage()
-        for (w,h) in [(1360,760),(820,600)] {
+        for (w,h) in [(1360,760),(900,600)] {
             window.setContentSize(NSSize(width:w,height:h)); syncWindow(); pump(0.7)
             if let image=CGWindowListCreateImage(.null,.optionIncludingWindow,CGWindowID(window.windowNumber),[.boundsIgnoreFraming,.bestResolution]) {
                 try? NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/garage-\(w)x\(h).png"))
             }
         }
-        // The whole inspector for a motorcycle and for the BMX (what applies to each).
-        for kind in [BikeKind.sport,.bmx] {
-            game.bike.kind=kind; game.challengeKind = .free; syncWindow(); pump(0.3)
-            if let image=inspector.uiFullImage(),let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff) { try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/inspector-\(kind.rawValue).png")) }
+        // The other pages of the departure sheet, and «Progreso».
+        window.setContentSize(NSSize(width:1280,height:720))
+        func live(_ name:String) {
+            syncWindow(); pump(0.5)
+            if let image=CGWindowListCreateImage(.null,.optionIncludingWindow,CGWindowID(window.windowNumber),[.boundsIgnoreFraming,.nominalResolution]) {
+                try? NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/"+name+".png"))
+            }
         }
+        game.garageScreen.open(.look); live("sheet-look"); game.garageScreen.open(.setup); live("sheet-setup"); game.garageScreen.open(.main)
+        game.garageScreen.show(.progress); live("progress"); game.garageScreen.show(.garage)
         // Accessibility sheet: settings tab (folded and open) and keys tab.
         let sheet=AccessibilitySheet(game:game,done:{})
         if let content=sheet.panel.contentView {
-            content.appearance=NSAppearance(named:.aqua)
             for tab in 0..<3 { sheet.uiShowTab(tab); content.layoutSubtreeIfNeeded()
                 if let rep=content.bitmapImageRepForCachingDisplay(in:content.bounds) { content.cacheDisplay(in:content.bounds,to:rep); try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/accessibility-\(tab).png")) } }
         }
@@ -377,9 +353,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             cg.translateBy(x:0,y:CGFloat(height)); cg.scaleBy(x:1,y:-1)
             NSGraphicsContext.current=NSGraphicsContext(cgContext:cg,flipped:true)
             let art=RideRenderer()
-            NSGradient(colors:[NSColor(hex:0xCFE0EA),NSColor(hex:0xEEF3F2)])?.draw(in:NSRect(x:0,y:0,width:Double(width),height:Double(height)),angle:90)
+            let clear=CommandLine.arguments.contains("--transparent")
+            if !clear { NSGradient(colors:[NSColor(hex:0xCFE0EA),NSColor(hex:0xEEF3F2)])?.draw(in:NSRect(x:0,y:0,width:Double(width),height:Double(height)),angle:90) }
             let k=kind.rig,u=k.drawingUnitsPerMetre,scale=5.4,ground=800.0
-            NSColor(hex:0x7C8A8D).setFill(); NSBezierPath(rect:NSRect(x:0,y:ground,width:Double(width),height:Double(height)-ground)).fill()
+            if !clear { NSColor(hex:0x7C8A8D).setFill(); NSBezierPath(rect:NSRect(x:0,y:ground,width:Double(width),height:Double(height)-ground)).fill() }
             art.motorcycle(x:330,y:ground-k.wheelRadius*u*scale,scale:scale,angle:0,kind:kind,rotation:0.4,time:0,frontRotation:0.4)
             NSGraphicsContext.restoreGraphicsState()
             try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:directory+"/bike-"+kind.rawValue+".png"))
@@ -478,14 +455,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         NSApp.terminate(nil)
     }
     func bindTouchBar() {
-        guard !bindingTouchBar, let game, let window, let split else { return }
+        guard !bindingTouchBar, let game, let window, let stage else { return }
         bindingTouchBar=true
         defer { bindingTouchBar=false }
         game.updateTouchBar()
         let bar=game.bar.touchBar
         // AppKit lets a more narrowly scoped bar hide a window's bar. Pin the
         // game bar through its own responder subtree, including native buttons.
-        let hosts:[NSResponder?]=[window,touchBarWindowController,split,split.view,split.splitViewItems[1].viewController]
+        let hosts:[NSResponder?]=[window,touchBarWindowController,stage]
         for host in hosts.compactMap({$0}) where host.touchBar !== bar { host.touchBar=bar }
         func bind(_ view:NSView) {
             if view.touchBar !== bar { view.touchBar=bar }
@@ -498,46 +475,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
     func syncWindow() {
         bindTouchBar()
         window?.subtitle=game.mode == .garage ? "Taller" : "\(game.bike.kind.title) · \(BikePhysics.routeNames[max(0,min(BikePhysics.routeCount-1,game.bike.route))])"
-        let garage=game.mode == .garage
-        if lastGarage != garage {
-            lastGarage=garage
-            if !garage { inspector.endEditing() }
-            sidebarItem.isCollapsed = !garage || window.frame.width<Self.narrowWindow
-            inspectorItem.isCollapsed = !garage
-        }
-        if garage { sidebar.sync(kind:game.bike.kind); sidebar.reload(); inspector.listHidden=sidebarItem.isCollapsed; inspector.refresh() }
-        window?.toolbar?.validateVisibleItems()
-        let paused=game.mode == .paused, canStart=game.mode == .garage || game.mode == .result
-        pauseItem?.image=NSImage(systemSymbolName:paused || canStart ? "play.fill" : "pause.fill",accessibilityDescription:canStart ? "Rodar" : paused ? "Continuar" : "Pausar")
-        pauseItem?.label=canStart ? "Rodar" : paused ? "Continuar" : "Pausa"
-        pauseItem?.toolTip=canStart ? "Salir a rodar · ⌘R" : "Pausa / continuar · P"
-        pauseItem?.isEnabled=game.mode != .crashing
-        nightItem?.image=NSImage(systemSymbolName:game.night ? "moon.stars" : "sun.max",accessibilityDescription:"Día o noche")
-        audioItem?.image=NSImage(systemSymbolName:game.sound ? "speaker.wave.2" : "speaker.slash",accessibilityDescription:"Sonido")
-    }
-    func toolbarAllowedItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier] { [.init("sidebar"),.init("garage"),.init("pause"),.init("restart"),.flexibleSpace,.space,.init("inspector"),.init("night"),.init("sound")] }
-    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier] { [.init("sidebar"),.init("garage"),.init("pause"),.flexibleSpace,.init("sound"),.init("inspector")] }
-    func toolbar(_ toolbar:NSToolbar,itemForItemIdentifier id:NSToolbarItem.Identifier,willBeInsertedIntoToolbar flag:Bool)->NSToolbarItem? {
-        let item=NSToolbarItem(itemIdentifier:id)
-        let data:(String,String,Selector)
-        switch id.rawValue {
-        case "sidebar": data=("Mostrar u ocultar vehículos","sidebar.left",#selector(toggleSidebar))
-        case "inspector": data=("Mostrar u ocultar inspector","sidebar.right",#selector(toggleInspector))
-        case "garage": data=("Taller","square.grid.2x2",#selector(garage))
-        case "pause": data=("Rodar / Pausa","play.fill",#selector(primaryAction)); if flag { pauseItem=item }
-        case "restart": data=("Reiniciar · R","arrow.counterclockwise",#selector(restart))
-        case "night": data=("Día o noche","sun.max",#selector(toggleNight)); if flag { nightItem=item }
-        case "sound": data=("Sonido del motor","speaker.wave.2",#selector(toggleSound)); if flag { audioItem=item }
-        default:return nil
-        }
-        item.label=data.0; item.paletteLabel=data.0; item.toolTip=data.0; item.image=NSImage(systemSymbolName:data.1,accessibilityDescription:data.0); item.target=self; item.action=data.2
-        return item
-    }
-    func validateToolbarItem(_ item:NSToolbarItem)->Bool {
-        if window?.attachedSheet != nil { return false }
-        if ["sidebar","inspector"].contains(item.itemIdentifier.rawValue) { return game.mode == .garage }
-        if item.itemIdentifier.rawValue == "pause" { return game.mode != .crashing }
-        return true
     }
     func validateMenuItem(_ item:NSMenuItem)->Bool {
         if item.action == #selector(touchBarPalette) { return game.mode == .riding && window.attachedSheet == nil }
@@ -545,9 +482,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         if item.action == #selector(restart) || item.action == #selector(garage) { return window.attachedSheet == nil }
         return true
     }
-    @objc func toggleSidebar() { guard game.mode == .garage else { return }; let hide = !sidebarItem.isCollapsed; sidebarItem.animator().isCollapsed=hide; inspector.listHidden=hide }
-    @objc func toggleInspector() { guard game.mode == .garage else { return }; inspectorItem.animator().isCollapsed.toggle() }
-    @objc func garage() { game.garage(); window.makeFirstResponder(game) }
+    @objc func garage() { game.garage(); game.garageScreen.show(.garage); window.makeFirstResponder(game) }
     @objc func primaryAction() { if game.mode == .garage || game.mode == .result { game.start() } else { game.pause() }; window.makeFirstResponder(game) }
     @objc func pause() { game.pause(); window.makeFirstResponder(game) }
     @objc func restart() { game.start() }
@@ -581,19 +516,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let hide=app.addItem(withTitle:"Ocultar Wheelie Ride",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h"); hide.target=NSApp
         app.addItem(.separator()); let quit=app.addItem(withTitle:"Salir de Wheelie Ride",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q"); quit.target=NSApp
         let partida=submenu("Partida"); add(partida,"Salir a rodar / Reiniciar",#selector(restart),"r"); add(partida,"Pausa / Continuar",#selector(pause),"p"); partida.addItem(.separator()); add(partida,"Volver al taller",#selector(garage),"g");
-        let visual=submenu("Visualización"); add(visual,"Mostrar / ocultar vehículos",#selector(toggleSidebar),"s",mods:[.command,.control]); add(visual,"Mostrar / ocultar inspector",#selector(toggleInspector),"i",mods:[.command,.option]); visual.addItem(.separator()); add(visual,"Día / Noche",#selector(toggleNight),"d",mods:[.command,.shift]); add(visual,"Sonido",#selector(toggleSound),"m",mods:[.command,.shift]); visual.addItem(.separator()); add(visual,"Pantalla completa",#selector(toggleFullScreen),"f",mods:[.command,.control]); add(visual,"Personalizar Touch Bar…",#selector(touchBarPalette)); add(visual,"Accesibilidad y controles…",#selector(showAccessibility),"a",mods:[.command,.option]); add(visual,"Progreso…",#selector(showProgress),"j",mods:[.command,.option])
+        let visual=submenu("Visualización"); add(visual,"Día / Noche",#selector(toggleNight),"d",mods:[.command,.shift]); add(visual,"Sonido",#selector(toggleSound),"m",mods:[.command,.shift]); visual.addItem(.separator()); add(visual,"Pantalla completa",#selector(toggleFullScreen),"f",mods:[.command,.control]); add(visual,"Personalizar Touch Bar…",#selector(touchBarPalette)); add(visual,"Accesibilidad y controles…",#selector(showAccessibility),"a",mods:[.command,.option]); add(visual,"Progreso…",#selector(showProgress),"j",mods:[.command,.option])
         add(visual,"Guardar captura (modo foto)",#selector(takePhoto),"p",mods:[.command,.shift])
         let help=submenu("Ayuda"); add(help,"Controles de Wheelie Ride",#selector(showHelp),"?"); NSApp.helpMenu=help
         NSApp.mainMenu=menu
     }
     @objc func takePhoto() { game.savePhoto() }
     var accessSheet:AccessibilitySheet?
-    var pilotCenter:PilotCenter?
     @objc func showProgress() {
-        if game.mode == .riding { game.pause() }
-        pilotCenter?.window.close()
-        pilotCenter=PilotCenter(game:game) { [weak self] in self?.window.makeKeyAndOrderFront(nil); self?.game.window?.makeFirstResponder(self?.game) }
-        pilotCenter?.window.makeKeyAndOrderFront(nil)
+        guard window.attachedSheet == nil else { return }
+        if game.mode != .garage { game.garage() }
+        window.makeKeyAndOrderFront(nil); game.garageScreen.show(.progress)
     }
     /// Dock menu: today's goals and quick actions.
     func applicationDockMenu(_ sender:NSApplication)->NSMenu? {
@@ -663,16 +596,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.garage(); diagnosticCheck(!game.startFirstRide(),"Only the first launch starts on the road")
         // ---- Garage UI flow: wallet, locks, purchases, challenge, rival and option controls ----
         let originalKind=game.bike.kind,originalRoute=game.bike.route
-        func gui() { game.syncState(); inspector.refresh() }
+        let screen:GarageScreen=game.garageScreen
+        func gui() { game.syncState() }
         gui()
         diagnosticCheck(game.progress.wallet == RideProgress.startingCoins,"The wallet starts with the starting coins")
-        diagnosticCheck(game.missionLines.count == 4 && !inspector.uiMissionTitle.isEmpty,"One mission in the garage, all of them under progress")
+        diagnosticCheck(game.missionLines.count == 4 && !screen.uiMissionTitle.isEmpty,"One mission in the garage, all of them under progress")
         diagnosticCheck(!game.garageBar.isHidden && game.garageRideButton.keyEquivalent == "\r","«Rodar» sits under the bike and takes Return")
-        diagnosticCheck(GarageSidebarController.ordered.map { RideUnlock.vehicle($0).cost } == BikeKind.allCases.map { RideUnlock.vehicle($0).cost }.sorted(),"The list goes from cheapest to dearest")
-        diagnosticCheck(sidebar.visibleKinds.count == GarageSidebarController.shortList,"Six vehicles until «Más motos»")
+        diagnosticCheck(screen.tiles.map { RideUnlock.vehicle($0.kind).cost } == BikeKind.allCases.map { RideUnlock.vehicle($0).cost }.sorted() && screen.tiles.count == BikeKind.allCases.count,"The carousel shows every vehicle, from cheapest to dearest")
         game.keyDown(with:NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:window.windowNumber,context:nil,characters:" ",charactersIgnoringModifiers:" ",isARepeat:false,keyCode:49)!)
         diagnosticCheck(game.mode == .riding,"Space rides from the garage"); game.garage()
-        sidebar.toggleMoreVehicles(); diagnosticCheck(sidebar.visibleKinds.count == BikeKind.allCases.count,"«Más motos» shows them all"); sidebar.toggleMoreVehicles()
+        let chosenBefore=game.bike.kind
+        screen.tiles.last?.performClick(nil); diagnosticCheck(game.bike.kind == screen.tiles.last?.kind,"A tile selects its vehicle")
+        screen.stepVehicle(-1); diagnosticCheck(game.bike.kind == screen.tiles[screen.tiles.count-2].kind,"Arrows walk along the carousel")
+        screen.select(chosenBefore); gui()
         game.bike.kind = .hyperbike; game.start(); gui()
         diagnosticCheck(game.mode == .riding && game.bike.kind == originalKind && game.garageBuyButton.isHidden,"Starting on a locked vehicle rides the last owned one")
         game.garage(); game.bike.kind = .hyperbike; gui()
@@ -682,48 +618,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(!game.garageBuyButton.isHidden && game.garageBuyButton.isEnabled && game.garageRideButton.isEnabled,"An affordable vehicle offers purchase")
         game.unlockSelection(); gui()
         diagnosticCheck(game.progress.isUnlocked(.vehicle(.scooter)) && game.progress.wallet == RideProgress.startingCoins-40 && game.garageRideButton.isEnabled && game.garageBuyButton.isHidden,"Buying through the inspector spends coins and enables Play")
-        inspector.uiSelectRoute(3); gui()
+        screen.uiSelectRoute(3); gui()
         diagnosticCheck(game.bike.route == 3 && game.garageBuyTitle.contains("Nieve"),"A locked route offers purchase")
         game.start(); diagnosticCheck(game.mode == .riding && game.bike.route != 3,"A locked route starts on the last owned one")
-        game.garage(); inspector.uiSelectRoute(3); gui()
+        game.garage(); screen.uiSelectRoute(3); gui()
         game.unlockSelection(); gui()
         diagnosticCheck(game.progress.wallet == RideProgress.startingCoins-140 && game.garageRideButton.isEnabled,"Buying the route spends its price")
-        inspector.uiSelectRoute(4); gui()
+        screen.uiSelectRoute(4); gui()
         diagnosticCheck(!game.garageBuyButton.isEnabled,"Not enough coins left for the city route")
         diagnosticCheck(!game.progress.unlock(.route(4)) && game.progress.wallet == RideProgress.startingCoins-140,"A failed purchase changes nothing")
         for kind in RideChallengeKind.allCases {
-            inspector.uiSelectChallenge(kind); gui()
-            diagnosticCheck(game.challengeKind == kind && inspector.uiRivalEnabled == (kind == .race || kind == .circuit),"Challenge \(kind.rawValue) and rival controls enable only for races")
+            screen.uiSelectChallenge(kind); gui()
+            diagnosticCheck(game.challengeKind == kind && screen.uiRivalEnabled == (kind == .race || kind == .circuit),"Challenge \(kind.rawValue) and rival controls enable only for races")
         }
-        inspector.uiSelectChallenge(.circuit); diagnosticCheck(game.challengeKind == .circuit,"The circuit is a kind of race")
-        inspector.uiSelectChallenge(.race); inspector.uiSelectRival(.expert)
+        screen.uiSelectChallenge(.circuit); diagnosticCheck(game.challengeKind == .circuit,"The circuit is a kind of race")
+        screen.uiSelectChallenge(.race); screen.uiSelectRival(.expert)
         diagnosticCheck(game.rivalLevel == .expert,"Rival level reaches the game")
-        inspector.uiSelectChallenge(.free)
+        screen.uiSelectChallenge(.free)
         let contextBefore=game.runContext
-        inspector.uiSelectDifficulty(.realistic)
+        screen.uiSelectDifficulty(.realistic)
         diagnosticCheck(game.difficulty == .realistic && game.runContext.contains(".realista") && game.bike.assist == .realistic,"Difficulty reaches the game and the record context")
-        inspector.uiSelectDifficulty(.relaxed); diagnosticCheck(game.difficulty == .relaxed && game.runContext.contains(".relajado"),"Relaxed has its own records")
+        screen.uiSelectDifficulty(.relaxed); diagnosticCheck(game.difficulty == .relaxed && game.runContext.contains(".relajado"),"Relaxed has its own records")
         diagnosticCheck(game.absOn,"ABS comes with Relaxed")
         diagnosticCheck(BikePhysics.Assist.offered.count == 3 && !BikePhysics.Assist.offered.contains(.assisted),"Only three difficulty levels are offered")
         game.difficulty = .relaxed; game.access.autoBalance = false
         diagnosticCheck(game.effectiveInputs().throttle,"Relaxed opens the throttle by itself")
         game.difficulty = .normal
-        inspector.uiSelectDifficulty(.normal); diagnosticCheck(game.runContext == contextBefore,"Normal keeps the original record context")
-        inspector.uiSetExtras(false); diagnosticCheck(inspector.uiExtrasHidden,"«Aspecto» and the bike settings start folded")
-        inspector.uiSetExtras(true); diagnosticCheck(!inspector.uiExtrasHidden,"Each opens with one click"); inspector.uiSetExtras(false)
-        diagnosticCheck(inspector.uiVehiclePopupHidden == !sidebarItem.isCollapsed,"The vehicle popup only replaces a hidden list")
-        inspector.uiToggle("weather"); diagnosticCheck(!game.weatherOn && !game.runContext.contains(".clima"),"Weather toggles off with its own records")
-        inspector.uiToggle("weather"); diagnosticCheck(game.weatherOn && game.runContext.contains(".clima"),"Weather toggles back on")
-        inspector.uiToggle("obstacles"); diagnosticCheck(game.obstacles,"Obstacles checkbox")
-        inspector.uiToggle("obstacles")
+        screen.uiSelectDifficulty(.normal); diagnosticCheck(game.runContext == contextBefore,"Normal keeps the original record context")
+        diagnosticCheck(screen.sheetPage == .main,"The sheet opens on its main page")
+        screen.open(.look); diagnosticCheck(screen.goBack() && screen.sheetPage == .main && !screen.goBack(),"Escape goes back one step")
+        screen.uiToggle("weather"); diagnosticCheck(!game.weatherOn && !game.runContext.contains(".clima"),"Weather toggles off with its own records")
+        screen.uiToggle("weather"); diagnosticCheck(game.weatherOn && game.runContext.contains(".clima"),"Weather toggles back on")
+        screen.uiToggle("obstacles"); diagnosticCheck(game.obstacles,"Obstacles checkbox")
+        screen.uiToggle("obstacles")
         // Cosmetic styles must be owned before riding; buying them works through the same unlock button.
-        inspector.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
+        screen.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
         game.progress.earn(500)
-        inspector.uiSelectHelmet(.flames); gui()
+        screen.uiSelectHelmet(.flames); gui()
         diagnosticCheck(game.art.helmetStyle == .flames && game.garageRideButton.isEnabled && !game.garageBuyButton.isHidden && game.garageBuyTitle.contains("llamas"),"A locked helmet style offers purchase")
         game.start(); diagnosticCheck(game.mode == .riding && game.art.helmetStyle == .standard,"A locked style starts with the owned one")
-        game.garage(); inspector.uiSelectHelmet(.flames); gui()
-        inspector.uiSelectJacket(.reflective); inspector.uiSelectLivery(.number); gui()
+        game.garage(); screen.uiSelectHelmet(.flames); gui()
+        screen.uiSelectJacket(.reflective); screen.uiSelectLivery(.number); gui()
         diagnosticCheck(game.garageBuyTitle.contains("chaqueta") && game.garageBuyTitle.contains("decoración"),"Several locked styles are bought together")
         let walletBeforeStyles=game.progress.wallet
         game.unlockSelection(); gui()
@@ -734,14 +669,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             game.art.helmetStyle=helmet; game.art.jacketStyle=jacket; game.art.livery=livery
             for kind in BikeKind.allCases { game.bike.kind=kind; diagnosticCheck(game.snapshotRep(scale:0.25) != nil,"Styled frame must render") }
         } } }
-        inspector.uiSelectHelmet(.standard); inspector.uiSelectJacket(.standard); inspector.uiSelectLivery(.none)
-        inspector.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
+        screen.uiSelectHelmet(.standard); screen.uiSelectJacket(.standard); screen.uiSelectLivery(.none)
+        screen.uiSelectRoute(originalRoute); game.bike.kind=originalKind; gui()
         game.progress.unlockEverything()
         func checkBar(_ expected:RideTouchBarMode) {
             diagnosticCheck(game.bar.mode == expected)
             let selected=game.bar.touchBar
             diagnosticCheck(window.touchBar === selected && game.touchBar === selected)
-            diagnosticCheck(split.touchBar === selected && touchBarWindowController.touchBar === selected)
+            diagnosticCheck(stage.touchBar === selected && touchBarWindowController.touchBar === selected)
             diagnosticCheck(game.continueButton.touchBar === selected && game.retryButton.touchBar === selected)
         }
         checkBar(.garage)
@@ -939,7 +874,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         diagnosticCheck(game.stats.totals.runs == runsBefore+1 && game.stats.totals.finishes>=1 && game.stats.earned.contains("first-finish"),"Stats and achievements record the run")
         diagnosticCheck(game.stateDetail.stringValue.contains("monedas") && game.stateTitle.stringValue.hasSuffix(" m") && game.retryButton.title.contains("Otra vez"),"The result screen leads with metres, reports coins and offers another go")
         game.saveRun(); diagnosticCheck(game.stats.totals.runs == runsBefore+1,"Saving again must not double count")
-        do { let summary=PilotCenter(game:game,onStart:{}).summaryText; diagnosticCheck(summary.contains("Primera meta") && summary.contains("LOGROS") && summary.contains("MISIONES") && summary.contains("monedas"),"Progress gathers coins, missions, records and achievements") }
+        do { let summary=game.progressSummary; diagnosticCheck(summary.contains("Primera meta") && summary.contains("LOGROS") && summary.contains("MISIONES") && summary.contains("monedas"),"Progress gathers coins, missions, records and achievements") }
         game.garage()
         game.start(); checkBar(.riding)
         game.keys.insert(14)
@@ -958,7 +893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         let auxiliary=NSWindow(contentRect:.zero,styleMask:[],backing:.buffered,defer:false)
         NotificationCenter.default.post(name:NSWindow.didResignKeyNotification,object:auxiliary)
         diagnosticCheck(game.mode == .riding, "An auxiliary window must not pause the game")
-         diagnosticCheck(game.mode == .riding && sidebarItem.isCollapsed && inspectorItem.isCollapsed)
+         diagnosticCheck(game.mode == .riding && screen.isHidden)
         game.keys.insert(126)
         for _ in 0..<150 { game.advanceFrame(1/60) }
         diagnosticCheck(game.bike.speed>5 && game.bike.distance>5 && !game.bike.crashed)
@@ -981,7 +916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.garage(); diagnosticCheck(game.mode == .paused, "A sheet must block garage navigation")
         closeSettings(); diagnosticCheck(accessSheet == nil && game.mode == .paused); game.pause(); diagnosticCheck(game.mode == .riding); checkBar(.riding)
         game.deactivate(); diagnosticCheck(game.mode == .paused && game.touchHeld.isEmpty); checkBar(.paused)
-        game.garage(); diagnosticCheck(game.mode == .garage && game.bike.distance==0 && !sidebarItem.isCollapsed && !inspectorItem.isCollapsed)
+        game.garage(); diagnosticCheck(game.mode == .garage && game.bike.distance==0 && !screen.isHidden)
         checkBar(.garage)
         game.mode = .result; game.syncState(); checkBar(.result)
         game.garage(); checkBar(.garage)
@@ -995,7 +930,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
             let ppm=game.art.metresToPixels
             for x in [game.bike.x,game.ragdoll?.pose.hip.x ?? game.bike.x] {
                 let screen=game.art.focusX+(x-game.camX)*ppm
-                diagnosticCheck(screen>0 && screen<game.freeWidth,"Bike and rider stay visible beside the results panel (\(screen) of \(game.freeWidth))")
+                diagnosticCheck(screen>0 && screen<game.sceneWidth,"Bike and rider stay visible above the results panel (\(screen) of \(game.sceneWidth))")
             }
         }
         checkBar(.result); game.garage(); checkBar(.garage)
@@ -1048,7 +983,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.garage()
         showAccessibility(); diagnosticCheck(accessSheet?.uiTab == 1 && window.attachedSheet != nil,"Settings open on accessibility")
         closeSettings()
-        // ⌘, in the middle of a ride pauses it; «Listo» picks it up again. The garage's «Progreso ›» opens the window.
+        // ⌘, in the middle of a ride pauses it; «Listo» picks it up again. «Progreso» is a page of the workshop.
         func button(_ title:String,in view:NSView)->NSButton? {
             if let b=view as? NSButton,b.title == title { return b }
             for sub in view.subviews { if let found=button(title,in:sub) { return found } }
@@ -1060,10 +995,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         if let done=accessSheet?.panel.contentView.flatMap({ button("Listo",in:$0) }) { done.performClick(nil) }
         diagnosticCheck(accessSheet == nil && game.mode == .riding,"«Listo» resumes the ride")
         game.garage()
-        button("Progreso ›",in:inspector.view)?.performClick(nil)
-        diagnosticCheck(pilotCenter != nil,"«Progreso ›» opens the progress window"); pilotCenter?.window.close(); pilotCenter=nil
+        button(RideLanguage.tr("Progreso"),in:screen)?.performClick(nil)
+        diagnosticCheck(screen.page == .progress && !screen.progressPage.isHidden && screen.progressPage.puzzleButtons.count == RidePuzzle.all.count,"«Progreso» opens its page with the workshop challenges")
+        game.keyDown(with:NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:window.windowNumber,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:53)!)
+        diagnosticCheck(screen.page == .garage,"Escape leaves «Progreso»")
         game.prefs.set(true,forKey:"acc.simple"); game.retireSimpleMode(); diagnosticCheck(game.difficulty == .relaxed && !game.prefs.bool(forKey:"acc.simple"),"Simple mode becomes Relaxed"); game.difficulty = .normal; game.bike.assist = .normal
-        showProgress(); diagnosticCheck((pilotCenter?.window.contentView as? NSTabView)?.tabViewItems.count == 3,"Progress has summary, challenges and stars")
+        showProgress(); diagnosticCheck(screen.page == .progress,"⌥⌘J opens «Progreso»"); screen.show(.garage)
         // Marks made with the old sliders or ABS survive in the standard record.
         let standard="v6.sport.0.clear.auto.100.100", old="v6.sport.0.clear.auto.65.60.abs"
         let kept=(game.prefs.object(forKey:standard+".score"),game.prefs.object(forKey:standard+".time"))
@@ -1072,7 +1009,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NST
         game.prefs.removeObject(forKey:"retired.tuning"); game.retireTuningOptions()
         diagnosticCheck(game.prefs.double(forKey:standard+".score") == 50 && game.prefs.double(forKey:standard+".time") == 90,"The better mark is kept")
         for (suffix,value) in [(".score",kept.0),(".time",kept.1)] { game.prefs.set(value,forKey:standard+suffix); game.prefs.removeObject(forKey:old+suffix) }
-        pilotCenter?.window.orderOut(nil); pilotCenter=nil
         handleLink(URL(string:"wheelieride://start?vehicle=sport&route=1")!)
         diagnosticCheck(game.mode == .riding && game.bike.kind == .sport && game.bike.route == 1,"wheelieride:// links start a ride")
         game.garage(); handleLink(URL(string:"wheelieride://garage")!)

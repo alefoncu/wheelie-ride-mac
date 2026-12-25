@@ -103,7 +103,7 @@ extension RideView {
             ragdoll?.update(dt); passengerRagdoll?.update(dt)
             // The camera frames rider and bike in the part of the screen the results panel leaves free.
             if let hip=ragdoll?.pose.hip {
-                let target=(hip.x+bike.x)*0.5-(freeWidth*0.5-art.focusX)/art.metresToPixels-bike.x
+                let target=(hip.x+bike.x)*0.5-(sceneWidth*0.5-art.focusX)/art.metresToPixels-bike.x
                 crashCamShift += (max(-30,min(30,target))-crashCamShift)*min(1,dt*6)
             }
             updateCamera(dt)
@@ -159,8 +159,8 @@ extension RideView {
                              vy: Double.random(in: 0.3...1.1), life: life, maxLife: life, lane: lane, smoke: true))
         }
     }
-    /// Scene width to the left of the results panel.
-    var freeWidth:Double { max(300,sceneWidth-392/max(0.1,viewportScale)) }
+    /// Scene width a fall is zoomed to fit in, centred, with air at both sides.
+    var freeWidth:Double { max(300,sceneWidth-260) }
     func updateCamera(_ dt:Double) {
         // Keep roughly 0.65 s of road ahead at high speed for every vehicle.
         var zoom=access.reduceMotion ? 1 : min(1,max(0.15,13/max(13,bike.speed)))

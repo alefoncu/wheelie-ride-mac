@@ -39,40 +39,44 @@ extension RideView {
         let W = sceneWidth, cx = W / 2
         art.textScale = hudScale; defer { art.textScale = 1 }
         let rs = hudScale, relaxed = difficulty == .relaxed, strong = access.highContrast
-        let dim = NSColor.white.withAlphaComponent(0.66), margin = 16.0, pad = 14.0
+        let margin = 16.0, pad = 14.0
+        // Below the window's buttons, which float over the top left corner.
+        let topSafe = 40.0
 
-        // MARK: Top left: a thin progress bar, and the goal of the challenge if there is one
+        // MARK: Top edge: the route as a line. Top left: the goal of the challenge if there is one.
+        if !bike.endless && challengeKind != .tutorial {
+            let fraction = max(0, min(1, BikePhysics.circuit ? bike.x.truncatingRemainder(dividingBy: 1200) / 1200 : bike.x / BikePhysics.finish))
+            art.box(0, 0, W, 6, Theme.ink.withAlphaComponent(0.75), 0)
+            art.box(0, 0, W * fraction, 6, Theme.amber, 0)
+        }
         let leftW = 200 + (rs - 1) * 120
-        var left = HUDStack(top: margin, pad: 12)
+        var left = HUDStack(top: topSafe, pad: 12)
         if bike.endless {
-            left.put(20 * rs) { y in self.art.text("\(Int(self.bike.distance)) m", margin + pad, y, 15, .white, .semibold, mono: true) }
-        } else {
-            let fraction = BikePhysics.circuit ? bike.x.truncatingRemainder(dividingBy: 1200) / 1200 : bike.x / BikePhysics.finish
-            left.put(10) { y in self.art.meter(margin + pad, y + 2, leftW - 2 * pad, fraction, .white, height: 5) }
+            left.put(24 * rs) { y in self.art.text("\(Int(self.bike.distance)) m", margin + pad, y, 20, Theme.cream, .heavy, mono: true) }
         }
         if BikePhysics.circuit {
-            left.put(19 * rs) { y in self.art.text("Vuelta \(min(self.bike.laps, Int(self.bike.x / 1200) + 1))/\(self.bike.laps)", margin + pad, y, 13, .white, .semibold) }
+            left.put(19 * rs) { y in self.art.text("Vuelta \(min(self.bike.laps, Int(self.bike.x / 1200) + 1))/\(self.bike.laps)", margin + pad, y, 14, Theme.cream, .bold) }
         } else if challengeKind != .free && challengeKind != .tutorial && challengeKind != .endless {
             let progress = challenges.progressText
-            left.put(19 * rs) { y in self.art.text(progress, margin + pad, y, 13, .white, .medium) }
+            left.put(19 * rs) { y in self.art.text(progress, margin + pad, y, 13, Theme.cream, .semibold) }
         }
         left.render(on: art, x: margin, width: leftW, strong: strong)
 
         // MARK: Top right: the clock only when it is the rival, then position, ghost gap and points
-        let rightW = 176 + (rs - 1) * 90, rx = W - margin - rightW
+        let rightW = 160 + (rs - 1) * 90, rx = W - margin - rightW
         var rightTop = margin
         if !relaxed && (challengeKind == .timeTrial || challengeKind == .circuit) {
             let clock = String(format: "%02d:%04.1f", Int(elapsed) / 60, elapsed.truncatingRemainder(dividingBy: 60))
-            let cw = art.textWidth(clock, 18, .semibold, mono: true) + 32, ch = 18 * rs + 16
-            art.glass(W - margin - cw, margin, cw, ch, ch / 2, strong: strong)
-            art.text(clock, W - margin - cw / 2, margin + 8, 18, .white, .semibold, center: true, mono: true)
+            let cw = art.textWidth(clock, 20, .semibold, mono: true) + 32, ch = 22 * rs + 16
+            art.glass(W - margin - cw, margin, cw, ch, 12, strong: strong)
+            art.text(clock, W - margin - cw / 2, margin + 8, 20, Theme.cream, .semibold, center: true, mono: true)
             rightTop = margin + ch + 8
         }
-        var right = HUDStack(top: rightTop, pad: 12)
+        var right = HUDStack(top: rightTop, pad: 10)
         let mid = rx + rightW / 2
         if !rivalRuns.isEmpty {
             let field = rivalRuns.count + 1, first = racePosition == 1
-            right.put(20 * rs) { y in self.art.text("Posición \(self.racePosition)/\(field)" + (self.access.noColorOnly && first ? " ★" : ""), mid, y, 15, first ? self.access.good : .white, .bold, center: true, mono: true) }
+            right.put(22 * rs) { y in self.art.text("Posición \(self.racePosition)/\(field)" + (self.access.noColorOnly && first ? " ★" : ""), mid, y, 16, first ? self.access.good : Theme.cream, .bold, center: true, mono: true) }
         }
         if challenges.ghostFrame(at: elapsed) != nil, let delta = challenges.timeDelta(elapsed: elapsed, atDistance: bike.x) {
             right.put(19 * rs) { y in
@@ -80,17 +84,18 @@ extension RideView {
             }
         }
         if score.total > 0 || score.chainActive || score.pending > 0 {
-            right.put(30 * rs) { y in self.art.text("\(self.score.total)", mid, y, 24, .white, .semibold, center: true, mono: true) }
+            right.put(36 * rs) { y in self.art.text("\(self.score.total)", mid, y, 30, Theme.cream, .heavy, center: true, mono: true) }
+            right.put(16 * rs) { y in self.art.text("puntos", mid, y, 13, Theme.smoke, .semibold, center: true) }
         }
         if score.chainActive || score.pending > 0 {
-            right.put(18 * rs) { y in self.art.text(String(format: "x%.1f · %d", self.score.multiplier, self.score.chainPoints), mid, y, 13, .systemYellow, .semibold, center: true, mono: true) }
-            right.put(10) { y in self.art.meter(rx + pad, y + 2, rightW - 2 * pad, max(0, min(1, self.score.chainTimer / RideScore.chainWindow)), .systemYellow, height: 3) }
+            let factor = String(format: "%.1f", score.multiplier).replacingOccurrences(of: ".", with: ",")
+            let chain = score.multiplier > 1 ? "×\(factor) · \(score.chainPoints)" : "+\(score.chainPoints)"
+            right.put(20 * rs) { y in self.art.text(chain, mid, y, 16, Theme.amber, .bold, center: true, mono: true) }
+            right.put(10) { y in self.art.meter(rx + pad, y + 2, rightW - 2 * pad, max(0, min(1, self.score.chainTimer / RideScore.chainWindow)), Theme.amber, height: 4) }
         }
         right.render(on: art, x: rx, width: rightW, strong: strong)
 
-        drawBalanceArc()
-
-        // MARK: Top centre: the wheelie in metres, the largest figure on screen
+        // MARK: Top centre: the wheelie in metres, the largest figure on screen, with a ruler to the record
         var cy = margin
         let showsWheelie = bike.isWheelie && bike.wheelieDistance > 0.2
         let showsStoppie = bike.isStoppie && bike.stoppieDistance > 0.2
@@ -98,13 +103,19 @@ extension RideView {
             let metres = showsWheelie ? bike.wheelieDistance : bike.stoppieDistance, previous = showsWheelie ? best : bestStoppie
             let value = showsWheelie ? "\(Int(metres)) m" : String(format: "%.1f m", metres)
             let beaten = previous >= 1 && metres > previous
-            var note = beaten ? "¡Récord!" : previous >= 1 ? "récord " + (showsWheelie ? "\(Int(previous)) m" : String(format: "%.1f m", previous)) : ""
+            var note = beaten ? "★ ¡Récord!" : previous >= 1 ? "récord " + (showsWheelie ? "\(Int(previous)) m" : String(format: "%.1f m", previous)) : ""
             if showsStoppie { note = note.isEmpty ? "invertido" : "invertido · " + note }
-            let w = max(190, art.textWidth(value, 54, .bold, mono: true) + 56), h = 60 * rs + (note.isEmpty ? 14 : 22 * rs + 14)
-            art.glass(cx - w / 2, cy, w, h, 22, strong: true)
-            art.text(value, cx, cy + 5, 54, .white, .bold, center: true, mono: true)
-            if !note.isEmpty { art.text(note, cx, cy + 8 + 58 * rs, 13, beaten ? .systemYellow : dim, .semibold, center: true) }
-            cy += h + 8
+            // A hard shadow instead of a plate: the figure stands on the sky like a painted sign.
+            art.text(value, cx + 1, cy + 4, 88, Theme.ink.withAlphaComponent(0.85), .heavy, center: true, mono: true)
+            art.text(value, cx, cy, 88, beaten ? Theme.amber : Theme.cream, .heavy, center: true, mono: true)
+            cy += 96 * rs
+            if previous >= 1 {
+                art.box(cx - 112, cy, 224, 12, Theme.ink.withAlphaComponent(0.85), 6)
+                art.box(cx - 109, cy + 3, max(6, 218 * min(1, metres / previous)), 6, Theme.amber, 3)
+                cy += 18
+            }
+            if previous < 1 { cy += 8 }
+            if !note.isEmpty { cy += art.pill(note, cx: cx, y: cy, size: 13, color: beaten ? Theme.amber : Theme.cream, strong: true) + 6 }
         }
 
         // The lesson stays visible while a single short message takes the remaining space.
@@ -113,14 +124,14 @@ extension RideView {
         if challengeKind == .tutorial {
             let title = tutorial.finished ? tutorial.title : "Tutorial \(tutorial.stepNumber)/\(RideTutorial.stepCount) · \(tutorial.title)"
             let instruction = tutorial.instruction(throttle: keyName(.throttle), back: keyName(.leanBack), forward: keyName(.leanForward))
-            let w = max(300, max(art.textWidth(title, 15, .semibold), art.textWidth(instruction, 13, .medium)) + 32)
-            let h = tutorial.finished ? 20 + 22 * rs : 24 + 44 * rs
+            let w = max(320, max(art.textWidth(title, 17, .bold), art.textWidth(instruction, 17, .bold)) + 48)
+            let h = tutorial.finished ? 24 + 24 * rs : 34 + 52 * rs
             if w > middleWidth { cy = max(cy, belowSidePlates) }
             art.glass(cx - w / 2, cy, w, h, 18, strong: true)
-            art.text(title, cx, cy + 9, 15, .systemYellow, .semibold, center: true)
+            art.text(title, cx, cy + 12, 17, Theme.amber, .bold, center: true)
             if !tutorial.finished {
-                art.text(instruction, cx, cy + 9 + 22 * rs, 13, .white, .medium, center: true)
-                art.meter(cx - w / 2 + 20, cy + h - 10, w - 40, tutorial.progress, .systemYellow, height: 3)
+                art.text(instruction, cx, cy + 12 + 26 * rs, 17, Theme.cream, .bold, center: true)
+                art.meter(cx - w / 2 + 20, cy + h - 14, w - 40, tutorial.progress, Theme.amber, height: 6)
             }
             cy += h + 8
         }
@@ -135,8 +146,8 @@ extension RideView {
         }
     }
 
-    /// A thick arc behind the bike: it fills as the wheel rises, the green band is where to hold it.
-    private func drawBalanceArc() {
+    /// A thick arc drawn behind the bike: it fills as the wheel rises, the green band is where to hold it, the needle is you.
+    func drawBalanceArc() {
         guard let trick = balanceTrick else { return }
         let ppm = art.metresToPixels, camY = cameraY + presentationOffset, half = bike.kind.rig.wheelbase * ppm * 0.5
         let x = art.focusX + (bike.chassisPosition.x - camX) * ppm, y = art.groundY + camY - bike.chassisPosition.y * ppm
@@ -154,15 +165,24 @@ extension RideView {
             path.lineWidth = width; path.lineCapStyle = .round; color.setStroke(); path.stroke()
         }
         let inZone = trick.zone.contains(trick.fraction), warning = trick.warning && !inZone
-        arc(0, 1, 18, NSColor.black.withAlphaComponent(0.42))
-        arc(0, 1, 10, NSColor.white.withAlphaComponent(0.30))
-        arc(trick.zone.lowerBound, trick.zone.upperBound, 16, access.good.withAlphaComponent(inZone ? 1 : 0.7))
-        arc(0, trick.fraction, 8, warning ? access.warn : .white)
-        let knob = point(trick.fraction), r = inZone || warning ? 14.0 : 11.0
-        art.circle(knob.x, knob.y, r, warning ? access.warn : .white)
-        // Shape as well as colour: a diamond in the zone, an exclamation past it.
-        if inZone { art.text("◆", knob.x, knob.y - 9 * hudScale, 13, access.good, .bold, center: true) }
-        if warning { art.text("!", knob.x, knob.y - 9 * hudScale, 15, .black, .heavy, center: true) }
+        arc(0, 1, 28, Theme.ink.withAlphaComponent(0.9))
+        arc(0, 1, 18, Theme.raised)
+        arc(trick.zone.lowerBound, trick.zone.upperBound, 18, access.good.withAlphaComponent(inZone ? 1 : 0.78))
+        arc(0, trick.fraction, 6, warning ? access.warn : Theme.cream)
+        // The needle: a triangle pointing in at the arc from outside, so it never hides the zone.
+        let a = angle(trick.fraction) * .pi / 180, ux = side * cos(a), uy = -sin(a)
+        func at(_ r: Double, _ across: Double) -> NSPoint { NSPoint(x: centreX + ux * r - uy * across, y: y + uy * r + ux * across) }
+        let size = inZone || warning ? 15.0 : 12.0
+        let needle = NSBezierPath()
+        needle.move(to: at(radius + 4, 0)); needle.line(to: at(radius + 16 + size, size)); needle.line(to: at(radius + 16 + size, -size)); needle.close()
+        needle.lineJoinStyle = .round
+        Theme.ink.setStroke(); needle.lineWidth = 6; needle.stroke()
+        (warning ? access.warn : Theme.cream).setFill(); needle.fill()
+        // Shape as well as colour when asked for: a diamond in the zone, an exclamation past it.
+        if access.noColorOnly && (inZone || warning) {
+            let mark = at(radius + 30 + size, 0)
+            art.text(inZone ? "◆" : "!", mark.x, mark.y - 10, 16, inZone ? access.good : access.warn, .heavy, center: true)
+        }
     }
 
     /// How to start again: during a fall, and while R is being held.
@@ -203,18 +223,17 @@ extension RideView {
     func drawControls() {
         let H = sceneHeight, rs = hudScale, strong = access.highContrast
         art.textScale = rs; defer { art.textScale = 1 }
-        let dim = NSColor.white.withAlphaComponent(0.66)
-        // Speed, small, in the bottom left corner; the gear only when the player changes it.
+        // Speed in the bottom left corner; the gear only when the player changes it.
         let hasGear = bike.kind != .bmx
         let manual = hasGear && !bike.transmission.automatic && bike.transmission.gear != 0
         let speed = "\(Int(bike.speed * 3.6))", gear = manual ? "M\(bike.transmission.gear)" : ""
-        let speedW = art.textWidth(speed, 28, .semibold, mono: true)
-        var plateW = speedW + art.textWidth("km/h", 13, .medium) + 36
-        if manual { plateW += art.textWidth(gear, 17, .bold, mono: true) + 14 }
-        let plateH = 34 * rs + 12, top = H - 16 - plateH
-        art.glass(16, top, plateW, plateH, 18, strong: strong)
-        art.text(speed, 30, top + 5, 28, .white, .semibold, mono: true)
-        art.text("km/h", 30 + speedW + 6, top + 5 + 13 * rs, 13, dim, .medium)
-        if manual { art.text(gear, plateW + 2 - art.textWidth(gear, 17, .bold, mono: true), top + 5 + 9 * rs, 17, .systemYellow, .bold, mono: true) }
+        let speedW = art.textWidth(speed, 40, .heavy, mono: true)
+        var plateW = speedW + art.textWidth("km/h", 13, .semibold) + 38
+        if manual { plateW += art.textWidth(gear, 22, .bold, mono: true) + 14 }
+        let plateH = 48 * rs + 8, top = H - 16 - plateH
+        art.glass(16, top, plateW, plateH, 12, strong: strong)
+        art.text(speed, 30, top + 3, 40, Theme.cream, .heavy, mono: true)
+        art.text("km/h", 30 + speedW + 6, top + 3 + 24 * rs, 13, Theme.smoke, .semibold)
+        if manual { art.text(gear, plateW + 2 - art.textWidth(gear, 22, .bold, mono: true), top + 3 + 17 * rs, 22, Theme.amber, .bold, mono: true) }
     }
 }

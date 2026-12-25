@@ -2,10 +2,7 @@ import Cocoa
 
 /// Scene drawing: garage, ride, obstacles, rival, ghost and the rider.
 extension RideView {
-    /// The garage is drawn by the view itself; while riding, four child views take over (see `buildLayers`).
-    override func draw(_ dirtyRect:NSRect) {
-        if mode == .garage { drawGarage() }
-    }
+    /// Everything is drawn by four child views (see `buildLayers`); in the workshop only the backdrop and the scene show.
     func buildLayers() {
         backdropHost=RideLayerHost(content:backdrop.root)
         sceneView=RideDrawView(role:.scene); sceneView.game=self
@@ -16,9 +13,8 @@ extension RideView {
     }
     func updateLayerVisibility() {
         guard backdropHost != nil else { return }
-        let riding = mode != .garage
-        for view in [backdropHost!,sceneView!,overlayHost!,hudView!] as [NSView] { view.isHidden = !riding }
-        if riding { invalidateLayers() }
+        for view in [overlayHost!,hudView!] as [NSView] { view.isHidden = mode == .garage }
+        invalidateLayers()
     }
     /// The scene is laid out in logical points whose height is normally 720: the view scales to its height, so a wide window shows
     /// more road and a short one never cuts the bike off. The logical width stays within 900...1700 (the backdrop tiles cover that).
@@ -30,10 +26,18 @@ extension RideView {
         if w/s>1700 { s=w/1700 } else if w/s<900 { s=w/900 }
         viewportScale=s; origin = .zero; sceneWidth=w/s; sceneHeight=h/s
         art.viewWidth=sceneWidth; art.viewHeight=sceneHeight; art.focusX=max(210,min(470,sceneWidth*0.29)); art.groundY=sceneHeight*0.636
+        if mode == .paused { art.focusX+=300/s }                      // clear of the pause column
     }
     /// Refresh the GPU layers (cheap: a few positions) and ask the two drawing views to redraw.
     func invalidateLayers() {
-        guard backdropHost != nil, mode != .garage else { return }
+        guard backdropHost != nil else { return }
+        if mode == .garage {
+            updateGeometry()
+            backdrop.configure(route:bike.route,night:night,width:backdropWidth,height:sceneHeight,backing:window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+            backdrop.update(camera:0); backdrop.setFog(0)
+            backdropHost.fit(scale:viewportScale); sceneView.needsDisplay=true
+            return
+        }
         RideProfile.section("capas") {
             updateGeometry()
             let density=window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
@@ -49,7 +53,7 @@ extension RideView {
     }
     /// The world: snow, scenery, road, obstacles, rival, ghost, rider and weather (the backdrop is layers).
     func drawScene() {
-        guard mode != .garage else { return }
+        if mode == .garage { drawGarage(); return }
         updateGeometry()
         NSGraphicsContext.saveGraphicsState(); let transform=NSAffineTransform(); transform.translateX(by:origin.x,yBy:origin.y); transform.scale(by:viewportScale); transform.concat()
         NSBezierPath(rect:NSRect(x:0,y:0,width:sceneWidth,height:sceneHeight)).addClip()
@@ -67,60 +71,6 @@ extension RideView {
         NSBezierPath(rect:NSRect(x:0,y:0,width:sceneWidth,height:sceneHeight)).addClip()
         RideProfile.section("HUD") { hud(); drawControls(); drawRestartPrompt() }
         NSGraphicsContext.restoreGraphicsState()
-    }
-    /// The garage is a showroom: the vehicle lit in its own colour, its name as a large title and «Rodar» underneath.
-    func drawGarage() {
-        let w=bounds.width,h=bounds.height,geo=art.geometry(bike.kind),kind=bike.kind
-        let accent=GarageThumbnails.paint(kind),top=NSColor(hex:0x20232C),bottom=NSColor(hex:0x0B0C10)
-        NSGradient(colors:[top,NSColor(hex:0x13151B),bottom],atLocations:[0,0.5,1],colorSpace:.deviceRGB)?.draw(in:bounds,angle:90)
-        let artworkTop = 130.0
-        let floor = max(artworkTop + 60, h - Self.garageBarReserve - 8)
-        let rig = kind.rig
-        let rider = RiderRig.solve(vehicle: rig, lean: 0, cycling: kind == .bmx)
-        let headY: Double
-        if art.passenger && kind.supportsPassenger {
-            let passenger = RiderRig.solve(vehicle: rig, lean: 0, passenger: true)
-            headY = max(rider.head.y, passenger.head.y)
-        } else {
-            headY = rider.head.y
-        }
-        let silhouetteHeight = (headY + rig.wheelRadius + 0.23) * rig.drawingUnitsPerMetre
-        let silhouetteWidth = geo.front + 2 * geo.radius + 36
-        let z = max(0, min(3, (w - 72) / silhouetteWidth, (floor - artworkTop) / silhouetteHeight, floor / silhouetteHeight))
-        // Light pooled behind the vehicle, tinted by its paint.
-        let spot=NSPoint(x:w/2,y:floor-z*78)
-        NSGradient(colors:[accent.withAlphaComponent(0.34),accent.withAlphaComponent(0.10),accent.withAlphaComponent(0)],atLocations:[0,0.45,1],colorSpace:.deviceRGB)?.draw(fromCenter:spot,radius:0,toCenter:spot,radius:max(w,h)*0.62,options:[])
-        let ppm=z*rig.drawingUnitsPerMetre,c=cos(bike.pitch),s=sin(bike.pitch)
-        func local(_ wheel:RideVector)->RideVector { let d=wheel-bike.chassisPosition;return RideVector(c*d.x+s*d.y,-s*d.x+c*d.y) }
-        let midpoint=(bike.rearWheelPosition.x+bike.frontWheelPosition.x)*0.5
-        func drawBike() {
-            guard z > 0 else { return }
-            art.wheelBlur=0
-            art.motorcycle(x:w/2+(bike.chassisPosition.x-midpoint)*ppm,y:floor-bike.chassisPosition.y*ppm,scale:z,angle:bike.pitch,kind:kind,rotation:0,time:0,rearWheelLocal:local(bike.rearWheelPosition),frontWheelLocal:local(bike.frontWheelPosition),frontCompression:bike.frontCompression,rearCompression:bike.rearCompression)
-        }
-        // Reflection on a glossy floor, fading to the background.
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(rect:NSRect(x:0,y:floor,width:w,height:h-floor)).addClip()
-        let mirror=NSAffineTransform(); mirror.translateX(by:0,yBy:2*floor); mirror.scaleX(by:1,yBy:-1); mirror.concat()
-        drawBike()
-        NSGraphicsContext.restoreGraphicsState()
-        let fade=NSColor(hex:0x101217)
-        NSGradient(colors:[fade.withAlphaComponent(0.72),fade.withAlphaComponent(1)],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor,width:w,height:min(110,h-floor)),angle:90)
-        NSGradient(colors:[fade,bottom],atLocations:[0,1],colorSpace:.deviceRGB)?.draw(in:NSRect(x:0,y:floor+110,width:w,height:max(0,h-floor-110)),angle:90)
-        if z > 0 { art.shadow(x:w/2,y:floor+2,width:geo.front*z+90,height:20,alpha:0.55) }
-        drawBike()
-        // Name, your best wheelie on it, and the coins: nothing else competes with the bike and «Rodar».
-        let white=NSColor.white
-        art.text(kind.title,36,28,38,white,.bold)
-        if !progress.isUnlocked(.vehicle(kind)) {
-            art.text("Bloqueada · \(RideUnlock.vehicle(kind).cost) monedas",37,78,17,white.withAlphaComponent(0.7),.medium)
-        } else if best>=1 {
-            art.text("Tu mejor caballito: \(Int(best)) m",37,78,17,white.withAlphaComponent(0.7),.medium)
-        }
-        let coins="\(progress.wallet) monedas",cw=art.textWidth(coins,15,.semibold,mono:true)+54
-        art.glass(w-cw-28,26,cw,36,18)
-        art.circle(w-cw-28+20,44,6,NSColor(hex:0xFFC53D)); art.circle(w-cw-28+20,44,3.2,NSColor(hex:0xE8A010))
-        art.text(coins,w-cw-28+34,34,15,white,.semibold,mono:true)
     }
     /// World-space bounds of a rival, including its rider. Use the viewport, which changes with
     /// window size and camera zoom, instead of an arbitrary fixed-distance culling radius.
@@ -184,7 +134,8 @@ extension RideView {
             NSGraphicsContext.restoreGraphicsState()
         }
         let ground=art.ground(bike.x,at:camX,cameraY:camY,route:bike.route,lane:bike.lane)
-        art.shadow(x:art.focusX+rig.wheelbase*ppm*0.4,y:ground+4,width:rig.wheelbase*ppm+50,height:10,alpha:max(0.05,0.24-bike.height*0.045))
+        let shadowX=bike.crashed ? art.focusX+((bike.rearWheelPosition.x+bike.frontWheelPosition.x)/2-camX)*ppm : art.focusX+rig.wheelbase*ppm*0.4
+        art.shadow(x:shadowX,y:ground+4,width:rig.wheelbase*ppm+50,height:10,alpha:max(0.05,0.24-bike.height*0.045))
         let c=cos(bike.pitch),s=sin(bike.pitch)
         func local(_ point:RideVector)->RideVector { let d=point-bike.chassisPosition; return RideVector(c*d.x+s*d.y,-s*d.x+c*d.y) }
         let bodyX=art.focusX+(bike.chassisPosition.x-camX)*ppm,bodyY=art.groundY+camY-bike.chassisPosition.y*ppm
@@ -199,6 +150,7 @@ extension RideView {
             art.wheelBlur=art.blur(speed:bike.speed,radius:rig.wheelRadius); art.motorcycle(x:bodyX,y:bodyY,scale:ppm/rig.drawingUnitsPerMetre,angle:bike.pitch,kind:bike.kind,rotation:-bike.rearWheelRotation,time:animationTime,lean:riderLean,stunt:held(.stunt),handsOff:riderHandsOff,superman:riderSuperman,showRider:ragdoll == nil,rearWheelLocal:local(bike.rearWheelPosition),frontWheelLocal:local(bike.frontWheelPosition),frontCompression:bike.frontCompression,rearCompression:bike.rearCompression,frontRotation:-bike.frontWheelRotation,pedalPhase:pedalPhase,riderLift:riderLift)
             NSGraphicsContext.restoreGraphicsState()
         }
+        drawBalanceArc()
         if bike.spinYaw != 0 {
             let direction=bike.spinYaw>0 ? 1.0 : -1.0
             drawBike(yaw:bike.spinYaw-0.55*direction,alpha:0.12); drawBike(yaw:bike.spinYaw-0.28*direction,alpha:0.22)

@@ -62,6 +62,8 @@ extension RideView {
         defer { NSGraphicsContext.restoreGraphicsState() }
         cg.scaleBy(x: scale, y: scale)                       // points, origin bottom-left
         if mode == .garage {
+            updateGeometry(); invalidateLayers()
+            cg.saveGState(); cg.scaleBy(x: CGFloat(viewportScale), y: CGFloat(viewportScale)); backdrop.root.render(in: cg); cg.restoreGState()
             cg.translateBy(x: 0, y: size.height); cg.scaleBy(x: 1, y: -1)
             NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: true)
             drawGarage()

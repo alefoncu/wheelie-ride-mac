@@ -10,6 +10,7 @@ extension AppDelegate {
         }
         func scan(_ view: NSView, _ tag: String) {
             if let t = view as? NSTextField { note(t.stringValue, tag + "/label") }
+            if let c = view as? RideCycler { for item in c.items { note(RideLanguage.tr(item), tag + "/cycler") } }
             if let b = view as? NSPopUpButton { for item in b.itemTitles { note(item, tag + "/popup") } }
             else if let b = view as? NSButton { note(b.title, tag + "/button") }
             note(view.toolTip, tag + "/tooltip"); note(view.accessibilityLabel(), tag + "/axlabel"); note(view.accessibilityHelp(), tag + "/axhelp")
@@ -18,11 +19,10 @@ extension AppDelegate {
         func scanMenu(_ menu: NSMenu, _ tag: String) { for item in menu.items { note(item.title, tag + "/menu"); if let s = item.submenu { scanMenu(s, tag) } } }
         window.contentView.map { scan($0, "garage") }
         if let m = NSApp.mainMenu { scanMenu(m, "main") }
-        for vehicle in BikeKind.allCases { game.bike.kind = vehicle; game.syncState(); inspector.refresh(); window.contentView.map { scan($0, "garage:\(vehicle)") } }
+        for vehicle in BikeKind.allCases { game.bike.kind = vehicle; game.syncState(); window.contentView.map { scan($0, "garage:\(vehicle)") } }
         // Panels
         let sheet = AccessibilitySheet(game: game, done: {}); scan(sheet.panel.contentView!, "accessibility")
-        let progress = PilotCenter(game: game, onStart: {})
-        if let tabs = progress.window.contentView as? NSTabView { for item in tabs.tabViewItems { note(item.label, "progress/tab"); item.view.map { scan($0, "progress") } } }
+        game.garageScreen.show(.progress); scan(game.garageScreen.progressPage, "progress"); game.garageScreen.show(.garage)
         // A ride: HUD text, toasts, results.
         RideRenderer.auditLog = []
         game.audio.enabled = false; game.progress.unlockEverything(); game.obstacles = true
