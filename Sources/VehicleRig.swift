@@ -95,7 +95,7 @@ enum BikeKind:String,CaseIterable {
             frontTravel=0.29; rearTravel=0.28; mass=155; wheelMass=8
         case .sport:
             front=110; radius=24; length=1.42
-            seat=RideVector(29,50); grip=RideVector(84,60); peg=RideVector(39,11)
+            seat=RideVector(29,47.5); grip=RideVector(84,60); peg=RideVector(39,11)
             frontTravel=0.12; rearTravel=0.12; mass=230; wheelMass=11
         case .bmx:
             front=94; radius=24; length=1.05
@@ -115,7 +115,7 @@ enum BikeKind:String,CaseIterable {
             frontTravel=0.24;rearTravel=0.22;mass=135;wheelMass=6
         case .hyperbike:
             front=114;radius=25;length=1.46
-            seat=RideVector(31,51);grip=RideVector(87,59);peg=RideVector(41,12)
+            seat=RideVector(31,48);grip=RideVector(87,59);peg=RideVector(41,12)
             frontTravel=0.13;rearTravel=0.12;mass=250;wheelMass=11
         case .cruiser:
             // Long, low and heavy: low seat, high bars, feet forward.

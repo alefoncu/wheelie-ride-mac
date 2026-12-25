@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (7.0)
+## Esta versión (7.0.1)
+
+**7.0.1 · piloto bien sentado en Sport y Hyper.** El depósito de la Sport 600 y la Hyper R 1000 llega ya hasta el asiento y el chasis (antes flotaba, con un hueco debajo) y el piloto se apoya en el sillín. Lo de 7.0:
 
 **7.0 · «Cartel de carretera».** Rediseño de todas las pantallas. La ventana es una sola escena, siempre oscura, sin barra de herramientas, barra lateral ni inspector. *Taller:* arriba «Taller», «Progreso» y «Ajustes» y tus monedas; la moto en grande sobre la carretera de la ruta elegida, las diez en una fila abajo y a la derecha la hoja de salida (modo, dificultad, ruta, misión, «Aspecto», «Condiciones» y «Rodar»). Una moto bloqueada se ve entera, con su precio. *En marcha:* metros de caballito enormes con tu récord, arco de equilibrio detrás del piloto, cámara más cerca. *Pausa:* columna a la izquierda que no tapa la moto. *Resultado:* la cifra grande, un consejo, cuánto falta para la próxima moto (con «Comprar» si ya te llega) y «Otra vez». *Progreso* es una página de la propia ventana y *Ajustes* usa los mismos botones y teclas que el juego, con las teclas fijas a la vista. En inglés, la ayuda y los demás avisos ya no dejan la app colgada, y los miles se escriben bien. Sin cambios de física. Las descripciones anteriores del taller, el HUD, la pausa, los resultados y las ventanas quedan sustituidas. Lo de 6.72:
 
