@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (7.0.1)
+## Esta versión (7.0.2)
+
+**7.0.2 · teclado y listas largas.** Intro y Espacio sobre un vehículo lo eligen sin empezar a rodar; «Progreso» se abre sin ningún reto preseleccionado, para que Intro no arranque uno a ciegas; Intro del teclado numérico funciona en botones y casillas; al moverte con Tab la lista baja hasta lo seleccionado, y las listas que siguen lo dicen con «Más abajo». `--keyboard-test` repasa estas pulsaciones (ábrelo con `open` para que la ventana reciba el teclado).
 
 **7.0.1 · piloto bien sentado en Sport y Hyper.** El depósito de la Sport 600 y la Hyper R 1000 llega ya hasta el asiento y el chasis (antes flotaba, con un hueco debajo) y el piloto se apoya en el sillín. Lo de 7.0:
 

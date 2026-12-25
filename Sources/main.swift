@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     func windowDidExitFullScreen(_ notification:Notification) { game.garageScreen.needsLayout=true }
     var smokePreferences:String?
     var diagnosticMode:Bool {
-        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots","--language-audit","--physicsshots","--ui-audit"]
+        let flags:Set<String>=["--smoke-test","--snapshot","--responsive","--crash","--ragdoll","--bench","--fps","--screenshot","--bikesheet","--ridersheet","--feature-shots","--language-audit","--physicsshots","--ui-audit","--keyboard-test"]
         return !flags.isDisjoint(with:CommandLine.arguments)
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         if !diagnosticMode { game.startFirstRide() }
         if CommandLine.arguments.contains("--language-audit") { languageAudit() }
         if CommandLine.arguments.contains("--smoke-test") { smokeTest() }
+        if CommandLine.arguments.contains("--keyboard-test") { keyboardTest() }
         if let i=CommandLine.arguments.firstIndex(of:"--ui-audit"),i+1<CommandLine.arguments.count { uiAudit(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--snapshot"),i+1<CommandLine.arguments.count { snapshots(to:CommandLine.arguments[i+1]) }
         if let i=CommandLine.arguments.firstIndex(of:"--responsive"),i+1<CommandLine.arguments.count { responsiveSnapshots(to:CommandLine.arguments[i+1]) }

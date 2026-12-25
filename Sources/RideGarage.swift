@@ -29,7 +29,7 @@ final class GarageScreen: NSView {
     private let carousel = RidePlate()
     private(set) var tiles: [RideVehicleTile] = []
     // Departure sheet
-    private let sheet = RidePlate(), scroll = NSScrollView(), footer = NSStackView()
+    private let sheet = RidePlate(), scroll = HintScrollView(fade: Theme.ink), footer = NSStackView()
     private var pages: [SheetPage: NSStackView] = [:]
     private var modes: RideSegments!, race: RideCycler!, rival: RideCycler!, challenge: RideCycler!, difficulty: RideSegments!
     private var route: RideCycler!, length: RideCycler!
@@ -256,7 +256,7 @@ final class GarageScreen: NSView {
         guard game.mode == .garage, window?.attachedSheet == nil else { return }
         self.page = page
         progressPage.isHidden = page != .progress
-        if page == .progress { progressPage.refresh(); window?.makeFirstResponder(progressPage.firstControl ?? game) } else { window?.makeFirstResponder(game) }
+        if page == .progress { progressPage.refresh(); window?.makeFirstResponder(game) } else { window?.makeFirstResponder(game) }
         for view in [sheet, carousel, nameLabel, detailLabel] as [NSView] { view.isHidden = page != .garage }
         garageTab.chosen = page == .garage; progressTab.chosen = page == .progress
     }
@@ -459,6 +459,7 @@ final class RideVehicleTile: NSButton {
         switch event.keyCode {
         case 123: onArrow?(-1)
         case 124: onArrow?(1)
+        case 36, 76, 49: performClick(nil)      // Return and Space pick this vehicle, they do not start a ride
         default: super.keyDown(with: event)
         }
     }
@@ -512,6 +513,9 @@ final class RideToggle: NSButton {
     override var canBecomeKeyView: Bool { isEnabled && !isHiddenOrHasHiddenAncestor }
     override func becomeFirstResponder() -> Bool { needsDisplay = true; return true }
     override func resignFirstResponder() -> Bool { needsDisplay = true; return true }
+    override func keyDown(with event: NSEvent) {
+        if [36, 76, 49].contains(event.keyCode) { performClick(nil) } else { super.keyDown(with: event) }
+    }
     override func draw(_ dirtyRect: NSRect) {
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byWordWrapping
         let attributes: [NSAttributedString.Key: Any] = [.font: Theme.text(13.5, .semibold), .foregroundColor: Theme.cream, .paragraphStyle: p]

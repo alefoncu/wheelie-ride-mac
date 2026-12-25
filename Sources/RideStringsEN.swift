@@ -13,6 +13,7 @@ enum RideStringsEN {
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
         // 7.0: the redesigned screens.
+        ("Más abajo", "More below"),
         ("récord de caballito", "wheelie record"), ("Negro", "Black"), ("Blanco", "White"), ("Gris", "Grey"), ("Crema", "Cream"), ("Granate", "Maroon"), ("Rojo", "Red"), ("Marrón", "Brown"), ("Naranja", "Orange"), ("Amarillo", "Yellow"), ("Verde", "Green"), ("Azul", "Blue"), ("Morado", "Purple"), ("Rosa", "Pink"),
         ("ya te llega para comprarla en el taller", "you can buy it in the workshop"), ("ya te llega", "you can afford it"), ("CONTROLES", "CONTROLS"), ("TRUCOS", "TRICKS"),
         ("AJUSTES", "SETTINGS"), ("CAÍDA", "CRASH"), ("RUTA COMPLETADA", "ROUTE COMPLETED"), ("Automático", "Automatic"), ("Bajar y subir marcha", "Shift down and up"), ("Bloqueada", "Locked"), ("Clima dinámico", "Dynamic weather"),

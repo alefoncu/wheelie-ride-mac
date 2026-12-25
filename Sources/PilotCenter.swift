@@ -29,8 +29,7 @@ extension RideView {
 /// «Progreso», a page of the workshop: records, missions, workshop challenges, stars and achievements in cards.
 final class ProgressPage: NSView {
     private unowned let game: RideView
-    private let scroll = NSScrollView(), content = NSStackView()
-    private(set) var firstControl: NSView?
+    private let scroll = HintScrollView(fade: Theme.ink), content = NSStackView()
     private(set) var puzzleButtons: [RideButton] = []
 
     init(game: RideView) {
@@ -150,7 +149,6 @@ final class ProgressPage: NSView {
             let foot = Theme.stack([line("\(puzzle.vehicle.title) · \(BikePhysics.routeNames[puzzle.route])", 13, .semibold, Theme.smoke), NSView(), go], 8, horizontal: true)
             return card([top, story, foot], spacing: 8)
         }, columns: wide ? 3 : 2)
-        firstControl = puzzleButtons.first { $0.isEnabled }
 
         let found = game.secretsFound
         section("\(RideLanguage.tr("Estrellas")) · \(found.count)/\(RideSecrets.all().count)")

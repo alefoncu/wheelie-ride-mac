@@ -12,7 +12,7 @@ final class KeyCaptureButton: NSButton {
         guard window?.firstResponder === self else { return }
         if title != "Pulsa una tecla…" && title != RideLanguage.tr("Pulsa una tecla…") {
             // Focused by Tab and not yet recording: Space or Return starts, Tab moves on.
-            if event.keyCode == 49 || event.keyCode == 36 { performClick(nil) } else { super.keyDown(with: event) }
+            if [36, 76, 49].contains(event.keyCode) { performClick(nil) } else { super.keyDown(with: event) }
             return
         }
         if event.keyCode == 53 { title = idle; window?.makeFirstResponder(nil); return }
@@ -89,7 +89,7 @@ final class AccessibilitySheet {
     }
     var uiTab: Int { tabs.selected }
     private func scrollingStack(_ stack: NSStackView) -> NSScrollView {
-        let scroll = NSScrollView(); scroll.drawsBackground = false; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true; scroll.borderType = .noBorder
+        let scroll = HintScrollView(fade: Theme.panel); scroll.drawsBackground = false; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true; scroll.borderType = .noBorder
         let document = FlippedView(); scroll.documentView = document
         document.translatesAutoresizingMaskIntoConstraints = false; stack.translatesAutoresizingMaskIntoConstraints = false; document.addSubview(stack)
         NSLayoutConstraint.activate([

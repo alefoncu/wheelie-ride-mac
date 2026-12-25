@@ -105,7 +105,7 @@ final class RideButton: NSButton {
         return super.performKeyEquivalent(with: event)
     }
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 36 || event.keyCode == 49 { performClick(nil) } else { super.keyDown(with: event) }
+        if [36, 76, 49].contains(event.keyCode) { performClick(nil) } else { super.keyDown(with: event) }
     }
     override func resignFirstResponder() -> Bool { needsDisplay = true; return super.resignFirstResponder() }
     override func updateTrackingAreas() {
@@ -376,5 +376,45 @@ final class RideCoins: NSView {
         Theme.plate(bounds, radius: bounds.height / 2)
         Self.medallion(at: NSPoint(x: 22, y: bounds.midY - 1), radius: 8)
         Theme.draw("\(value)", in: NSRect(x: 36, y: -1, width: bounds.width - 48, height: bounds.height), font: Theme.figure(22), colour: Theme.cream)
+    }
+}
+
+/// A scroll view that says when the list goes on: a fade and «Más abajo» over its bottom edge until the end is in view.
+final class HintScrollView: NSScrollView {
+    private let hint = MoreBelowView()
+    private var focusWatch: NSKeyValueObservation?
+    var fade: NSColor = Theme.ink { didSet { hint.fade = fade } }
+    convenience init(fade: NSColor) { self.init(frame: .zero); self.fade = fade; hint.fade = fade }
+    override func tile() { super.tile(); update() }
+    /// Tabbing into a control further down brings it into view, clear of the «Más abajo» strip.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        focusWatch = window?.observe(\.firstResponder) { [weak self] window, _ in
+            guard let self, let view = window.firstResponder as? NSView, view.enclosingScrollView === self else { return }
+            view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -50))
+        }
+    }
+    override func reflectScrolledClipView(_ clipView: NSClipView) { super.reflectScrolledClipView(clipView); update() }
+    var saysMoreBelow: Bool { !hint.isHidden }
+    private func update() {
+        if hint.superview == nil { addSubview(hint, positioned: .above, relativeTo: nil) }
+        hint.frame = NSRect(x: 0, y: max(0, bounds.height - 46), width: bounds.width, height: min(46, bounds.height))
+        let left = (documentView?.frame.height ?? 0) - contentView.bounds.maxY
+        hint.isHidden = left <= 6
+    }
+}
+
+private final class MoreBelowView: NSView {
+    var fade = Theme.ink { didSet { needsDisplay = true } }
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func draw(_ dirtyRect: NSRect) {
+        NSGradient(colors: [fade.withAlphaComponent(0), fade])?.draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - 12), angle: 90)
+        fade.setFill(); NSRect(x: 0, y: bounds.height - 12, width: bounds.width, height: 12).fill()
+        let text = RideLanguage.tr("Más abajo") + "  ▾", font = Theme.text(13, .bold)
+        let width = Theme.width(text, font) + 24
+        let pill = NSRect(x: (bounds.width - width) / 2, y: bounds.height - 25, width: width, height: 22)
+        Theme.raised.setFill(); NSBezierPath(roundedRect: pill, xRadius: 11, yRadius: 11).fill()
+        Theme.draw(text, in: pill, font: font, colour: Theme.cream)
     }
 }
