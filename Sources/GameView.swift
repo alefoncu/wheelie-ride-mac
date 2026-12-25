@@ -37,8 +37,8 @@ final class RideView: NSView {
     var lengthIndex=0
     /// Developer diagnostics can replay one procedural course; ordinary runs keep fresh seeds.
     var diagnosticCourseSeed:UInt64?
-    var ghostEnabled=true
-    var absOn=false
+    /// ABS comes with «Relajado».
+    var absOn:Bool { difficulty == .relaxed }
     /// Dynamic weather: fog banks, storms and blizzards along the route (its own records when on).
     var weatherOn=true
     var weather=WeatherState(), lastWeatherTime=0.0
@@ -70,7 +70,7 @@ final class RideView: NSView {
     /// Standings entries for the player and every rival, for positions and prizes.
     var playerEntry:RaceEntry { RaceEntry(distance:bike.distance,finishTime:playerFinishTime,crashed:bike.crashed) }
     var rivalEntries:[RaceEntry] { rivalRuns.enumerated().map { i,r in RaceEntry(distance:r.bike.distance,finishTime:i<rivalFinishTimes.count ? rivalFinishTimes[i] : nil,crashed:r.crashed) } }
-    var rivalLevel=RivalLevel.normal, rivalSameVehicle=true
+    var rivalLevel=RivalLevel.normal
     lazy var stats=RideStats(preferences:prefs)
     lazy var missions=RideMissions(preferences:prefs)
     var tutorial=RideTutorial(), tutorialToast="", tutorialToastAge=99.0
@@ -165,13 +165,11 @@ final class RideView: NSView {
         art.helmetStyle=HelmetStyle(rawValue:prefs.integer(forKey:"helmetStyle")) ?? .standard
         art.jacketStyle=JacketStyle(rawValue:prefs.integer(forKey:"jacketStyle")) ?? .standard
         art.livery=Livery(rawValue:prefs.integer(forKey:"livery")) ?? .none
-        ghostEnabled=prefs.object(forKey:"ghost") == nil ? true : prefs.bool(forKey:"ghost")
-        absOn=prefs.bool(forKey:"abs")
         weatherOn=prefs.object(forKey:"weather") == nil ? true : prefs.bool(forKey:"weather")
         difficulty=BikePhysics.Assist(rawValue:prefs.object(forKey:"difficulty") == nil ? 1 : prefs.integer(forKey:"difficulty")) ?? .normal
         if difficulty == .assisted { difficulty = .normal; prefs.set(difficulty.rawValue, forKey:"difficulty") }   // «Asistido» was folded into Normal (help after falls is automatic)
         rivalLevel=RivalLevel(rawValue:prefs.integer(forKey:"rivalLevel")) ?? .normal
-        rivalSameVehicle=prefs.object(forKey:"rivalSame") == nil ? true : prefs.bool(forKey:"rivalSame")
+        retireTuningOptions()
         loadHandlingPreferences()
         retireSimpleMode()
         audio.enabled=sound; loadRecords(); buildLayers(); buildStateOverlay(); buildGarageBar()
@@ -195,9 +193,7 @@ final class RideView: NSView {
     func saveColor(_ c:NSColor,_ key:String) { guard let c=c.usingColorSpace(.sRGB) else { return }; prefs.set([c.redComponent,c.greenComponent,c.blueComponent],forKey:key); needsDisplay=true }
     func loadHandlingPreferences() {
         bike.transmission.automatic=prefs.object(forKey:"automatic") == nil ? true : prefs.bool(forKey:"automatic")
-        let key="suspension.\(bike.kind.rawValue)"
-        bike.suspensionStiffness=prefs.object(forKey:key+".stiffness") == nil ? 1 : prefs.double(forKey:key+".stiffness")
-        bike.suspensionDamping=prefs.object(forKey:key+".damping") == nil ? 1 : prefs.double(forKey:key+".damping")
+        bike.suspensionStiffness=1; bike.suspensionDamping=1
         bike.reset()
     }
     func shift(up:Bool) {
@@ -258,7 +254,7 @@ final class RideView: NSView {
         // Restarting or retrying inside the lesson keeps the step the player had reached.
         let lesson = mode != .garage && challengeKind == .tutorial && !tutorial.finished ? tutorial : nil
         NSColorPanel.shared.orderOut(nil); preserveRun(); fallBackToOwned(); challenges.abandon(); bike.hazards=obstaclesOn; bike.absEnabled=absOn; bike.assist=difficulty; bike.endless=challengeKind == .endless; BikePhysics.circuit=challengeKind == .circuit; configureCourse(); challenges.courseLength=BikePhysics.finish; bike.laps=3; bike.reset(); resetRunState(); if var lesson { lesson.restartStep(); tutorial=lesson }; runRecordKey=runContext; runCoinMultiplier=difficulty.coinMultiplier; loadRecords(); runStartBest=best; crashTip=""; lastObstacleHit = -10; startRival(); art.metresToPixels=RideScene.metresToPixels; elapsed=0; crashTime=0; cameraY=0; riderLean=0; riderLift=0; riderLiftVelocity=0; pedalPhase=0; challenges.selected=challengeKind; challenges.start(contextKey:runContext,initialFrame:ghostSnapshot()); ragdoll=nil; passengerRagdoll=nil; riderVelocity=RideVector.zero; crashCamShift=0; clearInput(); mode = .riding; previous=ProcessInfo.processInfo.systemUptime; window?.makeFirstResponder(self); syncState() }
-    func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
+    func garage() { guard window?.attachedSheet == nil else { return }; preserveRun(); challenges.abandon(); clearInput(); mode = .garage; rivalRuns=[]; BikePhysics.circuit=false; resetCourse(); bike.suspensionStiffness=1; bike.suspensionDamping=1; bike.hazards=obstacles; bike.endless=false; bike.absEnabled=absOn; bike.assist=difficulty; bike.reset(); resetRunState(); runRecordKey=nil; loadRecords(); art.metresToPixels=RideScene.metresToPixels; cameraY=0; ragdoll=nil; passengerRagdoll=nil; crashCamShift=0; audio.update(speed:0,throttle:false,vehicle:0,active:false); syncState() }
     func pause() {
         guard window?.attachedSheet == nil, mode == .riding || mode == .paused else { return }
         clearInput(); mode = mode == .riding ? .paused : .riding; previous=ProcessInfo.processInfo.systemUptime

@@ -1,4 +1,4 @@
-# Wheelie Ride 6.71 · macOS
+# Wheelie Ride 6.72 · macOS
 
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
@@ -24,7 +24,9 @@ Desde la versión 4 hay una geometría en metros compartida por la física, el v
 
 Es un modelo de conducción arcade lateral: las ruedas tienen recorrido vertical y el chasis tiene cabeceo; no modela la dirección lateral, deformación completa del neumático ni una moto tridimensional. Los controles de peso incluyen amortiguación para que los caballitos puedan corregirse.
 
-## Esta versión (6.71)
+## Esta versión (6.72)
+
+**6.72 · menos cosas que decidir.** Desaparecen el diario del piloto y las notas de las estrellas (las estrellas siguen y dan 15 monedas), los marcadores por ruta, los deslizadores de suspensión, la casilla ABS, las casillas «Mostrar mi mejor recorrido» y «El rival usa mi mismo vehículo» y la opción de menú de obstáculos, que ya está en el taller. El ABS viene ahora con «Relajado»; el fantasma se ve siempre y los rivales usan tu vehículo. La suspensión queda en la estándar (los retos de taller ponen la suya solo mientras duran) y tus mejores marcas hechas con otros ajustes o con ABS pasan a los récords estándar. Las frases de versiones anteriores sobre estas funciones quedan sustituidas. Lo de 6.71:
 
 **6.71 · remates del plan.** «Carrera» reúne las dos carreras: contra un rival o circuito de 3 vueltas, así que el circuito sale de «Retos». En el circuito ya se pueden elegir el nivel de los rivales y «mismo vehículo», que antes aparecían apagados. «Activar / desactivar conos» pasa a llamarse «obstáculos», como en el resto del juego. Lo de 6.70:
 

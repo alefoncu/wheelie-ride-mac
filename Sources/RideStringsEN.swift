@@ -11,6 +11,7 @@ enum RideStringsEN {
 
     /// Key hints on the in-game overlay and the redesigned garage.
     static let design: [(String, String)] = [
+        ("Con frenos ABS.", "With ABS brakes."), ("Estrellas", "Stars"),
         ("Contra un rival", "Against one rival"), ("Circuito · 3 vueltas", "Circuit · 3 laps"), ("Tipo de carrera", "Race type"),
         ("Abrir el progreso de", "Open the progress of"), ("Abrir el progreso", "Open progress"), ("Abre las misiones, los récords, los retos de taller y las estrellas.", "Opens missions, records, workshop challenges and stars."), ("Progreso ›", "Progress ›"), ("Progreso…", "Progress…"), ("Progreso", "Progress"), ("Resumen", "Summary"), ("Estrellas y diario", "Stars and diary"), ("Con equilibrio asistido (Ajustes, ⌘,).", "With balance assist (Settings, ⌘,)."), ("Ajustes…", "Settings…"), ("Ajustes", "Settings"), ("Juego", "Game"), ("Accesibilidad", "Accessibility"), ("Motor, efectos y ambiente.", "Engine, effects and ambience."), ("Sonido", "Sound"),
         ("Misión", "Mission"), ("Aterriza una voltereta", "Land a flip"), ("Aterriza un giro de 360°", "Land a 360° spin"), ("Comprar ·", "Buy ·"), ("monedas para", "coins for"),

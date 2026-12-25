@@ -207,7 +207,7 @@ final class GarageInspectorController: NSViewController {
     var listHidden = false { didSet { if isViewLoaded && oldValue != listHidden { applyContext() } } }
     private var vehiclePopup: NSPopUpButton!, lengthPopup: NSPopUpButton!
     /// Controls that only make sense for some vehicles or modes: hidden (not just greyed out) when they do not apply.
-    private var transmissionViews:[NSView]=[],suspensionViews:[NSView]=[],rivalViews:[NSView]=[],sameViews:[NSView]=[],ghostViews:[NSView]=[],lengthViews:[NSView]=[],liveryViews:[NSView]=[],challengeViews:[NSView]=[],detailViews:[NSView]=[],raceViews:[NSView]=[]
+    private var transmissionViews:[NSView]=[],rivalViews:[NSView]=[],lengthViews:[NSView]=[],liveryViews:[NSView]=[],challengeViews:[NSView]=[],detailViews:[NSView]=[],raceViews:[NSView]=[]
     static let lengthTitles = ["Clásica · 1.200 m", "Larga · 3.000 m", "Maratón · 6.000 m"]
     /// The three modes everybody wants, side by side; the rest live behind «Retos».
     static let mainModes: [RideChallengeKind] = [.free, .endless, .race]
@@ -227,15 +227,12 @@ final class GarageInspectorController: NSViewController {
     private var nightSwitch: NSSwitch!
     private var transmissionPopup: NSPopUpButton!
     private var transmissionHint: NSTextField!
-    private var stiffnessSlider: NSSlider!, dampingSlider: NSSlider!
-    private var stiffnessValue: NSTextField!, dampingValue: NSTextField!
     private var modeControl: NSSegmentedControl!, challengePopup: NSPopUpButton!, racePopup: NSPopUpButton!
     private var challengeDetail: NSTextField!
-    private var ghostCheckbox: NSButton!
     private var wells: [String: NSColorWell] = [:]
     private var options: [String: NSButton] = [:]
     private var missionHeading: NSTextField!, missionTitle: NSTextField!, missionBar: NSProgressIndicator!
-    private var rivalPopup: NSPopUpButton!, rivalSameCheckbox: NSButton!
+    private var rivalPopup: NSPopUpButton!
     private var difficultyControl: NSSegmentedControl!, difficultyHint: NSTextField!
     private var helmetPopup: NSPopUpButton!, jacketPopup: NSPopUpButton!, liveryPopup: NSPopUpButton!
     private static let routeTitles = ["Valle · asfalto", "Sierra · tierra", "Dunas · atardecer", "Nieve · hielo y pinos", "Ciudad · lluvia"]
@@ -353,14 +350,7 @@ final class GarageInspectorController: NSViewController {
         addSection("MOTO Y CONDICIONES", to: stack)
         nightSwitch = NSSwitch(); nightSwitch.target = self; nightSwitch.action = #selector(nightChanged(_:)); nightSwitch.setAccessibilityLabel("Noche")
         editableControls.append(nightSwitch); addFullWidth(labeledRow("Noche", control: nightSwitch), to: stack)
-        for (title, key) in [("Obstáculos y charcos", "obstacles"), ("Clima dinámico (niebla y tormentas)", "weather"), ("Frenos ABS", "abs")] { addOption(title, key, to: stack) }
-        ghostCheckbox = NSButton(checkboxWithTitle: "Mostrar mi mejor recorrido", target: self, action: #selector(ghostChanged(_:)))
-        ghostCheckbox.font = .systemFont(ofSize: 12)
-        ghostCheckbox.setAccessibilityHelp("El fantasma aparece después de completar una ruta; compites contra tu mejor tiempo con estos ajustes.")
-        editableControls.append(ghostCheckbox); addFullWidth(ghostCheckbox, to: stack); ghostViews = [ghostCheckbox]
-        rivalSameCheckbox = NSButton(checkboxWithTitle: "El rival usa mi mismo vehículo", target: self, action: #selector(rivalSameChanged(_:)))
-        rivalSameCheckbox.font = .systemFont(ofSize: 12)
-        editableControls.append(rivalSameCheckbox); addFullWidth(rivalSameCheckbox, to: stack); sameViews = [rivalSameCheckbox]
+        for (title, key) in [("Obstáculos y charcos", "obstacles"), ("Clima dinámico (niebla y tormentas)", "weather")] { addOption(title, key, to: stack) }
         transmissionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
         transmissionPopup.addItems(withTitles: ["Cambio automático", "Cambio manual"])
         transmissionPopup.target = self; transmissionPopup.action = #selector(transmissionChanged(_:))
@@ -369,22 +359,6 @@ final class GarageInspectorController: NSViewController {
         transmissionHint = NSTextField(wrappingLabelWithString: "")
         transmissionHint.font = .systemFont(ofSize: 11); transmissionHint.textColor = .secondaryLabelColor
         addFullWidth(transmissionHint, to: stack)
-        stiffnessSlider = NSSlider(value: 1, minValue: 0.65, maxValue: 1.45, target: self, action: #selector(suspensionChanged(_:)))
-        dampingSlider = NSSlider(value: 1, minValue: 0.6, maxValue: 1.6, target: self, action: #selector(suspensionChanged(_:)))
-        stiffnessValue = metricLabel(); dampingValue = metricLabel()
-        for (title, slider, value) in [("Dureza", stiffnessSlider!, stiffnessValue!), ("Amortiguación", dampingSlider!, dampingValue!)] {
-            slider.isContinuous = true; slider.setAccessibilityLabel(title + " de suspensión")
-            editableControls.append(slider)
-            let row=labeledRow(title, control: value)
-            addFullWidth(row, to: stack)
-            addFullWidth(slider, to: stack)
-            suspensionViews += [row, slider]
-        }
-        let restore = NSButton(title: "Restaurar suspensión", target: self, action: #selector(restoreSuspension))
-        restore.bezelStyle = .rounded; editableControls.append(restore); addFullWidth(restore, to: stack); suspensionViews.append(restore)
-        let suspensionHint = NSTextField(wrappingLabelWithString: "Blanda absorbe baches; dura reduce el hundimiento.")
-        suspensionHint.font = .systemFont(ofSize: 11); suspensionHint.textColor = .secondaryLabelColor
-        addFullWidth(suspensionHint, to: stack); suspensionViews.append(suspensionHint)
         refresh()
     }
     override func viewDidLoad() {
@@ -489,10 +463,6 @@ final class GarageInspectorController: NSViewController {
         nightSwitch.state = game.night ? .on : .off
         transmissionPopup.selectItem(at: game.bike.transmission.automatic ? 0 : 1)
         transmissionHint.stringValue = game.bike.kind == .bmx ? "La BMX conserva su desarrollo fijo y rueda libre; su cuadro es rígido, sin suspensión que ajustar." : game.bike.kind == .scooter ? "El scooter ajusta su transmisión automáticamente." : game.bike.kind == .electric ? "La eléctrica tiene una sola marcha: el par es instantáneo." : "Manual: Q baja marcha y F sube marcha. También puedes usar la Touch Bar."
-        stiffnessSlider.doubleValue = game.bike.suspensionStiffness
-        dampingSlider.doubleValue = game.bike.suspensionDamping
-        stiffnessValue.stringValue = "\(Int((game.bike.suspensionStiffness * 100).rounded())) %"
-        dampingValue.stringValue = "\(Int((game.bike.suspensionDamping * 100).rounded())) %"
         modeControl.selectedSegment = Self.mainModes.firstIndex(of: Self.races.contains(game.challengeKind) ? .race : game.challengeKind) ?? Self.mainModes.count
         if let index = Self.races.firstIndex(of: game.challengeKind) { racePopup.selectItem(at: index) }
         modeControl.toolTip = game.challengeKind.detail
@@ -501,14 +471,12 @@ final class GarageInspectorController: NSViewController {
         lengthPopup.selectItem(at: game.lengthIndex)
         let longRoutes = game.challengeKind == .free || game.challengeKind == .race
         lengthPopup.isEnabled = longRoutes && game.mode == .garage
-        ghostCheckbox.state = game.ghostEnabled ? .on : .off
         rivalPopup.selectItem(at: game.rivalLevel.rawValue)
         difficultyControl.selectedSegment = BikePhysics.Assist.offered.firstIndex(of: game.difficulty) ?? 1; difficultyHint.stringValue = game.difficulty.detail
         difficultyControl.toolTip = game.difficulty.detail
         // Balance help lives in the difficulty: «Relajado» includes it, the other levels say when it is added.
         if game.access.autoBalance && game.difficulty != .relaxed { difficultyHint.stringValue = "Con equilibrio asistido (Ajustes, ⌘,)." }
         difficultyHint.isHidden = game.difficulty == .normal && !game.access.autoBalance
-        rivalSameCheckbox.state = game.rivalSameVehicle ? .on : .off
         game.missions.refresh()
         showMission()
         wells["body"]?.color = game.art.body; wells["jacket"]?.color = game.art.jacket
@@ -516,12 +484,10 @@ final class GarageInspectorController: NSViewController {
         options["helmet"]?.state = game.art.helmetOn ? .on : .off
         options["passenger"]?.state = game.art.passenger ? .on : .off
         options["obstacles"]?.state = game.obstacles ? .on : .off
-        options["abs"]?.state = game.absOn ? .on : .off
         options["weather"]?.state = game.weatherOn ? .on : .off
         let canEdit = game.mode == .garage
         editableControls.forEach { $0.isEnabled = canEdit }
         rivalPopup.isEnabled = canEdit && Self.races.contains(game.challengeKind)
-        rivalSameCheckbox.isEnabled = canEdit && Self.races.contains(game.challengeKind)
         transmissionPopup.isEnabled = canEdit && game.bike.kind != .bmx && game.bike.kind != .scooter && game.bike.kind != .electric
         options["passenger"]?.isEnabled = canEdit && game.bike.kind.supportsPassenger
         applyContext()
@@ -531,17 +497,13 @@ final class GarageInspectorController: NSViewController {
         let kind = game.bike.kind, challenge = game.challengeKind
         let hasGearbox = kind != .bmx && kind != .scooter && kind != .electric
         transmissionViews.forEach { $0.isHidden = !hasGearbox }
-        suspensionViews.forEach { $0.isHidden = kind == .bmx }                       // a rigid frame has nothing to tune
         rivalViews.forEach { $0.isHidden = !(challenge == .race || challenge == .circuit) }
-        sameViews.forEach { $0.isHidden = !(challenge == .race || challenge == .circuit) }
         raceViews.forEach { $0.isHidden = !Self.races.contains(challenge) }
         challengeViews.forEach { $0.isHidden = !Self.challenges.contains(challenge) }
         detailViews.forEach { $0.isHidden = Self.mainModes.contains(challenge) }
-        ghostViews.forEach { $0.isHidden = challenge == .endless || challenge == .tutorial }
         lengthViews.forEach { $0.isHidden = !(challenge == .free || challenge == .race) }
         liveryViews.forEach { $0.isHidden = kind == .bmx }                           // decorations are not drawn on a BMX
         options["passenger"]?.isHidden = !kind.supportsPassenger
-        options["abs"]?.isHidden = kind == .bmx
         groups.first { $0.title == "VEHÍCULO" }.map { $0.header.isHidden = !listHidden; $0.body.isHidden = !listHidden }
     }
     /// One mission: today's closest to being done, otherwise the weekly one.
@@ -584,9 +546,8 @@ final class GarageInspectorController: NSViewController {
     }
     func uiSelectRival(_ level: RivalLevel) { rivalPopup.selectItem(at: level.rawValue); rivalLevelChanged(rivalPopup) }
     func uiToggle(_ key: String) { guard let b = options[key] else { return }; b.state = b.state == .on ? .off : .on; optionChanged(b) }
-    func uiToggleRivalVehicle() { rivalSameCheckbox.state = rivalSameCheckbox.state == .on ? .off : .on; rivalSameChanged(rivalSameCheckbox) }
     var uiMissionTitle: String { missionTitle.stringValue }
-    var uiRivalEnabled: Bool { rivalPopup.isEnabled && rivalSameCheckbox.isEnabled }
+    var uiRivalEnabled: Bool { rivalPopup.isEnabled }
     @objc private func vehicleChanged(_ sender: NSPopUpButton) {
         guard !updating, sender.indexOfSelectedItem >= 0, sender.indexOfSelectedItem < BikeKind.allCases.count else { return }
         onVehicle?(BikeKind.allCases[sender.indexOfSelectedItem])
@@ -595,23 +556,6 @@ final class GarageInspectorController: NSViewController {
         guard !updating, game.mode == .garage, game.bike.kind != .bmx, game.bike.kind != .scooter, game.bike.kind != .electric else { return }
         game.bike.transmission.automatic = sender.indexOfSelectedItem == 0
         game.prefs.set(game.bike.transmission.automatic, forKey: "automatic")
-        game.bike.reset(); game.needsDisplay = true; onChange()
-    }
-    @objc private func suspensionChanged(_ sender: NSSlider) {
-        guard !updating, game.mode == .garage else { return }
-        game.bike.suspensionStiffness = stiffnessSlider.doubleValue
-        game.bike.suspensionDamping = dampingSlider.doubleValue
-        persistSuspension()
-    }
-    @objc private func restoreSuspension() {
-        guard !updating, game.mode == .garage else { return }
-        game.bike.suspensionStiffness = 1; game.bike.suspensionDamping = 1
-        persistSuspension()
-    }
-    private func persistSuspension() {
-        let prefix = "suspension." + game.bike.kind.rawValue
-        game.prefs.set(game.bike.suspensionStiffness, forKey: prefix + ".stiffness")
-        game.prefs.set(game.bike.suspensionDamping, forKey: prefix + ".damping")
         game.bike.reset(); game.needsDisplay = true; onChange()
     }
     private func choose(_ kind: RideChallengeKind) {
@@ -638,11 +582,6 @@ final class GarageInspectorController: NSViewController {
         guard !updating, game.mode == .garage, sender.indexOfSelectedItem >= 0, sender.indexOfSelectedItem < BikePhysics.routeLengths.count else { return }
         game.lengthIndex = sender.indexOfSelectedItem
         game.prefs.set(game.lengthIndex, forKey: "routeLength"); game.loadRecords(); onChange()
-    }
-    @objc private func ghostChanged(_ sender: NSButton) {
-        guard !updating, game.mode == .garage else { return }
-        game.ghostEnabled = sender.state == .on
-        game.prefs.set(game.ghostEnabled, forKey: "ghost"); onChange()
     }
     @objc private func helmetChanged(_ sender: NSPopUpButton) {
         guard !updating, game.mode == .garage, let style = HelmetStyle(rawValue: sender.indexOfSelectedItem) else { return }
@@ -673,10 +612,6 @@ final class GarageInspectorController: NSViewController {
         guard !updating, game.mode == .garage, let level = RivalLevel(rawValue: sender.indexOfSelectedItem) else { return }
         game.rivalLevel = level; game.prefs.set(level.rawValue, forKey: "rivalLevel"); onChange()
     }
-    @objc private func rivalSameChanged(_ sender: NSButton) {
-        guard !updating, game.mode == .garage else { return }
-        game.rivalSameVehicle = sender.state == .on; game.prefs.set(game.rivalSameVehicle, forKey: "rivalSame"); onChange()
-    }
     @objc private func showProgress() { onProgress?() }
     @objc private func routeChanged(_ sender: NSPopUpButton) {
         guard !updating, game.mode == .garage else { return }
@@ -700,7 +635,7 @@ final class GarageInspectorController: NSViewController {
     @objc private func optionChanged(_ sender: NSButton) {
         guard !updating, game.mode == .garage, let key = sender.identifier?.rawValue else { return }
         let value = sender.state == .on
-        switch key { case "helmet": game.art.helmetOn = value; case "passenger": game.art.passenger = value; case "abs": game.absOn = value; game.loadRecords(); case "weather": game.weatherOn = value; game.loadRecords(); default: game.obstacles = value }
+        switch key { case "helmet": game.art.helmetOn = value; case "passenger": game.art.passenger = value; case "weather": game.weatherOn = value; game.loadRecords(); default: game.obstacles = value }
         game.prefs.set(value, forKey: key); onChange()
     }
 }

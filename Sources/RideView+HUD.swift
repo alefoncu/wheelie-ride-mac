@@ -74,7 +74,7 @@ extension RideView {
             let field = rivalRuns.count + 1, first = racePosition == 1
             right.put(20 * rs) { y in self.art.text("Posición \(self.racePosition)/\(field)" + (self.access.noColorOnly && first ? " ★" : ""), mid, y, 15, first ? self.access.good : .white, .bold, center: true, mono: true) }
         }
-        if ghostEnabled, challenges.ghostFrame(at: elapsed) != nil, let delta = challenges.timeDelta(elapsed: elapsed, atDistance: bike.x) {
+        if challenges.ghostFrame(at: elapsed) != nil, let delta = challenges.timeDelta(elapsed: elapsed, atDistance: bike.x) {
             right.put(19 * rs) { y in
                 self.art.text(String(format: "Fantasma %@%+.1f s", self.access.noColorOnly ? (delta <= 0 ? "▼ " : "▲ ") : "", delta), mid, y, 13, delta <= 0 ? self.access.good : self.access.warn, .semibold, center: true, mono: true)
             }

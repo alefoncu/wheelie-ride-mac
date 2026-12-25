@@ -1,6 +1,6 @@
 import Cocoa
 
-/// Hidden stars, workshop puzzles, the pilot's diary and local leaderboards, wired into the ride.
+/// Hidden stars, and workshop puzzles, wired into the ride.
 extension RideView {
     var secretsFound:Set<String> {
         get { Set(prefs.stringArray(forKey:"secrets.found") ?? []) }
@@ -18,7 +18,7 @@ extension RideView {
         for s in RideSecrets.forRoute(bike.route) where !found.contains(s.id) && RideSecrets.isCollected(s,bikeX:bike.x,bikeHeight:bike.height,airborne:airborne) {
             found.insert(s.id); secretsFound=found
             awardCoins(15); feedback.play(.secret); audio.play(.chime)
-            let line="Secreto \(found.count)/\(RideSecrets.all().count) (+15): "+s.note
+            let line="Secreto \(found.count)/\(RideSecrets.all().count) (+15)"
             toasts.append(Toast(text:"Secreto +15",age:0)); runNotes.append(line); announce(line)
         }
     }
@@ -37,24 +37,13 @@ extension RideView {
             art.path(pts,NSColor.systemYellow,stroke:NSColor.white.withAlphaComponent(0.8),width:1.2)
         }
     }
-    /// After a finished run: workshop puzzles solved, leaderboard rank and new diary pages.
+    /// After a finished run: workshop puzzles solved.
     func settleContent(natural:Bool) {
         if natural && bike.finished || natural && challenges.completed {
             for p in RidePuzzle.all where !solvedPuzzles.contains(p.id) && bike.kind == p.vehicle && bike.route == p.route && challengeKind == p.challenge
                 && abs(bike.suspensionStiffness-p.stiffness)<0.06 && abs(bike.suspensionDamping-p.damping)<0.06 && challenges.completed {
                 var s=solvedPuzzles; s.insert(p.id); solvedPuzzles=s; awardCoins(p.reward); runNotes.append("Reto de taller: \(p.title) (+\(p.reward))")
             }
-        }
-        if natural && score.total>0 {
-            let entry=RideBoardEntry(score:score.total,distance:Int(bike.distance),time:elapsed,vehicle:bike.kind.title,date:Date())
-            if let rank=RideLeaderboard.submit(prefs,route:bike.route,entry) { runNotes.append("Marcador de \(BikePhysics.routeNames[bike.route]): puesto \(rank)º") }
-        }
-        let after=RideJournal.unlocked(totals:stats.totals,secrets:secretsFound.count)
-        let seen=Set(prefs.stringArray(forKey:"journal.seen") ?? [])
-        let fresh=after.filter { !seen.contains($0.id) }
-        if !fresh.isEmpty {
-            for e in fresh { runNotes.append("Diario: nueva página «\(e.title)»") }
-            prefs.set(Array(seen.union(fresh.map(\.id))),forKey:"journal.seen")
         }
         RideSnapshot.write(game:self)
     }
@@ -70,9 +59,10 @@ extension RideView {
         }
         bike.kind=p.vehicle; bike.route=p.route; challengeKind=p.challenge
         prefs.set(BikeKind.allCases.firstIndex(of:p.vehicle) ?? 0,forKey:"vehicle"); prefs.set(p.route,forKey:"route"); prefs.set(p.challenge.rawValue,forKey:"challenge")
-        let key="suspension.\(p.vehicle.rawValue)"
-        prefs.set(p.stiffness,forKey:key+".stiffness"); prefs.set(p.damping,forKey:key+".damping")
-        loadHandlingPreferences(); loadRecords(); syncState(); start()
+        loadHandlingPreferences()
+        // The puzzle's set-up lasts while it is being ridden; the garage goes back to the standard one.
+        bike.suspensionStiffness=p.stiffness; bike.suspensionDamping=p.damping
+        loadRecords(); syncState(); start()
     }
 }
 

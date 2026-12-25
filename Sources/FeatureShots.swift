@@ -24,6 +24,8 @@ extension AppDelegate {
         var frames=0
         while game.mode != .result && frames<6000 { game.keys=[126]; game.advanceFrame(1/60); frames+=1; if frames%30 == 0 { pump(0.005) } }
         game.syncState(); shot(window,"result-chart")
+        // Garage with everything unfolded.
+        game.garage(); inspector.uiSetExtras(true); syncWindow(); shot(window,"garage"); inspector.uiSetExtras(false)
         // Settings, every tab.
         game.garage(); showSettings(); pump(0.3)
         if let sheet=accessSheet { for tab in 0..<3 { sheet.uiShowTab(tab); shot(sheet.panel,"settings-\(tab)") } }

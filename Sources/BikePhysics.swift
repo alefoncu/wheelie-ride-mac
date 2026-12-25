@@ -84,7 +84,7 @@ final class BikePhysics {
             ["Nivela la moto al aterrizar, perdona inclinaciones grandes y el desgaste es la mitad. Las monedas son un 25 % menos.",
              "El equilibrio estándar del juego.",
              "Sin ayuda al aterrizar las volteretas, más estricto con la inclinación y el doble de desgaste. Las monedas son un 25 % más.",
-             "Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes. Las monedas son la mitad."][rawValue]
+             "Sin prisas: gas y equilibrio automáticos (tú frenas, saltas y haces trucos), sin cronómetro ni desgaste, y casi no te caes. Las monedas son la mitad. Con frenos ABS."][rawValue]
         }
         var coinMultiplier: Double { [0.75, 1, 1.25, 0.5][rawValue] }
         /// How far past the geometric tipping point (centre of mass over the contact patch) the rider can still save it, in radians.

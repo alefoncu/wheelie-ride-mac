@@ -168,7 +168,7 @@ extension RideView {
             NSGraphicsContext.restoreGraphicsState()
             art.body=savedBody; art.jacket=savedJacket
         } }
-        if ghostEnabled,let ghost=challenges.ghostFrame(at:elapsed) {
+        if let ghost=challenges.ghostFrame(at:elapsed) {
             let c=cos(ghost.pitch),s=sin(ghost.pitch)
             func localGhost(_ x:Double,_ y:Double)->RideVector {
                 let dx=x-ghost.x,dy=y-ghost.y

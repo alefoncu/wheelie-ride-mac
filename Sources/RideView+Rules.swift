@@ -20,16 +20,13 @@ extension RideView {
         if assistActive { toasts.append(Toast(text:"Ayuda de equilibrio",age:0)) }
         weather=WeatherState(); lastWeatherTime=0; bike.wetness=0; contentSettled=false; gesturesShown.removeAll()
     }
-    /// One rival in a duel, three on the circuit (around the chosen level), each with its own vehicle and seed.
+    /// One rival in a duel, three on the circuit (around the chosen level), each with its own seed and the player's vehicle.
     func startRival() {
         rivalRuns=[]; rivalFinishTimes=[]; playerFinishTime=nil; overtakeTracker.reset(); racePosition=1
         guard challengeKind == .race || challengeKind == .circuit else { return }
         let levels = challengeKind == .circuit ? rivalLevel.field() : [rivalLevel]
-        let others=BikeKind.allCases.filter { $0 != bike.kind }
         for (i,level) in levels.enumerated() {
-            // Same vehicle as the player unless asked otherwise; then a different one per rival, changing each run.
-            let kind = rivalSameVehicle ? bike.kind : others[(stats.totals.runs*7+bike.route+i*3)%others.count]
-            rivalRuns.append(RideRival(level:level,kind:kind,route:bike.route,hazards:obstaclesOn,seed:UInt64(stats.totals.runs+1+i*977)*2_654_435_761,laps:bike.laps))
+            rivalRuns.append(RideRival(level:level,kind:bike.kind,route:bike.route,hazards:obstaclesOn,seed:UInt64(stats.totals.runs+1+i*977)*2_654_435_761,laps:bike.laps))
         }
         for (i,run) in rivalRuns.enumerated() { run.bike.lanePreference=(stats.totals.runs+i)%2 }   // rivals split between the two roads
         rivalFinishTimes=Array(repeating:nil,count:rivalRuns.count)

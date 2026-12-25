@@ -3,9 +3,23 @@ import Cocoa
 /// Record contexts, ghost snapshots and once-only settlement of run rewards.
 extension RideView {
     var runContext:String {
-        "v6.\(bike.kind.rawValue).\(bike.route).\(obstacles ? "cones" : "clear").\(bike.transmission.automatic ? "auto" : "manual").\(Int((bike.suspensionStiffness*100).rounded())).\(Int((bike.suspensionDamping*100).rounded()))\(absOn ? ".abs" : "")\(weatherOn ? ".clima" : "")\(difficulty == .normal ? "" : ".\(difficulty.title.lowercased())")\(challengeKind == .endless ? ".endless" : "")\(activeRouteLength>1200 && challengeKind != .endless ? ".len\(Int(activeRouteLength))" : "")\(challengeKind == .circuit ? ".circuit\(bike.laps)" : "")"
+        "v6.\(bike.kind.rawValue).\(bike.route).\(obstacles ? "cones" : "clear").\(bike.transmission.automatic ? "auto" : "manual").\(Int((bike.suspensionStiffness*100).rounded())).\(Int((bike.suspensionDamping*100).rounded()))\(weatherOn ? ".clima" : "")\(difficulty == .normal ? "" : ".\(difficulty.title.lowercased())")\(challengeKind == .endless ? ".endless" : "")\(activeRouteLength>1200 && challengeKind != .endless ? ".len\(Int(activeRouteLength))" : "")\(challengeKind == .circuit ? ".circuit\(bike.laps)" : "")"
     }
     var recordKey:String { runContext }
+    /// The suspension sliders and the ABS box are gone: marks made with them are carried into the standard records.
+    func retireTuningOptions() {
+        guard !prefs.bool(forKey:"retired.tuning") else { return }
+        for (key,value) in prefs.dictionaryRepresentation() where key.hasPrefix("v6.") {
+            var parts=key.components(separatedBy:".")
+            guard parts.count>7, let mark=value as? Double, mark>0, let metric=parts.last else { continue }
+            parts[5]="100"; parts[6]="100"; parts.removeAll { $0 == "abs" }
+            let target=parts.joined(separator:".")
+            let current=prefs.double(forKey:target)
+            let better = current<=0 || (metric == "time" ? mark<current : mark>current)
+            if target != key && better { prefs.set(mark,forKey:target) }
+        }
+        prefs.set(true,forKey:"retired.tuning")
+    }
     func ghostSnapshot()->RideGhostFrame {
         RideGhostFrame(time:elapsed,x:bike.x,y:bike.chassisPosition.y,pitch:bike.pitch,
             rearWheelX:bike.rearWheelPosition.x,rearWheelY:bike.rearWheelPosition.y,

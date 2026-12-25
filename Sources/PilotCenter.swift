@@ -12,12 +12,10 @@ extension RideView {
     }
 }
 
-/// «Progreso»: coins, missions, records, stars, workshop challenges, leaderboards and the diary, in one window.
+/// «Progreso»: coins, missions, records, stars and workshop challenges, in one window.
 final class PilotCenter: NSObject {
     private let game: RideView
     let window: NSWindow
-    private var boardRoute = 0
-    private var boardText: NSTextView!
     private var onStart: () -> Void
 
     init(game: RideView, onStart: @escaping () -> Void) {
@@ -27,7 +25,7 @@ final class PilotCenter: NSObject {
         super.init()
         let tabs = NSTabView()
         game.missions.refresh()
-        for (title, view) in [("Resumen", summaryView()), ("Retos de taller", puzzleView()), ("Estrellas y diario", secretsView()), ("Marcadores", boardView())] {
+        for (title, view) in [("Resumen", summaryView()), ("Retos de taller", puzzleView()), ("Estrellas", secretsView())] {
             let item = NSTabViewItem(identifier: title); item.label = title; item.view = view; tabs.addTabViewItem(item)
         }
         window.contentView = tabs
@@ -67,21 +65,6 @@ final class PilotCenter: NSObject {
         return textView(out)
     }
 
-    private func appendDiary(to out: NSMutableAttributedString) {
-        let totals = game.stats.totals, found = game.secretsFound
-        let open = RideJournal.unlocked(totals: totals, secrets: found.count).count
-        out.append(body("\nDiario del piloto · \(open)/\(RideJournal.entries.count) páginas\n\n", bold: true, size: 16))
-        for e in RideJournal.entries {
-            if e.isUnlocked(totals, found.count) { out.append(body(e.title + "\n", bold: true)); out.append(body(e.body + "\n\n")) }
-            else { out.append(body("🔒 " + e.title + "\n", bold: true, color: .secondaryLabelColor)); out.append(body(e.unlock + "\n\n", color: .secondaryLabelColor)) }
-        }
-        let notes = RideSecrets.all().filter { found.contains($0.id) }
-        if !notes.isEmpty {
-            out.append(body("Notas encontradas\n", bold: true, size: 14))
-            for n in notes { out.append(body("★ " + n.note + "\n")) }
-        }
-    }
-
     private func puzzleView() -> NSView {
         let stack = NSStackView(); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
@@ -109,38 +92,14 @@ final class PilotCenter: NSObject {
         window.orderOut(nil); game.startPuzzle(RidePuzzle.all[s.tag]); onStart()
     }
 
-    private func boardView() -> NSView {
-        let box = NSView()
-        let popup = NSPopUpButton(frame: .zero, pullsDown: false); popup.addItems(withTitles: BikePhysics.routeNames.map { "Ruta: " + $0 })
-        popup.selectItem(at: boardRoute); popup.target = self; popup.action = #selector(boardChanged(_:)); popup.setAccessibilityLabel("Ruta del marcador")
-        let scroll = NSTextView.scrollableTextView(); boardText = scroll.documentView as? NSTextView; boardText.isEditable = false; boardText.textContainerInset = NSSize(width: 14, height: 10)
-        for v in [popup, scroll] { v.translatesAutoresizingMaskIntoConstraints = false; box.addSubview(v) }
-        NSLayoutConstraint.activate([popup.topAnchor.constraint(equalTo: box.topAnchor, constant: 12), popup.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
-                                     scroll.topAnchor.constraint(equalTo: popup.bottomAnchor, constant: 8), scroll.leadingAnchor.constraint(equalTo: box.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: box.trailingAnchor), scroll.bottomAnchor.constraint(equalTo: box.bottomAnchor)])
-        refreshBoard()
-        return box
-    }
-    @objc private func boardChanged(_ s: NSPopUpButton) { boardRoute = max(0, s.indexOfSelectedItem); refreshBoard() }
-    private func refreshBoard() {
-        let list = RideLeaderboard.load(game.prefs, route: boardRoute)
-        let df = DateFormatter(); df.dateStyle = .short; df.timeStyle = .none
-        let out = NSMutableAttributedString(attributedString: body("Mejores partidas · \(BikePhysics.routeNames[boardRoute])\n\n", bold: true, size: 15))
-        if list.isEmpty { out.append(body("Todavía no hay partidas en esta ruta. Completa una o cáete con puntos para entrar.", color: .secondaryLabelColor)) }
-        for (i, e) in list.enumerated() {
-            out.append(body(String(format: "%2d.  %6d puntos   %5d m   %@   %@\n", i + 1, e.score, e.distance, e.vehicle, df.string(from: e.date)), bold: i == 0))
-        }
-        boardText.textStorage?.setAttributedString(out)
-    }
-
     private func secretsView() -> NSView {
         let found = game.secretsFound, out = NSMutableAttributedString()
         out.append(body("Estrellas ocultas · \(found.count)/\(RideSecrets.all().count)\n\n", bold: true, size: 16))
-        out.append(body("Cada ruta esconde tres estrellas sobre la carretera. Salta para alcanzarlas: dan 15 monedas y una página de notas.\n\n", color: .secondaryLabelColor, size: 12))
+        out.append(body("Cada ruta esconde tres estrellas sobre la carretera. Salta para alcanzarlas: dan 15 monedas.\n\n", color: .secondaryLabelColor, size: 12))
         for route in 0..<BikePhysics.routeCount {
             let n = RideSecrets.forRoute(route).filter { found.contains($0.id) }.count
             out.append(body("\(BikePhysics.routeNames[route]): \(String(repeating: "★", count: n))\(String(repeating: "☆", count: 3 - n))\n"))
         }
-        appendDiary(to: out)
         return textView(out)
     }
 }
