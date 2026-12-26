@@ -1,5 +1,9 @@
 # Wheelie Ride 6.72 · macOS
 
+Juego nativo para macOS en el que hay que sostener el caballito: equilibrio, física de suspensión, saltos, trucos, rutas y motos desbloqueables.
+
+📄 **[Briefing de producto (PDF)](Wheelie-Ride-Briefing-de-producto.pdf)**
+
 **El caballito como juego de equilibrio, con física creíble.** Todo lo demás es contexto.
 
 Juego independiente inspirado en la base de Wheelie Challenge: conducción lateral, caballitos, equilibrio, saltos, vehículos y piloto personalizables. Swift/AppKit nativo, sin navegador, red ni descargas en tiempo de ejecución.
